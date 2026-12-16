@@ -67,7 +67,7 @@ func webBufferTests() {
         let page = BrowseModeHandler.shared.document(root: AXReplay.root!)
         waitForBuffer(page.buffer)
         guard let info = page.makeTextInfo(.first) as? BufferTextInfo else { return check(false, "buffer sentence range") }
-        func read() -> String {
+        @MainActor func read() -> String {
             let copy = info.copy(); copy.expand(.sentence)
             return copy.text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
