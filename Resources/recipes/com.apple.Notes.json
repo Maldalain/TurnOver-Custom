@@ -1,0 +1,50 @@
+{
+  "bundle": "com.apple.Notes",
+  "name": "Notes",
+  "view": {
+    "kind": "panes",
+    "panes": {
+      "parts": [
+        {
+          "name": "Folders",
+          "match": {
+            "role": "AXOutline",
+            "description": "Folders"
+          },
+          "hint": "Up and Down choose a folder."
+        },
+        {
+          "name": "Notes list",
+          "match": {
+            "any": [
+              {
+                "role": "AXTable",
+                "identifier": "ICMNoteListTableView*"
+              },
+              {
+                "role": "AXList",
+                "description": "*as Gallery"
+              },
+              {
+                "role": "AXList",
+                "title": "*as Gallery"
+              },
+              {
+                "role": "AXList",
+                "identifier": "ICMNoteList*"
+              }
+            ]
+          },
+          "hint": "Up and Down choose a note."
+        },
+        {
+          "name": "Note",
+          "match": {
+            "role": "AXTextArea",
+            "identifier": "Note[*"
+          }
+        }
+      ]
+    }
+  }
+}

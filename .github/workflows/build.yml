@@ -1,0 +1,39 @@
+name: Build and test
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27   # GitHub's image with Xcode 27 and the macOS 27 SDK, which the code needs
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Xcode
+        run: xcodebuild -version
+      - name: Swift version
+        run: swift --version
+      - name: Build and run the unit tests (no signing, no install)
+        run: bash build.sh --no-install
+        env:
+          TURNOVER_BUILD: ${{ runner.temp }}/turnover-build
+          TURNOVER_IDENTITY: "-"
+          TURNOVER_DEVELOPER: "1"
+      - name: Generated files are up to date
+        run: git diff --exit-code -- Sources/Core/EmbeddedResources.swift "Resources/TurnOver Guide.txt"
+      - name: Package Developer app (preserve macOS bundle metadata)
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-Sentences.zip"
+      - name: Upload downloadable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: TurnOver-Developer-Sentences
+          path: ${{ runner.temp }}/TurnOver-Developer-Sentences.zip
+          if-no-files-found: error
+          retention-days: 14
