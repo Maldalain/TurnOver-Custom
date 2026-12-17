@@ -339,6 +339,11 @@ public final class WebTextInfo: TextInfo {
         var prefix: [String] = []
         pendingTones.removeAll()
         chain = elementsAtStart()
+        if config.documentFormatting.lists == .speech {
+            for old in (previousChain ?? []).filter({ $0.role == "AXList" }) where !chain.contains(where: { $0.isSame(old) }) {
+                prefix.append(String(localized: "out of list", comment: "The reading cursor left a list"))
+            }
+        }
         // A data table: its size on arrival and its row as it changes (WebTableNews); both are already in the chain.
         // Only against a last reading: without one every container here is said, "table" with them, as before.
         let found: (table: AXUIElement?, row: AXUIElement?) = previousChain != nil && config.documentFormatting.tables != .off
@@ -352,6 +357,10 @@ public final class WebTextInfo: TextInfo {
                 continue
             }
             if let prev = previousChain, prev.contains(where: { $0.isSame(el) }) { continue }
+            if el.role == "AXListItem" || el.string(kAXSubroleAttribute) == "AXListItem" {
+                if config.documentFormatting.lists == .speech { prefix.append("list item, level \(max(1, chain.filter { $0.role == "AXList" }.count))") }
+                continue
+            }
             let (mode, tone) = Self.reporting(for: el)
             switch mode {
             case .off: continue

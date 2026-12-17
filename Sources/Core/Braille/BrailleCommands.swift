@@ -3,6 +3,7 @@
 // Mac", support.apple.com/103560), so a VoiceOver braille user's fingers work in TurnOver too. Each runs as the key
 // it stands for would: TurnOver's own command for that key (its VoiceOver keys, VO-Left and so on), or the key itself.
 import Foundation
+import AppKit
 
 enum BrailleCommands {
     enum Action {
@@ -62,7 +63,7 @@ enum BrailleCommands {
         (dots("145"), String(localized: "delete", comment: "A braille chord's command, as braille help says it"), .key("delete")),
         (dots("15"), String(localized: "return", comment: "A braille chord's command, as braille help says it"), .key("return")),
         (dots("2345"), String(localized: "tab", comment: "A braille chord's command, as braille help says it"), .key("tab")),
-        (dots("2567"), String(localized: "desktop", comment: "A braille chord's command, as braille help says it"), .run { Speech.speakMessage(String(localized: "Go to Desktop is not available in TurnOver yet", comment: "Spoken message")) }),
+        (dots("2567"), String(localized: "desktop", comment: "A braille chord's command, as braille help says it"), .run { if let s = ScriptHandler.findScript(named: "showDesktop"), let g = KeyboardGesture(identifier: "kb:option+d") { ScriptHandler.executeScript(s, gesture: g) } }),
         // Modifiers: with dot 7 for the next key, with dot 8 locked until the same chord again.
         (dots("47"), String(localized: "shift", comment: "A braille chord's command, as braille help says it"), .run { BrailleInput.modifier(.shift, name: KeyNames.spokenNames["shift"] ?? "shift", lock: false) }),
         (dots("48"), String(localized: "shift lock", comment: "A braille chord's command, as braille help says it"), .run { BrailleInput.modifier(.shift, name: KeyNames.spokenNames["shift"] ?? "shift", lock: true) }),
@@ -90,8 +91,110 @@ enum BrailleCommands {
         (dots("1347"), String(localized: "speech on or off", comment: "A braille chord's command, as braille help says it"), .run { ScriptHandler.findScript(named: "speechMode").map { $0.handler(KeyboardGesture(identifier: "kb:turnover+s")!) } }),
     ]
 
+    static var profileID: String {
+        if let driver = Braille.display as? AppleBrailleDriver {
+            return driver.display.modelIdentifier + ":" + String(driver.cellCount)
+        }
+        if let driver = Braille.display { return driver.name + ":" + String(driver.cellCount) }
+        return "default"
+    }
+    static var bindings: [String: String] {
+        get { config.braille.deviceCommands[profileID] ?? config.braille.userCommands }
+        set { config.braille.deviceCommands[profileID] = newValue }
+    }
+    static var preset: String { config.braille.devicePresets[profileID] ?? "voiceOver" }
+    // These are optional, independent navigation bindings, not a claim of exact NVDA parity.
+    static let nvdaKeys = ["dots:1": "leftArrow", "dots:4": "rightArrow", "dots:3": "upArrow", "dots:6": "downArrow", "dots:167": "option+leftArrow", "dots:467": "option+rightArrow", "dots:367": "option+upArrow", "dots:67": "option+downArrow"]
+    static func assignment(_ id: String) -> String? { bindings[id] }
+    private struct Backup: Codable {
+        let version: Int
+        let commands: [String: [String: String]]
+        let presets: [String: String]
+    }
+    private static func exportProfiles() {
+        let backup = Backup(version: 1, commands: config.braille.deviceCommands.merging([profileID: bindings]) { old, _ in old }, presets: config.braille.devicePresets)
+        guard let data = try? JSONEncoder().encode(backup), let text = String(data: data, encoding: .utf8) else { Speech.speakMessage("Could not export braille profiles"); return }
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)
+        Speech.speakMessage("Braille profiles copied. Paste into a text file to save a backup.")
+    }
+    private static func importProfiles() {
+        guard let text = NSPasteboard.general.string(forType: .string), text.utf8.count <= 1_000_000,
+              let backup = try? JSONDecoder().decode(Backup.self, from: Data(text.utf8)), backup.version == 1,
+              backup.presets.values.allSatisfy({ ["voiceOver", "nvda"].contains($0) }),
+              backup.commands.values.allSatisfy({ map in map.keys.allSatisfy { id in
+                  (id.hasPrefix("dots:") || id.hasPrefix("key:") || id.hasPrefix("route:")) && !["dots:12", "dots:13", "dots:137", "dots:136"].contains(id)
+              } }) else { Speech.speakMessage("Invalid braille profile backup"); return }
+        config.braille.deviceCommands.merge(backup.commands) { _, new in new }
+        config.braille.devicePresets.merge(backup.presets) { _, new in new }
+        config.save(); Speech.speakMessage("Braille profiles imported")
+    }
+    private static var pending: (name: String, expires: Date, confirm: String?)?
+    static func chordID(_ dots: Set<Int>) -> String { "dots:" + dots.sorted().map(String.init).joined() }
+    static func nameFor(_ id: String) -> String? {
+        if let name = bindings[id] { return name.hasPrefix("key:") ? String(name.dropFirst(4)) : ScriptHandler.findScript(named: name)?.description ?? name }
+        if preset == "nvda", let key = nvdaKeys[id] { return key }
+        if id.hasPrefix("dots:") { return table.first { chordID($0.0) == id }?.1 }
+        if id.hasPrefix("key:") { return Braille.keyMap[String(id.dropFirst(4))] }
+        if id.hasPrefix("route:") { return "cursor routing" }
+        return nil
+    }
+    static func capture(_ id: String) -> Bool {
+        guard let p = pending else { return false }
+        guard Date() < p.expires else { pending = nil; return false }
+        if ["dots:12", "dots:13", "dots:137", "dots:136"].contains(id) { Speech.speakMessage("This chord is reserved for escape, help or opening the menu. Choose another."); return true }
+        if let old = nameFor(id), p.confirm != id {
+            pending = (p.name, Date().addingTimeInterval(15), id)
+            Speech.speakMessage("Already assigned to \(old). Repeat this chord or button to replace it, or wait to cancel.")
+            return true
+        }
+        bindings[id] = p.name; config.save(); pending = nil
+        Speech.speakMessage("Braille command assigned")
+        return true
+    }
+    static func runCustom(_ id: String) -> Bool {
+        guard let name = bindings[id] else { return false }
+        if name.hasPrefix("key:"), let g = KeyboardGesture(identifier: "kb:" + String(name.dropFirst(4))), !g.modifiers.contains(.turnover) { g.send(); return true }
+        guard let script = ScriptHandler.findScript(named: name) else { Speech.speakMessage("Command not available here"); return true }
+        let identifier = script.owner?.everyBinding.sorted { $0.0 < $1.0 }.first(where: { $0.1.contains(where: { $0 === script }) })?.0 ?? "kb:turnover+f"
+        guard let gesture = KeyboardGesture(identifier: identifier) else { Speech.speakMessage("Command cannot be run here"); return true }
+        ScriptHandler.executeScript(script, gesture: gesture)
+        return true
+    }
+    static func settingsItems() -> [MenuItem] {
+        var items = [MenuItem(verbatim: "Braille profile: \(profileID), \(preset)", .submenu { [
+            MenuItem("VoiceOver style", .action { config.braille.devicePresets[profileID] = "voiceOver"; config.save(); Speech.speakMessage("VoiceOver braille preset") }),
+            MenuItem("NVDA-inspired navigation", .action { config.braille.devicePresets[profileID] = "nvda"; config.save(); Speech.speakMessage("NVDA-inspired braille preset") })
+        ] }), MenuItem("Copy braille profile backup", .action { exportProfiles() }),
+        MenuItem("Import braille profiles from clipboard", .submenu { [MenuItem("Confirm import and replace matching profiles", .action { importProfiles() })] }),
+        MenuItem("Assign a braille command", .action {
+            var commands = UserGestures.availableCommands().map { script in
+                MenuItem(verbatim: "\(script.description), \(script.categoryName)", .action {
+                    pending = (script.name, Date().addingTimeInterval(20), nil)
+                    Speech.speakMessage("Press space with dots or a display button within 20 seconds")
+                })
+            }
+            let systemKeys = ["command+tab", "command+shift+tab", "command+space", "command+option+escape", "control+f2", "control+f3", "control+f8", "control+upArrow", "control+leftArrow", "control+rightArrow", "command+c", "command+x", "command+v", "command+z", "command+shift+z", "command+a", "shift+tab", "tab", "escape", "return", "delete", "home", "end", "pageUp", "pageDown", "leftArrow", "rightArrow", "upArrow", "downArrow"] + (1...12).map { "f\($0)" }
+            commands += systemKeys.map { key in MenuItem(verbatim: "System key: \(key)", .action {
+                pending = ("key:" + key, Date().addingTimeInterval(20), nil)
+                Speech.speakMessage("Press a braille chord or display button")
+            }) }
+            TurnOverMenu.shared.openChooser("Choose command", items: commands)
+        })]
+        for id in bindings.keys.sorted() {
+            items.append(MenuItem(verbatim: "\(id), \(nameFor(id) ?? "unknown"). Return to restore default", .action {
+                bindings.removeValue(forKey: id); config.save(); Speech.speakMessage("Default restored")
+            }))
+        }
+        items.append(MenuItem("Restore all braille command defaults", .submenu { [
+            MenuItem("Confirm restore defaults", .action { bindings.removeAll(); config.save(); Speech.speakMessage("Braille defaults restored") })
+        ] }))
+        return items
+    }
+
     /// Space with these dots: true if it is a command.
     static func run(_ dots: Set<Int>) -> Bool {
+        if !TurnOverMenu.shared.isOpen, runCustom(chordID(dots)) { return true }
+        if !TurnOverMenu.shared.isOpen, preset == "nvda", let key = nvdaKeys[chordID(dots)] { press(key); return true }
         guard let (_, name, action) = table.first(where: { $0.0 == dots }) else { return false }
         Log.io("braille command: \(name)")
         switch action {
@@ -110,6 +213,9 @@ enum BrailleCommands {
         guard let g = KeyboardGesture(identifier: "kb:\(key)") else { return }
         // The TurnOver menu open: the key goes to it (space with 1 2 is its Escape, 3 and 6 move in it).
         if TurnOverMenu.shared.isOpen, !key.hasPrefix("turnover+") { TurnOverMenu.shared.handle(g); return }
+        let names = ["turnover+leftArrow": "vo_previous", "turnover+rightArrow": "vo_next", "turnover+shift+downArrow": "vo_interact", "turnover+shift+upArrow": "vo_stopInteracting", "turnover+i": "vo_itemChooser", "turnover+m": "vo_menuBar", "turnover+shift+m": "vo_shortcutMenu", "turnover+t": "reportFormatting", "turnover+n": "turnOverMenu", "turnover+k": "vo_keyboardHelp", "turnover+a": "sayAll"]
+        if key == "turnover+space" { ObjectNavigator.shared.activate(); return }
+        if let name = names[key], let s = ScriptHandler.findScript(named: name) { ScriptHandler.executeScript(s, gesture: g); return }
         if let s = ScriptHandler.findScript(for: g) { ScriptHandler.executeScript(s, gesture: g) }
         else if key.hasPrefix("turnover+") { Tones.edge() }
         else { g.send() }

@@ -230,7 +230,14 @@ final class WordScript {
             else if lw.contains("multiple"), let p = Double(pts.replacingOccurrences(of: ",", with: ".")) {
                 let lines = p / 12; space = String(localized: "line spacing \(lines == lines.rounded() ? String(Int(lines)) : String(format: "%.2g", lines)) lines", comment: "Paragraph line spacing in lines: %@ is how many")
             } else { space = "" }
-            let words = [align, space].filter { !$0.isEmpty }.joined(separator: ", ")
+            var extra: [String] = []
+            for (property, label) in [("space before", "space before"), ("space after", "space after"), ("left indent", "left indent"), ("right indent", "right indent"), ("first line indent", "first line indent")] {
+                let result = self.run("tell application \"Microsoft Word\" to return (\(property) of paragraph format of selection) as text") ?? ""
+                if !mixed(result), let value = Double(result.replacingOccurrences(of: ",", with: ".")), value.isFinite, abs(value) < 100000 {
+                    extra.append("\(label) \(value.formatted(.number.precision(.fractionLength(0...2)))) points")
+                }
+            }
+            let words = ([align, space] + extra).filter { !$0.isEmpty }.joined(separator: ", ")
             DispatchQueue.main.async { completion(words) }
         }
     }

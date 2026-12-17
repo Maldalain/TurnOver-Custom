@@ -26,9 +26,11 @@ enum BrailleHelp {
 
     static func describe(_ key: BrailleKey) -> String {
         switch key {
-        case .routing(let i): return String(localized: "Routing key \(String(i + 1)): moves the cursor to this character; on a link or button, presses it", comment: "Braille help: %@ is the key's number")
+        case .routing(let i):
+            if BrailleCommands.assignment("route:" + String(i)) != nil, let name = BrailleCommands.nameFor("route:" + String(i)) { return "Routing key \(i + 1): \(name)" }
+            return String(localized: "Routing key \(String(i + 1)): moves the cursor to this character; on a link or button, presses it", comment: "Braille help: %@ is the key's number")
         case .key(let name):
-            let what = Braille.keyMap[name].flatMap { actions[$0] } ?? String(localized: "does nothing yet", comment: "Braille help: a key with no command")
+            let what = (BrailleCommands.assignment("key:" + name) != nil ? BrailleCommands.nameFor("key:" + name) : nil) ?? Braille.keyMap[name].flatMap { actions[$0] } ?? String(localized: "does nothing yet", comment: "Braille help: a key with no command")
             return "\(keyNames[name] ?? name): \(what)"
         }
     }
@@ -38,6 +40,8 @@ enum BrailleHelp {
         let spoken = dots.count == 1 ? String(localized: "dot \(numbers)", comment: "Braille dots: dot 4") : String(localized: "dots \(numbers)", comment: "Braille dots: dots 1 2 5")
         if space && dots.isEmpty { return String(localized: "Space: types a space; on its own after a word, translates it", comment: "Braille help") }
         if space {
+            let id = BrailleCommands.chordID(dots)
+            if (BrailleCommands.assignment(id) != nil || BrailleCommands.preset == "nvda"), let name = BrailleCommands.nameFor(id) { return "Space with \(spoken): \(name)" }
             if let (_, name, _) = BrailleCommands.table.first(where: { $0.0 == dots }) { return String(localized: "Space with \(spoken): \(name)", comment: "Braille help: the dots, then the command") }
             // Not one of VoiceOver's commands: say so plainly ("nothing yet" sounded unfinished, 7 Oct 2026), and what
             // it does when typing runs into the space.

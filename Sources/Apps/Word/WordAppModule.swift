@@ -33,6 +33,7 @@ final class WordAppModule: AppModule {
 
     override var usesNativeSpellingMenu: Bool { true }
     override var handlesNativeFormattingShortcuts: Bool { true }
+    override var supplementsDetailedParagraphFormatting: Bool { true }
 
     // Word's cells can sit six parents above their text (19 Oct 2026), beyond the shared four-parent walk.
     override func isTableCellText(_ element: AXUIElement) -> Bool { WordTableCell.cell(of: element) != nil }
@@ -64,6 +65,27 @@ final class WordAppModule: AppModule {
             guard let self, API.focusPid == self.pid, !AXHandler.shared.isMenuOpen, let f = API.focusObject?.element else { return false }
             return Self.inBars(f) && f.attr("AXExpanded") as? Bool != true
         }
+        script("word_dialogListNavigation", "Word dialog: move through the available values and announce the new selection", gestures: ["kb:upArrow", "kb:downArrow", "kb:pageUp", "kb:pageDown"], category: "Microsoft Word") { [weak self] g in
+            guard let self else { g.send(); return }
+            let app = AXUIElementCreateApplication(self.pid)
+            let before = Self.dialogListValue(app.element(kAXFocusedUIElementAttribute))
+            g.send()
+            let key = InputManager.lastKeyDownAt
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
+                guard let self, API.focusPid == self.pid, InputManager.lastKeyDownAt == key, AXHandler.modalInFront(pid: self.pid) else { return }
+                let focused = app.element(kAXFocusedUIElementAttribute)
+                var after = Self.dialogListValue(focused)
+                if after == before, let focused, ["upArrow", "downArrow"].contains(g.keyName) {
+                    after = Self.stepLinkedList(focused, forward: g.keyName == "downArrow") ?? after
+                }
+                if let after, after != before, Speech.lastSpoken.trimmingCharacters(in: .whitespacesAndNewlines) != after {
+                    Speech.speakMessage(after)
+                }
+            }
+        }.isAvailable = { [weak self] in
+            guard let self, API.focusPid == self.pid, !AXHandler.shared.isMenuOpen, let f = API.focusObject else { return false }
+            return AXHandler.modalInFront(pid: self.pid) && ["AXComboBox", "AXTextField", "AXList", "AXRow", "AXOutline", "AXTable"].contains(f.axRole)
+        }
         // Word's sheets (Save changes on Command Q, Save As) keep Tab among their text fields, passing through the page:
         // Don't Save, Cancel and Save were never reached (21 Oct 2026; VoiceOver gets them with its own cursor).
         // In a sheet, Tab and Shift+Tab are TurnOver's: every control in the sheet, in order, round.
@@ -90,6 +112,33 @@ final class WordAppModule: AppModule {
             p = x.element(kAXParentAttribute); hops += 1
         }
         return nil
+    }
+
+    private static func stepLinkedList(_ focused: AXUIElement, forward: Bool) -> String? {
+        let linked = focused.elements("AXLinkedUIElements") + focused.elements(kAXChildrenAttribute)
+        guard let list = ([focused] + linked).first(where: { ["AXList", "AXTable", "AXOutline"].contains($0.role) }) else { return nil }
+        let selected = list.elements("AXSelectedChildren").first ?? list.elements("AXSelectedRows").first
+        let children = list.elements("AXRows").isEmpty ? list.elements(kAXChildrenAttribute) : list.elements("AXRows")
+        guard let selected, let index = children.firstIndex(where: { $0.isSame(selected) }) else { return nil }
+        let next = index + (forward ? 1 : -1)
+        guard children.indices.contains(next) else { return nil }
+        let item = children[next]
+        // Use the actual list's selection rather than changing the field's typed value.
+        _ = item.set("AXSelected", kCFBooleanTrue)
+        let confirmed = list.elements("AXSelectedChildren").first ?? list.elements("AXSelectedRows").first
+        guard confirmed?.isSame(item) == true else { return nil }
+        return item.string(kAXValueAttribute) ?? item.string(kAXTitleAttribute) ?? item.string(kAXDescriptionAttribute)
+    }
+
+    private static func dialogListValue(_ element: AXUIElement?) -> String? {
+        guard let element else { return nil }
+        for key in ["AXSelectedChildren", "AXSelectedRows"] {
+            if let selected = element.elements(key).first {
+                let v = selected.string(kAXValueAttribute) ?? selected.string(kAXTitleAttribute) ?? selected.string(kAXDescriptionAttribute)
+                if let v, !v.isEmpty { return v }
+            }
+        }
+        return element.string(kAXValueAttribute) ?? element.string(kAXTitleAttribute)
     }
 
     private func sheetMove(_ g: KeyboardGesture, forward: Bool) {
@@ -157,6 +206,7 @@ final class WordAppModule: AppModule {
 
     /// The split group or layout area Word reports as focused is the document: hand back the caret's page area.
     override func redirectFocus(_ element: AXUIElement) -> AXUIElement? {
+        guard Self.sheet(of: element) == nil, !AXHandler.modalInFront(pid: pid) else { return nil }
         let role = element.role
         guard ["AXSplitGroup", "AXLayoutArea", "AXScrollArea", "AXGroup", "AXWindow"].contains(role) else {
             if Self.isPageArea(element) { caretArea = element }
@@ -182,7 +232,7 @@ final class WordAppModule: AppModule {
         }
     }
     private func retryCaretSearch(rest: [Double]) {
-        guard API.focusPid == pid, let f = API.focusObject, !(f is WordDocument),
+        guard API.focusPid == pid, !AXHandler.modalInFront(pid: pid), let f = API.focusObject, Self.sheet(of: f.element) == nil, !(f is WordDocument),
               ["AXSplitGroup", "AXLayoutArea", "AXScrollArea", "AXGroup", "AXWindow"].contains(f.axRole) else { return }
         // Word builds its page for accessibility when asked: what has focus now, and what is inside it.
         let app = AXUIElementCreateApplication(pid)
