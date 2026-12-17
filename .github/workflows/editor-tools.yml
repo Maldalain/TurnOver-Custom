@@ -251,6 +251,22 @@ jobs:
           git apply --check /tmp/turnover-editor-tools.patch
           git apply /tmp/turnover-editor-tools.patch
           git diff --check
+      - name: Correct Word formatting architecture
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          def replace(path, old, new):
+              p = Path(path)
+              s = p.read_text()
+              assert s.count(old) == 1, path
+              p.write_text(s.replace(old, new))
+          replace('Sources/Core/AppModule.swift', 'open var handlesNativeFormattingShortcuts: Bool { false }', 'open var handlesNativeFormattingShortcuts: Bool { false }\n    open var supplementsDetailedParagraphFormatting: Bool { false }')
+          replace('Sources/Apps/Word/WordAppModule.swift', 'override var handlesNativeFormattingShortcuts: Bool { true }', 'override var handlesNativeFormattingShortcuts: Bool { true }\n    override var supplementsDetailedParagraphFormatting: Bool { true }')
+          replace('Sources/Core/Keys/GlobalCommands.swift', 'obj.appModule.bundleIdentifier == "com.microsoft.Word"', 'obj.appModule.supplementsDetailedParagraphFormatting')
+          PY
+          python3 Tools/check-app-boundaries.py
+          git diff --check
       - name: Build and run tests
         run: bash build.sh --no-install
         env:
