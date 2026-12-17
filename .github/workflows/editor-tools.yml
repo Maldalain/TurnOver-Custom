@@ -1,4 +1,4 @@
-name: Build TurnOver v6 release candidate
+name: Build TurnOver v6.2 release candidate
 
 on:
   workflow_dispatch:
@@ -598,6 +598,99 @@ jobs:
           PYCODE
           git apply --check /tmp/turnover-v6-cumulative.patch
           git apply /tmp/turnover-v6-cumulative.patch
+          python3 - <<'PYCODE'
+          import base64, gzip, pathlib
+          payload = """
+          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
+          snWiwjJKCfkblKENhD4OAAA=
+          """
+          pathlib.Path('/tmp/turnover-v6-formatting-fix.patch').write_bytes(gzip.decompress(base64.b64decode(payload)))
+          PYCODE
+          git apply --check /tmp/turnover-v6-formatting-fix.patch
+          git apply /tmp/turnover-v6-formatting-fix.patch
+          python3 - <<'PYLIST'
+          import base64, gzip, pathlib
+          payload = """
+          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
+          """
+          pathlib.Path('/tmp/turnover-v62-list.patch').write_bytes(gzip.decompress(base64.b64decode(payload)))
+          PYLIST
+          git apply --check /tmp/turnover-v62-list.patch
+          git apply /tmp/turnover-v62-list.patch
           git diff --check
           python3 Tools/check-app-boundaries.py
           python3 Tools/build-app-index.py --check
@@ -608,12 +701,12 @@ jobs:
           TURNOVER_IDENTITY: "-"
           TURNOVER_DEVELOPER: "1"
       - name: Package Developer app
-        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v6.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v6.2.zip"
       - name: Upload downloadable app
         uses: actions/upload-artifact@v4
         with:
-          name: TurnOver-Developer-v6
-          path: ${{ runner.temp }}/TurnOver-Developer-v6.zip
+          name: TurnOver-Developer-v6.2
+          path: ${{ runner.temp }}/TurnOver-Developer-v6.2.zip
           if-no-files-found: error
           retention-days: 14
       - name: Save the tested source to a new branch
@@ -621,5 +714,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Sources Package.swift
-          git commit -m "TurnOver v6 release candidate"
-          git push origin "HEAD:refs/heads/custom/v6-${{ github.run_id }}-${{ github.run_attempt }}"
+          git commit -m "TurnOver v6.2 release candidate"
+          git push origin "HEAD:refs/heads/custom/v6.2-${{ github.run_id }}-${{ github.run_attempt }}"
