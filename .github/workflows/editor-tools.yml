@@ -527,6 +527,93 @@ jobs:
           git apply /tmp/turnover-v4.patch
           git diff --check
           python3 Tools/check-app-boundaries.py
+      - name: Apply device profiles and structured OCR improvements
+        shell: bash
+        run: |
+          python3 - <<'CUSTOMV5'
+          import base64, gzip, pathlib
+          payload = """
+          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
+          """
+          pathlib.Path('/tmp/turnover-v5.patch').write_bytes(gzip.decompress(base64.b64decode(payload)))
+          CUSTOMV5
+          git apply --check /tmp/turnover-v5.patch
+          git apply /tmp/turnover-v5.patch
+          git diff --check
+          python3 Tools/check-app-boundaries.py
       - name: Build and run tests
         run: bash build.sh --no-install
         env:
@@ -534,12 +621,12 @@ jobs:
           TURNOVER_IDENTITY: "-"
           TURNOVER_DEVELOPER: "1"
       - name: Package Developer app
-        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-Input-Tools-v4.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-Input-Tools-v5.zip"
       - name: Upload downloadable app
         uses: actions/upload-artifact@v4
         with:
-          name: TurnOver-Developer-Input-Tools-v4
-          path: ${{ runner.temp }}/TurnOver-Developer-Input-Tools-v4.zip
+          name: TurnOver-Developer-Input-Tools-v5
+          path: ${{ runner.temp }}/TurnOver-Developer-Input-Tools-v5.zip
           if-no-files-found: error
           retention-days: 14
       - name: Save the tested source to a new branch
@@ -547,5 +634,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Sources
-          git commit -m "Custom input, settings and tools v4"
-          git push origin "HEAD:refs/heads/custom/input-tools-v4-${{ github.run_id }}-${{ github.run_attempt }}"
+          git commit -m "Custom input, settings and tools v5"
+          git push origin "HEAD:refs/heads/custom/input-tools-v5-${{ github.run_id }}-${{ github.run_attempt }}"
