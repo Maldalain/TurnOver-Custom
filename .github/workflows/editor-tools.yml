@@ -267,6 +267,38 @@ jobs:
           PY
           python3 Tools/check-app-boundaries.py
           git diff --check
+      - name: Correct list item lookup and command collision
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          def replace(path, old, new):
+              p = Path(path)
+              s = p.read_text()
+              assert s.count(old) == 1, path
+              p.write_text(s.replace(old, new))
+          replace('Sources/Views/WebBuffer.swift', ' || role == "AXListItem" || sub == "AXListItem"', '')
+          replace('Sources/Views/WebBuffer.swift', '    public private(set) var builtAt = Date.distantPast', '''    /// Find the nearest list item without adding list items to the structural container spans.
+              package func listItem(at offset: Int) -> AXUIElement? {
+                  inPublication {
+                      guard let el = segment(at: offset)?.element ?? lineIndex(at: offset).flatMap({ lines[$0].element }) else { return nil }
+                      return ([el] + activationAncestors(of: el)).first {
+                          $0.role == "AXListItem" || $0.string(kAXSubroleAttribute) == "AXListItem"
+                      }
+                  }
+              }
+              public private(set) var builtAt = Date.distantPast''')
+          replace('Sources/Views/BufferTextInfo.swift', 'let item = buffer.containers.filter { $0.start <= start && start < $0.end && ($0.element.role == "AXListItem" || $0.element.string(kAXSubroleAttribute) == "AXListItem") }.min { $0.end - $0.start < $1.end - $1.start }?.element', 'let item = lists.isEmpty ? nil : buffer.listItem(at: start)')
+          replace('Sources/Core/Keys/GlobalCommands.swift', 'gestures: ["kb:turnover+command+shift+a"], category: text', 'gestures: ["kb:turnover+command+shift+f"], category: text')
+          replace('Sources/TurnOverTests/LongPageTests.swift', '        expect(parts.containers.count, 1, "one span for the list")', '''        expect(parts.containers.count, 1, "one span for the list")
+                  for (index, line) in parts.lines.enumerated() where index < 200 {
+                      expect(parts.listItem(at: line.start).flatMap { AXReplay.id(of: $0) }, 102 + 2 * index, "list item at line \(index + 1)")
+                  }
+                  if let last = parts.lines.last {
+                      check(parts.listItem(at: last.start) == nil, "no list item after the list")
+                  }''')
+          PYCODE
+          git diff --check
       - name: Build and run tests
         run: bash build.sh --no-install
         env:
