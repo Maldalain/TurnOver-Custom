@@ -638,7 +638,40 @@ public enum Speech {
     // MARK: - Text
 
     /// Speak a range (NVDA: speakTextInfo). A character unit is spelled; a blank range says "blank".
+    private static var lastEditorRead: (range: TextInfo, source: String, selection: Bookmark)?
+
+    public static func clearLastEditorRead() { lastEditorRead = nil }
+
+    public static func selectLastEditorRead() {
+        guard let saved = lastEditorRead, let editor = API.focusObject as? EditableText,
+              !editor.isInWebContent, editor.role != .passwordEdit, (editor.axRole == "AXTextArea" || editor.role == .document),
+              editor.isSameElement(as: saved.range.obj),
+              let current = try? editor.makeTextInfo(.selection), current.bookmark == saved.selection,
+              saved.range.end <= current.storyLength(),
+              current.textRange(saved.range.start, saved.range.end) == saved.source else {
+            Speech.speakMessage("No recent text to select in this editor"); return
+        }
+        let target = current.copy()
+        target.start = saved.range.start; target.end = saved.range.end
+        target.updateSelection()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            guard API.focusObject?.isSameElement(as: editor) == true,
+                  let selected = try? editor.makeTextInfo(.selection), selected.bookmark == target.bookmark else {
+                Speech.speakMessage("The editor did not confirm the selection"); return
+            }
+            Braille.focusOrCaretMoved()
+            Speech.speakMessage("Selected, \(saved.source)")
+        }
+    }
+
     public static func speakTextInfo(_ info: TextInfo, unit: TextUnit? = nil, reason: OutputReason, onStart: (@Sendable () -> Void)? = nil, completion: (@Sendable (Bool) -> Void)? = nil) {
+        if reason == .caret || reason == .query {
+            if let editor = info.obj as? EditableText, !editor.isInWebContent, editor.role != .passwordEdit, (editor.axRole == "AXTextArea" || editor.role == .document),
+               API.focusObject?.isSameElement(as: editor) == true, !info.isCollapsed,
+               let selection = try? editor.makeTextInfo(.selection) {
+                lastEditorRead = (info.copy(), info.text, selection.bookmark)
+            } else { lastEditorRead = nil }
+        }
         lastRaw = info.text; rawPending = true
         let language = unit == .character ? Languages.forCharacter(info.text, marked: info.language(at: info.start)) : info.language()
         let speech = textInfoSpeech(info, unit: unit, reason: reason)

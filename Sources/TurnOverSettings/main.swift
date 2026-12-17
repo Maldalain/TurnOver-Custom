@@ -10,7 +10,7 @@ import TurnOverControl
 enum Pane: String, CaseIterable, Identifiable {
     // NVDA's order, with TurnOver's own at the end: every setting the menu offered lives here since 21 Oct 2026.
     case general = "General", speech = "Speech", sounds = "Sounds", braille = "Braille", keyboard = "Keyboard", trackpadMouse = "Trackpad and mouse", items = "Item details", webPages = "Web pages", documents = "Documents",
-         recognition = "Screen recognition", otherApps = "Other apps' speech", readers = "Screen reader behaviour"
+         recognition = "Screen recognition", tools = "Tools", otherApps = "Other apps' speech", readers = "Screen reader behaviour"
     var id: String { rawValue }
     /// As the sidebar shows it. (The raw value stays English: TurnOver asks for a section by it.)
     var title: String {
@@ -24,6 +24,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .items: return String(localized: "Item details", comment: "A section of the Settings window")
         case .webPages: return String(localized: "Web pages", comment: "A section of the Settings window")
         case .documents: return String(localized: "Documents", comment: "A section of the Settings window")
+        case .tools: return "Tools"
         case .recognition: return String(localized: "Screen recognition", comment: "A section of the Settings window")
         case .otherApps: return String(localized: "Other apps' speech", comment: "A section of the Settings window")
         case .readers: return String(localized: "Screen reader behaviour", comment: "A section of the Settings window")
@@ -56,6 +57,7 @@ struct ContentView: View {
                 case .webPages: WebPagesView()
                 case .documents: DocumentsView()
                 case .recognition: RecognitionView()
+                case .tools: PersonalToolsView()
                 case .otherApps: OtherAppsView()
                 case .readers: ReadersView()
                 }
@@ -490,6 +492,7 @@ struct WebPagesView: View {
         Form {
             Toggle("Type into a field as soon as it has the focus", isOn: model.bool("virtualBuffers", "autoFocusMode"))
             Toggle("Automatic focus mode for caret movement", isOn: model.bool("virtualBuffers", "autoPassThroughOnCaretMove"))
+            Toggle("Play a sound when a webpage finishes loading", isOn: model.bool("virtualBuffers", "playPageLoadedSound"))
             Toggle("Read a page through as it opens", isOn: model.bool("virtualBuffers", "autoSayAllOnPageLoad"))
             Toggle("Single-letter keys go round the page", isOn: model.bool("virtualBuffers", "wrapQuickNav"))
             Toggle("Links and buttons in the line, as on screen", isOn: model.bool("virtualBuffers", "screenLayout"))
@@ -697,5 +700,17 @@ struct TurnOverSettingsApp: App {
     var body: some Scene {
         WindowGroup("TurnOver Settings") { ContentView().environmentObject(model) }
             .windowResizability(.contentSize)
+    }
+}
+
+struct PersonalToolsView: View {
+    @EnvironmentObject var model: Model
+    var body: some View {
+        Form {
+            TextField("Weather city, optionally country", text: model.string("personalTools", "weatherCity", "Amman, Jordan"))
+            Toggle("Use Fahrenheit", isOn: model.bool("personalTools", "fahrenheit"))
+            Text("Forecasts use Open-Meteo. Only the configured city is sent when a weather command is requested.")
+            Text("Use the Tools menu or keyboard commands editor to run or assign shortcuts for text statistics, weather and OCR.")
+        }.formStyle(.grouped).navigationTitle("Tools")
     }
 }

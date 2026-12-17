@@ -181,6 +181,12 @@ func longPageTests() {
         expect(parts.text as String, whole.text as String, "the text")
         expect(parts.containers.map { [$0.start, $0.end, AXReplay.id(of: $0.element) ?? -1] }, whole.containers.map { [$0.start, $0.end, AXReplay.id(of: $0.element) ?? -1] }, "the list's span")
         expect(parts.containers.count, 1, "one span for the list")
+        for (index, line) in parts.lines.enumerated() where index < 200 {
+            expect(parts.listItem(at: line.start).flatMap { AXReplay.id(of: $0) }, 102 + 2 * index, "list item at line \(index + 1)")
+        }
+        if let last = parts.lines.last {
+            check(parts.listItem(at: last.start) == nil, "no list item after the list")
+        }
         expect(parts.lines.filter { ids($0.entering).contains(2) }.count, 1, "the list announced once")
     }
 

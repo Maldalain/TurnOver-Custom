@@ -566,6 +566,18 @@ public final class TurnOverMenu {
 
     private func toolItems() -> [MenuItem] {
         var items: [MenuItem] = []
+        items.append(MenuItem("Weather", .submenu { [
+            MenuItem("Current weather", .action { PersonalWeather.shared.report(0) }),
+            MenuItem("Hourly forecast", .action { PersonalWeather.shared.report(1) }),
+            MenuItem("Seven day forecast", .action { PersonalWeather.shared.report(2) })
+        ] }))
+        items.append(MenuItem("Advanced OCR", .submenu { [
+            MenuItem("Current window", .action { ScreenRecognition.shared.recognize() }),
+            MenuItem("Main display", .action { ScreenRecognition.shared.recognizeScope(1) }),
+            MenuItem("Focused object", .action { ScreenRecognition.shared.recognizeScope(2) }),
+            MenuItem("Clipboard image", .action { ScreenRecognition.shared.recognizeClipboard() }),
+            MenuItem("Copied image or PDF file", .action { ScreenRecognition.shared.recognizeCopiedFile() })
+        ] }))
         if config.applications.perAppReaders {
             items.append(MenuItem("Apps TurnOver reads", .submenu { self.applicationItems() }, hint: "Which apps TurnOver reads, and which VoiceOver reads (readers per app, Settings, Experimental)"))
         }

@@ -11,6 +11,9 @@ final class WordDocument: EditableText {
     override var textInfoClass: TextInfo.Type { WordTextInfo.self }
     override var states: Set<State> { super.states.subtracting([.unavailable]) }   // Word reports AXEnabled false on its page areas
 
+    var lastListStyle: String?
+    var lastListParagraph: Int?
+
     var module: WordAppModule? { appModule as? WordAppModule }
 
     /// Arrowing onto a table: Word moves the caret into its first cell, and that cell's focus says the table, row,

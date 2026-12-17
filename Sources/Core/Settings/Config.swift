@@ -193,6 +193,7 @@ public struct Config: Codable {
         public var maxLineLength = 100
         /// NVDA's "Automatic say all on page load" (on by default in NVDA): a new page is read from where it starts.
         public var autoSayAllOnPageLoad = true
+        public var playPageLoadedSound = true
         /// Quick navigation (H, K, F…) carries on from the other end of the page, and says so (7 Oct 2026).
         public var wrapQuickNav = true
         /// NVDA's "Use screen layout": links and controls flow with the text as on screen; off, each is on a line of
@@ -207,11 +208,12 @@ public struct Config: Codable {
         /// "graphic" (a tester, AppleVis, 9 Oct 2026).
         public var imageFileNames = false
         public init() {}
-        enum Keys: String, CodingKey { case maxLineLength, autoSayAllOnPageLoad, wrapQuickNav, screenLayout, autoFocusMode, autoPassThroughOnCaretMove, imageFileNames }
+        enum Keys: String, CodingKey { case maxLineLength, autoSayAllOnPageLoad, playPageLoadedSound, wrapQuickNav, screenLayout, autoFocusMode, autoPassThroughOnCaretMove, imageFileNames }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             maxLineLength = (try? c.decodeIfPresent(Int.self, forKey: .maxLineLength)) ?? 100
             autoSayAllOnPageLoad = (try? c.decodeIfPresent(Bool.self, forKey: .autoSayAllOnPageLoad)) ?? true
+            playPageLoadedSound = (try? c.decodeIfPresent(Bool.self, forKey: .playPageLoadedSound)) ?? true
             wrapQuickNav = (try? c.decodeIfPresent(Bool.self, forKey: .wrapQuickNav)) ?? true
             screenLayout = (try? c.decodeIfPresent(Bool.self, forKey: .screenLayout)) ?? true
             autoFocusMode = (try? c.decodeIfPresent(Bool.self, forKey: .autoFocusMode)) ?? true
@@ -222,6 +224,7 @@ public struct Config: Codable {
             var c = encoder.container(keyedBy: Keys.self)
             try c.encode(maxLineLength, forKey: .maxLineLength)
             try c.encode(autoSayAllOnPageLoad, forKey: .autoSayAllOnPageLoad)
+            try c.encode(playPageLoadedSound, forKey: .playPageLoadedSound)
             try c.encode(wrapQuickNav, forKey: .wrapQuickNav)
             try c.encode(screenLayout, forKey: .screenLayout)
             try c.encode(autoFocusMode, forKey: .autoFocusMode)
@@ -577,6 +580,12 @@ public struct Config: Codable {
     public var applications = Applications()
     public var documentFormatting = DocumentFormatting()
     public var braille = Braille()
+    public struct PersonalTools: Codable {
+        public var weatherCity = "Amman, Jordan"
+        public var fahrenheit = false
+        public init() {}
+    }
+    public var personalTools = PersonalTools()
     public var recognition = Recognition()
     /// Steam and CrossOver games speaking through TurnOver (Games.swift; this Mac only).
     public var games = Games()
@@ -592,7 +601,7 @@ public struct Config: Codable {
     /// A settings file written by an older TurnOver lacks the sections added since; each one falls back
     /// to its defaults instead of the whole file being thrown away (which lost the owner's rate once). Keys it has
     /// that are gone ("addons", the add-on loader's list) are ignored.
-    enum Keys: String, CodingKey { case general, speech, keyboard, editableText, presentation, virtualBuffers, applications, documentFormatting, braille, recognition, games, pluginSources, apps }
+    enum Keys: String, CodingKey { case general, speech, keyboard, editableText, presentation, virtualBuffers, applications, documentFormatting, braille, recognition, games, pluginSources, apps, personalTools }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         general = (try? c.decodeIfPresent(General.self, forKey: .general)) ?? General()
@@ -605,6 +614,7 @@ public struct Config: Codable {
         documentFormatting = (try? c.decodeIfPresent(DocumentFormatting.self, forKey: .documentFormatting)) ?? DocumentFormatting()
         braille = (try? c.decodeIfPresent(Braille.self, forKey: .braille)) ?? Braille()
         recognition = (try? c.decodeIfPresent(Recognition.self, forKey: .recognition)) ?? Recognition()
+        personalTools = (try? c.decodeIfPresent(PersonalTools.self, forKey: .personalTools)) ?? PersonalTools()
         games = (try? c.decodeIfPresent(Games.self, forKey: .games)) ?? Games()
         pluginSources = (try? c.decodeIfPresent(PluginSources.self, forKey: .pluginSources)) ?? PluginSources()
         apps = (try? c.decodeIfPresent([String: [String: String]].self, forKey: .apps)) ?? [:]

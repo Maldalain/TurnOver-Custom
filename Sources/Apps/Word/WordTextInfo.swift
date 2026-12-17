@@ -72,6 +72,22 @@ final class WordTextInfo: AXTextInfo {
         pendingTones.removeAll()
         guard end > start, let a = textElement.param(kAXAttributedStringForRangeParameterizedAttribute, axRangeValue(start, min(end - start, 400))) as? NSAttributedString, a.length > 0 else { return ([], nil) }
         var prefix: [String] = []
+        if config.documentFormatting.lists != .off, let document = obj as? WordDocument {
+            let custom = a.attributes(at: 0, effectiveRange: nil)[NSAttributedString.Key("AXCustom")] as? [String] ?? []
+            let style = custom.first { value in
+                let v = value.lowercased(); return v.hasPrefix("list") || v.hasPrefix("bullet") || v.hasPrefix("numbered list")
+            }
+            let paragraph = copy(); paragraph.collapse(); paragraph.expand(.paragraph)
+            if document.lastListStyle != style {
+                if document.lastListStyle != nil && config.documentFormatting.lists == .speech { prefix.append("out of list") }
+                if let style {
+                    if config.documentFormatting.lists == .tone { pendingTones.append { Tones.list() } }
+                    else { prefix.append("list, \(style)") }
+                }
+            }
+            if style != nil, document.lastListParagraph != paragraph.start, config.documentFormatting.lists == .speech { prefix.append("list item") }
+            document.lastListStyle = style; document.lastListParagraph = paragraph.start
+        }
         // The paragraph style at the start: a heading announces itself (speech, tone or nothing).
         if let custom = a.attributes(at: 0, effectiveRange: nil)[NSAttributedString.Key("AXCustom")] as? [String],
            let style = custom.first(where: { $0.hasPrefix("Heading") || $0 == "Title" }) {
