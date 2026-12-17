@@ -491,6 +491,8 @@ public enum Braille {
     /// From the driver, on the main thread.
     public static func handle(_ key: BrailleKey) {
         guard display != nil else { return }
+        if case .key(let name) = key, BrailleCommands.capture("key:" + name) { return }
+        if case .routing(let i) = key, BrailleCommands.capture("route:" + String(i)) { return }
         let loggedKey: BrailleKey
         if case .key(let name) = key { loggedKey = .key(diagnosticKeyName(name)) } else { loggedKey = key }
         Log.io("braille key \(loggedKey)")
@@ -567,8 +569,10 @@ public enum Braille {
         }
         switch key {
         case .routing(let i):
+            if BrailleCommands.runCustom("route:" + String(i)) { return }
             route(to: windowStart + i)
         case .key(let name):
+            if BrailleCommands.runCustom("key:" + name) { return }
             switch keyMap[name] {
             case "scrollBack": pan(forward: false)
             case "scrollForward": pan(forward: true)

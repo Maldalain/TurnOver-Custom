@@ -12,6 +12,21 @@ import TurnOverControl
 import AXFixtures
 
 func pureTests() {
+    test("custom settings: trackpad and braille bindings survive encoding independently") {
+        var c = Config()
+        c.general.keyboardStyle = "windows"
+        c.general.trackpadStyle = "mac"
+        c.braille.userCommands["dots:1238"] = "selectedTextStatistics"
+        c.personalTools.weatherFavourites = ["Karak, Jordan|31.18|35.70"]
+        let restored = try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(c))
+        check(restored.general.windowsKeys, "keyboard stays Windows style")
+        check(!restored.general.trackpadWindows, "trackpad uses VoiceOver style")
+        expect(restored.braille.userCommands["dots:1238"], "selectedTextStatistics", "independent braille binding")
+        expect(restored.personalTools.weatherFavourites, c.personalTools.weatherFavourites, "saved weather cities")
+        let legacy = try JSONDecoder().decode(Config.PersonalTools.self, from: Data(#"{"weatherCity":"Amman, Jordan","fahrenheit":false}"#.utf8))
+        check(legacy.weatherFavourites.isEmpty, "old weather settings migrate")
+        expect(legacy.weatherCity, "Amman, Jordan", "old city retained")
+    }
     test("announcements: only high priority cuts off what is being said") {
         let key = NSAccessibility.NotificationUserInfoKey.priority.rawValue
         check(key == "AXPriorityKey", "the key an app's announcement carries its priority under")

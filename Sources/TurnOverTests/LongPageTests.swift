@@ -171,6 +171,22 @@ func longPageTests() {
         }
     }
 
+    test("list announcements: exact positions, totals and unknown metadata") {
+        AXReplay.load(list(items: 3))
+        defer { AXReplay.unload() }
+        let b = WebBuffer(webArea: AXReplay.root!)
+        b.buildForInspection()
+        b.withSnapshot {
+            let parent = AXReplay.element(2)
+            expect(WebTextInfo.listEntryAnnouncement(parent), "entering list with 3 items")
+            for index in [1, 2, 3, 2, 1] {
+                let item = AXReplay.element(100 + 2 * index)
+                expect(WebTextInfo.listItemAnnouncement(item, parent: parent, level: 1), "list item \(index) of 3, level 1")
+            }
+            expect(WebTextInfo.listItemAnnouncement(index: 4, count: 3, level: 2), "list item, level 2")
+        }
+    }
+
     test("long page: a list the passes stop inside has one span, its first item to its last, and is announced once") {
         AXReplay.load(list(items: 200))
         defer { AXReplay.unload() }
@@ -181,6 +197,12 @@ func longPageTests() {
         expect(parts.text as String, whole.text as String, "the text")
         expect(parts.containers.map { [$0.start, $0.end, AXReplay.id(of: $0.element) ?? -1] }, whole.containers.map { [$0.start, $0.end, AXReplay.id(of: $0.element) ?? -1] }, "the list's span")
         expect(parts.containers.count, 1, "one span for the list")
+        for (index, line) in parts.lines.enumerated() where index < 200 {
+            expect(parts.listItem(at: line.start).flatMap { AXReplay.id(of: $0) }, 102 + 2 * index, "list item at line \(index + 1)")
+        }
+        if let last = parts.lines.last {
+            check(parts.listItem(at: last.start) == nil, "no list item after the list")
+        }
         expect(parts.lines.filter { ids($0.entering).contains(2) }.count, 1, "the list announced once")
     }
 

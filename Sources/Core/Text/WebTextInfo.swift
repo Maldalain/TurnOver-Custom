@@ -333,12 +333,62 @@ public final class WebTextInfo: TextInfo {
     /// The chain this reading is inside, for the next one.
     public private(set) var chain: [AXUIElement] = []
 
+    /// Actual members, not nested descendants or decorative list markers. A bounded walk
+    /// tolerates presentational groups; a failed/truncated query must not invent a total.
+    package static func directListItems(_ list: AXUIElement) -> [AXUIElement]? {
+        var items: [AXUIElement] = []
+        var seen: Set<ElementKey> = [ElementKey(list)]
+        var budget = 2048
+        func visit(_ parent: AXUIElement, depth: Int) -> Bool {
+            guard depth <= 12 else { return false }
+            let children = parent.elements(kAXChildrenAttribute)
+            guard let count = parent.attributeValueCountResult(kAXChildrenAttribute).value,
+                  count == children.count else { return false }
+            for child in children {
+                budget -= 1
+                guard budget >= 0, seen.insert(ElementKey(child)).inserted else { return false }
+                if child.role == "AXListItem" || child.string(kAXSubroleAttribute) == "AXListItem" { items.append(child) }
+                else if child.role == "AXGroup" || child.role == "AXUnknown" {
+                    if !visit(child, depth: depth + 1) { return false }
+                }
+            }
+            return true
+        }
+        return visit(list, depth: 0) ? items : nil
+    }
+    package static func listItemAnnouncement(index: Int?, count: Int?, level: Int) -> String {
+        var words = "list item"
+        if let index, let count, index > 0, count >= index { words += " \(index) of \(count)" }
+        return words + ", level \(max(1, level))"
+    }
+    package static func listItemAnnouncement(_ item: AXUIElement, parent: AXUIElement?, level: Int) -> String {
+        if let count = item.int("AXARIASetSize"), let index = item.int("AXARIAPosInSet"), index > 0, count >= index {
+            return listItemAnnouncement(index: index, count: count, level: level)
+        }
+        if let parent, let items = directListItems(parent), let index = items.firstIndex(where: { $0.isSame(item) }) {
+            return listItemAnnouncement(index: index + 1, count: items.count, level: level)
+        }
+        return listItemAnnouncement(index: nil, count: nil, level: level)
+    }
+    package static func listEntryAnnouncement(_ list: AXUIElement) -> String {
+        if let count = directListItems(list)?.count, count > 0 {
+            return count == 1 ? "entering list with 1 item" : "entering list with \(count) items"
+        }
+        return "entering list"
+    }
+
     /// NVDA's control fields for speech: what the text is entering (heading level 2, link, list…),
     /// outermost first, plus "link" before each link run inside the range.
     public override func controlFieldSpeech() -> (prefix: [String], text: String?) {
         var prefix: [String] = []
         pendingTones.removeAll()
+        pendingListPrefix.removeAll(); pendingListSuffix.removeAll()
         chain = elementsAtStart()
+        if config.documentFormatting.lists == .speech {
+            for old in (previousChain ?? []).filter({ $0.role == "AXList" }) where !chain.contains(where: { $0.isSame(old) }) {
+                pendingListPrefix.append(String(localized: "out of list", comment: "The reading cursor left a list"))
+            }
+        }
         // A data table: its size on arrival and its row as it changes (WebTableNews); both are already in the chain.
         // Only against a last reading: without one every container here is said, "table" with them, as before.
         let found: (table: AXUIElement?, row: AXUIElement?) = previousChain != nil && config.documentFormatting.tables != .off
@@ -352,6 +402,15 @@ public final class WebTextInfo: TextInfo {
                 continue
             }
             if let prev = previousChain, prev.contains(where: { $0.isSame(el) }) { continue }
+            if el.role == "AXListItem" || el.string(kAXSubroleAttribute) == "AXListItem" {
+                if config.documentFormatting.lists == .speech, let nearest = chain.first(where: { $0.role == "AXListItem" || $0.string(kAXSubroleAttribute) == "AXListItem" }), nearest.isSame(el) {
+                    pendingListSuffix.append(Self.listItemAnnouncement(el, parent: chain.first(where: { $0.role == "AXList" }), level: chain.filter { $0.role == "AXList" }.count))
+                }
+                continue
+            }
+            if el.role == "AXList", config.documentFormatting.lists == .speech {
+                pendingListPrefix.append(Self.listEntryAnnouncement(el)); continue
+            }
             let (mode, tone) = Self.reporting(for: el)
             switch mode {
             case .off: continue

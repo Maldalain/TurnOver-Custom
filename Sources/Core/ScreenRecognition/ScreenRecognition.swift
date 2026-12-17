@@ -24,6 +24,7 @@ import Foundation
 import AppKit
 import ApplicationServices
 import Vision
+import ImageIO
 import ScreenCaptureKit
 
 public final class ScreenRecognition {
@@ -51,6 +52,10 @@ public final class ScreenRecognition {
     }
 
     private var result: Result?
+    private var staticResult = false
+    private var searchText: String?
+    private var lastSearch = ""
+    private var selectionAnchor: Int?
     private var caret = 0
     private var working = false
     private var pass = 0   // each recognition's number: a pass overtaken by a second press is not shown
@@ -76,6 +81,8 @@ public final class ScreenRecognition {
     /// Pressed twice: the window's controls instead (2 Nov 2026: "if I do shift vo y and hit y twice"); again
     /// in a result of controls, its controls again. On macOS 26 and later, which their recognition needs.
     public func recognize(twice: Bool = false) {
+        if staticResult && isOpen { Speech.speakMessage("Close this result to recognise another image"); return }
+        staticResult = false
         if #available(macOS 26.0, *), twice || (isOpen && showingInterface) {
             if twice { pass += 1; working = false }   // the first press's text is not shown
             recognizeInterface(fresh: twice)
@@ -197,6 +204,115 @@ public final class ScreenRecognition {
         return true
     }
 
+    public func recognizeScope(_ scope: Int) {
+        guard !working, !isOpen, ScreenCapturePermission.ensure(), let base = Self.target() else { return }
+        let frame: CGRect
+        if scope == 1 { frame = CGDisplayBounds(CGMainDisplayID()) }
+        else {
+            guard let element = API.focusObject?.element, let bounds = TurnOverObject.frame(element), bounds.width > 1, bounds.height > 1 else { Speech.speakMessage("No focused object to recognise"); return }
+            frame = bounds
+        }
+        let target = Target(pid: base.pid, frame: frame, title: scope == 1 ? "Main display" : "Focused object", regionOnly: true)
+        working = true; pass += 1; let id = pass
+        Speech.speakMessage("Recognising")
+        Task.detached(priority: .userInitiated) {
+            let outcome = await Self.run(target)
+            await MainActor.run {
+                guard self.pass == id else { return }; self.working = false
+                guard self.stillInFront(target) else { return }
+                switch outcome {
+                case .failure(let message): Speech.speakMessage(message)
+                case .success(let result): self.staticResult = true; self.show(result, reopen: false, keepRow: nil, controls: false)
+                }
+            }
+        }
+    }
+    public func recognizeClipboard() {
+        guard !working, !isOpen else { return }
+        guard let image = NSImage(pasteboard: .general), let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { Speech.speakMessage("No image on the clipboard"); return }
+        let frame = CGRect(x: 0, y: 0, width: CGFloat(cg.width), height: CGFloat(cg.height))
+        let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        working = true; pass += 1; let id = pass
+        Speech.speakMessage("Recognising clipboard image")
+        Task.detached(priority: .userInitiated) {
+            let lines = try? Self.recognizeLines(cg, frame: frame)
+            let result = lines.map { Self.layout($0, title: "Clipboard image", pid: pid, window: frame) }
+            await MainActor.run {
+                guard self.pass == id else { return }; self.working = false
+                guard let result, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+                self.staticResult = true; self.show(result, reopen: false, keepRow: nil, controls: false)
+            }
+        }
+    }
+
+    public func recognizeCopiedFile() {
+        guard !working, !isOpen else { return }
+        guard let urls = NSPasteboard.general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], let url = urls.first, url.isFileURL else { Speech.speakMessage("Copy an image or PDF file in Finder first"); return }
+        let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        working = true; pass += 1; let id = pass
+        Speech.speakMessage("Recognising copied file")
+        Task.detached(priority: .userInitiated) {
+            let outcome = Self.readFile(url, pid: pid)
+            await MainActor.run {
+                guard self.pass == id else { return }; self.working = false
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+                switch outcome {
+                case .failure(let message): Speech.speakMessage(message)
+                case .success(let result): self.staticResult = true; self.show(result, reopen: false, keepRow: nil, controls: false)
+                }
+            }
+        }
+    }
+    nonisolated private static func readFile(_ url: URL, pid: pid_t) -> Outcome {
+        var lines: [Line] = []
+        let frame = CGRect(x: 0, y: 0, width: 1600, height: 2200)
+        do {
+            if url.pathExtension.lowercased() == "pdf" {
+                guard let document = CGPDFDocument(url as CFURL), document.numberOfPages > 0 else { return .failure("Could not open PDF") }
+                var pages: [Result] = []
+                for i in 1...document.numberOfPages {
+                    try autoreleasepool { () throws -> Void in
+                    guard let page = document.page(at: i), let ctx = CGContext(data: nil, width: 1600, height: 2200, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return }
+                    ctx.setFillColor(CGColor(gray: 1, alpha: 1)); ctx.fill(frame)
+                    ctx.concatenate(page.getDrawingTransform(.mediaBox, rect: frame, rotate: 0, preserveAspectRatio: true)); ctx.drawPDFPage(page)
+                    guard let image = ctx.makeImage() else { return }
+                    let shift = CGFloat(i - 1) * 2300
+                    let pageFrame = frame.offsetBy(dx: 0, dy: shift + 30)
+                    let pageLines = try recognizeLines(image, frame: pageFrame)
+                    let title = layout([("Page \(i)", CGRect(x: 0, y: shift, width: 100, height: 20), [])], title: "", pid: pid, window: pageFrame)
+                    pages.append(title)
+                    pages.append(layout(pageLines, title: "", pid: pid, window: pageFrame))
+                    }
+                }
+                return .success(joinPages(pages, title: url.lastPathComponent, pid: pid, window: frame))
+            } else {
+                guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 3000, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary) else { return .failure("Could not open image") }
+                lines = try recognizeLines(image, frame: CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height)))
+            }
+            return .success(layout(lines, title: url.lastPathComponent, pid: pid, window: frame))
+        } catch { return .failure("File recognition failed: \(error.localizedDescription)") }
+    }
+
+    nonisolated private static func joinPages(_ pages: [Result], title: String, pid: pid_t, window: CGRect) -> Result {
+        let text = NSMutableString()
+        var rows: [Row] = []
+        var block = 0
+        for page in pages where page.text.length > 0 {
+            if text.length > 0 { text.append("\n") }
+            let base = text.length
+            text.append(page.text as String)
+            func shifted(_ range: NSRange) -> NSRange { NSRange(location: base + range.location, length: range.length) }
+            for row in page.rows {
+                let items = row.items.map { item in
+                    Item(range: shifted(item.range), rect: item.rect, words: item.words.map { Word(range: shifted($0.range), rect: $0.rect) })
+                }
+                rows.append(Row(range: shifted(row.range), items: items, block: block + row.block))
+            }
+            block += (page.rows.map(\.block).max() ?? 0) + 1
+        }
+        return Result(text: text, rows: rows, title: title, pid: pid, window: window)
+    }
+
     private func show(_ r: Result, reopen: Bool, keepRow: String?, controls: Bool) {
         guard r.text.length > 0 else {
             if !reopen {
@@ -223,7 +339,7 @@ public final class ScreenRecognition {
         Braille.modalLine = { [weak self] in self?.brailleLine() }
         Braille.modalKey = { [weak self] key in self?.brailleKey(key) }
         Braille.refreshSoon()
-        startRefreshing()
+        if !staticResult { startRefreshing() }
     }
 
     public func close(silently: Bool = false) {
@@ -235,6 +351,7 @@ public final class ScreenRecognition {
         Braille.refreshSoon()
         if !silently { Speech.speakMessage(String(localized: "closed recognition", comment: "Spoken message")) }
         finished()
+        staticResult = false; searchText = nil; lastSearch = ""; selectionAnchor = nil
         result = nil   // the screen's text isn't kept once the view is closed (code review, 14 Oct 2026)
     }
 
@@ -247,6 +364,19 @@ public final class ScreenRecognition {
         let word = m.contains(.option) || m.contains(.control)
         let whole = m.contains(.command) || m.contains(.control)
         SayAll.stop(byGesture: true)
+        if var query = searchText {
+            switch g.keyName {
+            case "escape": searchText = nil; Speech.speakMessage("Search cancelled")
+            case "enter", "numpadEnter": searchText = nil; lastSearch = query; findRecognisedText(query, forward: true)
+            case "backspace": if !query.isEmpty { query.removeLast(); searchText = query; Speech.speakMessage(query) }
+            default:
+                if !m.contains(.turnover), !m.contains(.command), !m.contains(.control) {
+                    let typed = FindPrompt.typedText(g)
+                    if !typed.isEmpty { query += typed; searchText = query; Speech.speakMessage(typed) }
+                }
+            }
+            return
+        }
         switch g.keyName {
         case "escape":
             close()
@@ -277,10 +407,43 @@ public final class ScreenRecognition {
             guard let j = target else { Tones.edge(); return }
             caret = r.rows[j].range.location
             speakRow()
+        case "f" where m.contains(.turnover):
+            searchText = ""; Speech.speakMessage("Find recognised text, type your search and press Return")
+        case "g" where m.contains(.turnover):
+            findRecognisedText(lastSearch, forward: !m.contains(.shift))
+        case "b" where m.contains(.turnover):
+            selectionAnchor = selectionAnchor == nil ? caret : nil
+            Speech.speakMessage(selectionAnchor == nil ? "Selection mark cleared" : "Selection mark set. Move to the end, then copy.")
+        case "c" where m.contains(.turnover):
+            let selected: String
+            if let anchor = selectionAnchor {
+                let lo = min(anchor, caret), hi = max(anchor, caret)
+                guard hi > lo, hi <= r.text.length else { Speech.speakMessage("No text selected"); break }
+                selected = r.text.substring(with: NSRange(location: lo, length: hi - lo))
+            } else { selected = r.text as String }
+            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(selected, forType: .string)
+            Speech.speakMessage(selectionAnchor == nil ? "Copied recognised text" : "Copied selected recognised text")
+            selectionAnchor = nil
+        case "t" where m.contains(.turnover):
+            let rows = r.rows.map { row in row.items.map { r.text.substring(with: $0.range).replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "\n", with: " ") } }
+            let tsv = rows.map { $0.joined(separator: "\t") }.joined(separator: "\n")
+            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(tsv, forType: .string)
+            Speech.speakMessage("Copied recognised rows as tab-separated text. Check column alignment before use.")
+        case "s" where m.contains(.turnover):
+            let path = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop/TurnOver-OCR-\(UUID().uuidString.prefix(8)).txt")
+            do { try (r.text as String).write(to: path, atomically: true, encoding: .utf8); Speech.speakMessage("Saved \(path.lastPathComponent) on Desktop") }
+            catch { Speech.speakMessage("Could not save recognised text") }
+        case "pageUp", "pageDown":
+            let text = r.text as String
+            var ranges: [NSRange] = []
+            text.enumerateSubstrings(in: text.startIndex..<text.endIndex, options: [.bySentences, .substringNotRequired]) { _, range, _, _ in ranges.append(NSRange(range, in: text)) }
+            let next = g.keyName == "pageDown" ? ranges.first(where: { $0.location > caret }) : ranges.last(where: { $0.location < caret })
+            if let next { caret = next.location; Speech.speakMessage(r.text.substring(with: next)) } else { Tones.edge() }
         case "enter", "numpadEnter", "space":
+            guard !staticResult else { Speech.speakMessage("Clicking is not available for this result"); break }
             click(m.contains(.shift) ? .right : m.contains(.option) ? .double : .left)
         case "m" where m.isEmpty:
-            click(.hover)
+            if !staticResult { click(.hover) }
         case "a" where m.contains(.turnover), "downArrow" where m.contains(.turnover):
             sayAll()
         case "r" where m.contains(.turnover), "y" where m.contains(.turnover) && m.contains(.shift) && config.general.style == .voiceOver:
@@ -290,6 +453,16 @@ public final class ScreenRecognition {
             Tones.edge()
         }
         Braille.refreshSoon()
+    }
+
+    private func findRecognisedText(_ query: String, forward: Bool) {
+        guard let r = result, !query.isEmpty else { Speech.speakMessage("No search text"); return }
+        let start = min(r.text.length, caret + 1)
+        let range = forward ? NSRange(location: start, length: r.text.length - start) : NSRange(location: 0, length: min(caret, r.text.length))
+        var found = r.text.range(of: query, options: forward ? [.caseInsensitive] : [.caseInsensitive, .backwards], range: range)
+        if found.location == NSNotFound { found = r.text.range(of: query, options: forward ? [.caseInsensitive] : [.caseInsensitive, .backwards]) }
+        guard found.location != NSNotFound else { Speech.speakMessage("Not found"); return }
+        caret = found.location; speakRow(); Braille.refreshSoon()
     }
 
     // MARK: Moving
@@ -369,6 +542,7 @@ public final class ScreenRecognition {
     }
 
     private func click(_ kind: Click) {
+        guard !staticResult else { Speech.speakMessage("Clicking is not available for this result"); return }
         guard let r = result, let rect = targetRect() else { Speech.speakMessage(String(localized: "nothing to click", comment: "Spoken message")); return }
         let point = CGPoint(x: rect.midX, y: rect.midY)
         // The window must still be where it was read: a click elsewhere would land on something else.
@@ -471,6 +645,7 @@ public final class ScreenRecognition {
     /// kept by the control's box, not its words.
     private func merge(_ r: Result) {
         let here = result.flatMap { old in rowIndex(caret).map { old.rows[$0].items[0].rect } }
+        selectionAnchor = nil
         result = r
         if let here, let row = r.rows.first(where: { $0.items.first?.rect == here }) { caret = row.range.location }
         else { caret = min(caret, max(0, r.text.length - 1)) }
@@ -479,6 +654,7 @@ public final class ScreenRecognition {
 
     /// A newer result in place of the one open, the place kept; only the rows that are new are said.
     private func replaceQuietly(_ r: Result, old: Result) {
+        selectionAnchor = nil // a refreshed result no longer has the same source ranges
         let before = Set(old.rows.map { old.text.substring(with: $0.range) })
         // NVDA's live text: new rows only, and not a row that changed by one character (a clock's seconds).
         let fresh = r.rows.map { r.text.substring(with: $0.range) }.filter { row in
@@ -488,7 +664,7 @@ public final class ScreenRecognition {
         result = r
         if let keep, let row = r.rows.first(where: { r.text.substring(with: $0.range) == keep }) { caret = row.range.location }
         else { caret = min(caret, max(0, r.text.length - 1)) }
-        if !fresh.isEmpty, fresh.count <= 6 { Speech.speakNews(fresh.joined(separator: "\n")) }
+        if !fresh.isEmpty { Speech.speakNews(fresh.prefix(6).joined(separator: "\n") + (fresh.count > 6 ? "\n\(fresh.count - 6) additional changed rows" : "")) }
         Braille.refreshSoon()
     }
 
@@ -546,7 +722,7 @@ public final class ScreenRecognition {
         }
     }
 
-    nonisolated public struct Target: @unchecked Sendable { public let pid: pid_t; public let frame: CGRect; public let title: String }
+    nonisolated public struct Target: @unchecked Sendable { public let pid: pid_t; public let frame: CGRect; public let title: String; var regionOnly = false }
 
     /// The front app's focused window, in screen points (top left origin, as accessibility and CGEvent use).
     public static func target(pid: pid_t? = nil) -> Target? {
@@ -612,7 +788,7 @@ public final class ScreenRecognition {
             config.width = max(1, Int(s.width * scale * k)); config.height = max(1, Int(s.height * scale * k))
         }
         let windows = content.windows.filter { $0.owningApplication?.processID == t.pid && $0.isOnScreen && $0.windowLayer == 0 }
-        if let w = windows.min(by: { distance($0.frame, t.frame) < distance($1.frame, t.frame) }), distance(w.frame, t.frame) < 40 {
+        if !t.regionOnly, let w = windows.min(by: { distance($0.frame, t.frame) < distance($1.frame, t.frame) }), distance(w.frame, t.frame) < 40 {
             size(w.frame.size)
             return try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: w), configuration: config)
         }
@@ -640,13 +816,22 @@ public final class ScreenRecognition {
     /// pixels a point is doubled first.
     nonisolated static func recognizeLines(_ image: CGImage, frame: CGRect) throws -> [(String, CGRect, [(String, CGRect)])] {
         var img = image
-        if CGFloat(image.width) < frame.width * 1.9, let up = scaled(image, by: 2) { img = up }
+        if max(image.width, image.height) < 2400, CGFloat(image.width) < frame.width * 1.9, let up = scaled(image, by: 2) { img = up }
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
         request.automaticallyDetectsLanguage = true
         request.minimumTextHeight = 0
-        if #available(macOS 14, *) { request.revision = VNRecognizeTextRequestRevision3 }
+        if #available(macOS 14, *) {
+            // Prefer Arabic and English only if this Vision revision actually supports them.
+            if let supported = try? request.supportedRecognitionLanguages() {
+                let preferred = supported.filter { $0.hasPrefix("ar") || $0.hasPrefix("en") }
+                // Automatic language detection remains enabled; do not force unsupported languages.
+                if supported.contains(where: { $0.hasPrefix("ar") }), !preferred.isEmpty {
+                    request.recognitionLanguages = preferred + supported.filter { !preferred.contains($0) }
+                }
+            }
+        }
         let handler = VNImageRequestHandler(cgImage: img, options: [:])
         try handler.perform([request])
         var out: [(String, CGRect, [(String, CGRect)])] = []

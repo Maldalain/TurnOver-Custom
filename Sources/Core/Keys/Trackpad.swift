@@ -173,7 +173,7 @@ public enum Trackpad {
         // Each gesture in the log (not the exploring finger's moves): the Mail session of 19 Oct 2026 could only be
         // read back from the keys the gestures pressed.
         if !line.hasPrefix("E ") { Log.io("trackpad: \(line)") }
-        let windows = config.general.windowsKeys
+        let windows = config.general.trackpadWindows
         if windows {
             switch line {
             case "G tap 3":
@@ -233,6 +233,11 @@ public enum Trackpad {
 
     private static func press(_ key: String) {
         guard let g = KeyboardGesture(identifier: normalizeGestureIdentifier("kb:" + key)) else { return }
+        if !TurnOverMenu.shared.isOpen, !ScreenRecognition.shared.isOpen, !config.general.trackpadWindows && config.general.trackpadStyle != "follow" {
+            let names = ["turnover+rightArrow": "vo_next", "turnover+leftArrow": "vo_previous", "turnover+shift+downArrow": "vo_interact", "turnover+shift+upArrow": "vo_stopInteracting", "turnover+m": "vo_menuBar", "turnover+d": "vo_dock", "turnover+command+h": "vo_nextHeading", "turnover+command+shift+h": "vo_previousHeading", "turnover+command+l": "vo_nextLink", "turnover+command+shift+l": "vo_previousLink", "turnover+command+j": "vo_nextFormField", "turnover+command+shift+j": "vo_previousFormField", "turnover+command+t": "vo_nextTable", "turnover+command+shift+t": "vo_previousTable", "turnover+a": "sayAll", "turnover+f1": "vo_appSummary", "turnover+f2": "vo_windowSummary", "turnover+f3": "vo_describeOrWordAndCharacter", "turnover+shift+f11": "vo_screenCurtain"]
+            if key == "turnover+space" { ObjectNavigator.shared.activate(); return }
+            if let name = names[key], let script = ScriptHandler.findScript(named: name) { ScriptHandler.executeScript(script, gesture: g); return }
+        }
         KeyboardGesture.typedPoster?(g)
     }
 

@@ -81,6 +81,15 @@ public final class WebBuffer {
             return result
         }
     }
+    /// Find the nearest list item without adding list items to the structural container spans.
+    package func listItem(at offset: Int) -> AXUIElement? {
+        inPublication {
+            guard let el = segment(at: offset)?.element ?? lineIndex(at: offset).flatMap({ lines[$0].element }) else { return nil }
+            return ([el] + activationAncestors(of: el)).first {
+                $0.role == "AXListItem" || $0.string(kAXSubroleAttribute) == "AXListItem"
+            }
+        }
+    }
     public private(set) var builtAt = Date.distantPast
     public var isDirty = true { didSet { if isDirty { dirtyRevision += 1 } } }
     private var dirtyRevision = 0

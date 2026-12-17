@@ -5,18 +5,38 @@
 // the system translator, TurnOver's own computer braille.
 import Foundation
 import TurnOverBraille
+import NaturalLanguage
 
 public enum BrailleOutput {
     /// The table in use: the one chosen, or the system's contracted default for the user's language.
     public static var tableIdentifier: String? {
-        if !config.braille.table.isEmpty { return config.braille.table }
-        return TOBrailleTranslator.defaultTable(forLocale: Locale.current.identifier, contracted: true)
+        let chosen = config.braille.table.isEmpty ? TOBrailleTranslator.defaultTable(forLocale: Locale.current.identifier, contracted: config.braille.contractedOutput) : config.braille.table
+        return chosen.map { config.braille.contractedOutput ? $0 : (uncontracted($0) ?? $0) }
+    }
+
+    static func cycleFavourite(input: Bool) {
+        let choices = config.braille.favouriteTables.filter { TOBrailleTranslator(forTable: $0) != nil }
+        guard !choices.isEmpty else { Speech.speakMessage("No favourite braille tables configured"); return }
+        BrailleInput.flush()
+        let current = input ? config.braille.inputTable : config.braille.table
+        let next = choices[((choices.firstIndex(of:current) ?? -1) + 1) % choices.count]
+        if input { config.braille.linkTables = false; config.braille.inputTable = next }
+        else { config.braille.table = next; config.braille.autoOutputLanguage = false }
+        config.save(); Braille.refreshSoon()
+        let all = TOBrailleTranslatorTables.forUser() + TOBrailleTranslatorTables.otherLanguages().flatMap { $0.tables }
+        Speech.speakMessage((input ? "Input braille: " : "Output braille: ") + (all.first(where: { $0.id == next })?.name ?? next))
     }
 
     /// Cells, and for each the offset in `text` it shows.
     static func translate(_ text: String, cursor: Int?) -> (cells: [UInt8], map: [Int]) {
         guard !text.isEmpty else { return ([], []) }
-        guard let id = tableIdentifier, let tr = TOBrailleTranslator(forTable: id) else { return computer(text) }
+        var chosen = tableIdentifier
+        if config.braille.autoOutputLanguage, text.count >= 12 {
+            let detector = NLLanguageRecognizer(); detector.processString(String(text.prefix(500)))
+            if let language = detector.dominantLanguage, [.arabic, .english].contains(language), detector.languageHypotheses(withMaximum: 1)[language, default: 0] >= 0.75,
+               let alternative = TOBrailleTranslator.defaultTable(forLocale: language.rawValue, contracted: config.braille.contractedOutput), TOBrailleTranslator(forTable: alternative) != nil { chosen = alternative }
+        }
+        guard let id = chosen, let tr = TOBrailleTranslator(forTable: id) else { return computer(text) }
         let ns = text as NSString
         // The word under the cursor, uncontracted, while there is a cursor (editing, browse mode's caret).
         if config.braille.expandAtCursor, let c = cursor, c <= ns.length, let word = wordRange(in: ns, at: c), word.length > 0,
@@ -66,7 +86,8 @@ public enum BrailleOutput {
     /// Braille typed on the display's keyboard, as text: the output table, or its uncontracted form.
     public static func backTranslate(_ cells: [UInt8], contracted: Bool) -> String {
         let braille = String(String.UnicodeScalarView(cells.compactMap { UnicodeScalar(0x2800 + UInt32($0)) }))
-        guard let out = tableIdentifier else { return "" }
+        let input = config.braille.linkTables ? (config.braille.table.isEmpty ? TOBrailleTranslator.defaultTable(forLocale: Locale.current.identifier, contracted: contracted) : config.braille.table) : (config.braille.inputTable.isEmpty ? TOBrailleTranslator.defaultTable(forLocale: Locale.current.identifier, contracted: contracted) : config.braille.inputTable)
+        guard let out = input else { return "" }
         let id = contracted ? out : (uncontracted(out) ?? out)
         guard let tr = TOBrailleTranslator(forTable: id) else { return "" }
         return tr.text(forBraille: braille)

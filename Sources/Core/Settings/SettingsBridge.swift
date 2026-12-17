@@ -96,6 +96,15 @@ public enum SettingsBridge {
 
     /// The settings as they are now, and the ones kept outside the file, for the app to show: to the one that asked,
     /// or to every open Settings window.
+    private static var cachedBrailleTables: [[String: String]]?
+    private static func brailleTables() -> [[String: String]] {
+        if let cachedBrailleTables { return cachedBrailleTables }
+        let all = TOBrailleTranslatorTables.forUser() + TOBrailleTranslatorTables.otherLanguages().flatMap { $0.tables }
+        var seen = Set<String>()
+        let result = all.filter { seen.insert($0.id).inserted }.map { ["id": $0.id, "name": $0.name] }
+        cachedBrailleTables = result
+        return result
+    }
     static func sendState(to reply: (@Sendable ([String: Any]) -> Void)? = nil) {
         guard let data = try? JSONEncoder().encode(config),
               var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
@@ -117,6 +126,7 @@ public enum SettingsBridge {
         dict["_coexist"] = Coexist.wouldBeOn
         // 2 Dec 2026 ("We probably need some sort of setting for trackpad and mouse in settings itself"): the trackpad's
         // gesture control lives outside the file, so the window asks for it here.
+        dict["_brailleTables"] = brailleTables()
         dict["_trackpadAvailable"] = Trackpad.available
         dict["_trackpadControl"] = Trackpad.controlOn
         dict["_outputDevices"] = SpeechPlayer.outputDevices().map { ["uid": $0.uid, "name": $0.name] }
@@ -203,6 +213,7 @@ public enum SettingsBridge {
             }
             if before.general.keyboardStyle != next.general.keyboardStyle { GlobalCommands.setKeyboardStyle(next.general.style) }
             if before.braille.bluetooth != next.braille.bluetooth, next.braille.bluetooth { BrailleDisplays.shared.lookNow() }
+            Braille.refreshSoon()
             if before.applications.perAppReaders != next.applications.perAppReaders { TurnOverMenu.shared.leadModeChanged?() }
             if before.applications.swapWithVoiceOver != next.applications.swapWithVoiceOver { onSwapChanged?(next.applications.swapWithVoiceOver) }
             if before.presentation.mouseTracking != next.presentation.mouseTracking { MouseTracking.refresh() }

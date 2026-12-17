@@ -14,6 +14,8 @@ extension Config {
         /// makes the Mac feel like a Windows machine (WINDOWS-MODE.md). Switched in the TurnOver menu or with TurnOver
         /// Shift K. The whole-Mac layer is still to come (ESCALATIONS E16).
         public var keyboardStyle = "mac"
+        public var trackpadStyle = "follow"
+        public var trackpadWindows: Bool { trackpadStyle == "follow" ? windowsKeys : trackpadStyle == "windows" }
         /// Left over from the two modes of 15 to 18 Oct 2026 ("standard" or "experimental"): nothing sets it now, but
         /// a settings file that says "experimental" still chooses TurnOver's own sounds by default (effectiveSounds),
         /// so it is read and written as before rather than thrown away.
@@ -63,7 +65,7 @@ extension Config {
         /// unless the settings file says "experimental" (Tones).
         public var effectiveSounds: String { sounds.isEmpty ? (edition != "experimental" ? "voiceover" : "turnover") : sounds }
         public init() {}
-        enum Keys: String, CodingKey { case openAtLogin, showInMenuBar, windowsKeys, keyboardStyle, keysWhereVoiceOverReads, navigateByGroups, groupsInWindowsStyle, focusFollowsCursor, turnOverKey = "bosunKey", handOverChimes, navigationSounds, screenCurtain, edition, handOverNothing, sounds }
+        enum Keys: String, CodingKey { case openAtLogin, showInMenuBar, windowsKeys, keyboardStyle, trackpadStyle, keysWhereVoiceOverReads, navigateByGroups, groupsInWindowsStyle, focusFollowsCursor, turnOverKey = "bosunKey", handOverChimes, navigationSounds, screenCurtain, edition, handOverNothing, sounds }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             openAtLogin = (try? c.decodeIfPresent(Bool.self, forKey: .openAtLogin)) ?? false
@@ -71,6 +73,7 @@ extension Config {
             let oldWindows = (try? c.decodeIfPresent(Bool.self, forKey: .windowsKeys)) ?? true
             _ = oldWindows
             keyboardStyle = (try? c.decodeIfPresent(String.self, forKey: .keyboardStyle)).flatMap { KeyboardStyle(rawValue: $0)?.rawValue } ?? "mac"
+            trackpadStyle = (try? c.decodeIfPresent(String.self, forKey: .trackpadStyle)).flatMap { ["follow", "mac", "windows"].contains($0) ? $0 : nil } ?? "follow"
             edition = (try? c.decodeIfPresent(String.self, forKey: .edition)) == "experimental" ? "experimental" : "standard"
             handOverNothing = (try? c.decodeIfPresent(Bool.self, forKey: .handOverNothing)) ?? false
             keysWhereVoiceOverReads = (try? c.decodeIfPresent(Bool.self, forKey: .keysWhereVoiceOverReads)) ?? true
@@ -87,6 +90,7 @@ extension Config {
             var c = encoder.container(keyedBy: Keys.self)
             try c.encode(openAtLogin, forKey: .openAtLogin)
             try c.encode(showInMenuBar, forKey: .showInMenuBar)
+            try c.encode(trackpadStyle, forKey: .trackpadStyle)
             try c.encode(keyboardStyle, forKey: .keyboardStyle); try c.encode(edition, forKey: .edition); try c.encode(handOverNothing, forKey: .handOverNothing)
             try c.encode(keysWhereVoiceOverReads, forKey: .keysWhereVoiceOverReads)
             try c.encode(groupsInWindowsStyle, forKey: .groupsInWindowsStyle)
