@@ -96,6 +96,16 @@ public enum SettingsBridge {
 
     /// The settings as they are now, and the ones kept outside the file, for the app to show: to the one that asked,
     /// or to every open Settings window.
+    private static var cachedBrailleTables: [[String: String]]?
+    private static func brailleTables() -> [[String: String]] {
+        if let cachedBrailleTables { return cachedBrailleTables }
+        let all = TOBrailleTranslatorTables.forUser() + TOBrailleTranslatorTables.otherLanguages().flatMap { $0.tables }
+        var seen = Set<String>()
+        let result = all.filter { seen.insert($0.id).inserted }.map { ["id": $0.id, "name": $0.name] }
+        cachedBrailleTables = result
+        return result
+    }
+    private static var gestureCommanderOpen = false
     static func sendState(to reply: (@Sendable ([String: Any]) -> Void)? = nil) {
         guard let data = try? JSONEncoder().encode(config),
               var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
@@ -117,8 +127,10 @@ public enum SettingsBridge {
         dict["_coexist"] = Coexist.wouldBeOn
         // 2 Dec 2026 ("We probably need some sort of setting for trackpad and mouse in settings itself"): the trackpad's
         // gesture control lives outside the file, so the window asks for it here.
+        dict["_brailleTables"] = brailleTables()
         dict["_trackpadAvailable"] = Trackpad.available
         dict["_trackpadControl"] = Trackpad.controlOn
+        if gestureCommanderOpen { dict["_gestureCommander"] = Trackpad.commanderState() }
         dict["_outputDevices"] = SpeechPlayer.outputDevices().map { ["uid": $0.uid, "name": $0.name] }
         dict["_speechPortApps"] = SpeechPort.shared.appDecisions.map { ["id": $0.id, "name": $0.name, "allowed": $0.allowed] }
         dict["_otherLanguages"] = otherLanguagesState()
@@ -139,6 +151,27 @@ public enum SettingsBridge {
     static func apply(_ json: String) {
         guard let data = json.data(using: .utf8), let patch = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
         // Outside the file.
+        if let open = patch["_gestureCommanderOpen"] as? Bool {
+            gestureCommanderOpen = open
+            if !open { Trackpad.beginCapture(false) }
+        }
+        if let capture = patch["_gestureCapture"] as? Bool { Trackpad.beginCapture(capture) }
+        if let learn = patch["_gestureLearning"] as? Bool { Trackpad.learning = learn }
+        if let edit = patch["_gestureAssignment"] as? [String: String], let gesture = edit["gesture"], let target = edit["target"],
+           Trackpad.gestureIDs.contains(gesture) {
+            let scope = edit["scope"] ?? ""
+            guard scope.count <= 150, !scope.contains("@") else { return }
+            let preset = config.general.trackpadPreset + (scope.isEmpty ? "" : "@" + scope)
+            if target == "default" { config.general.trackpadAssignments[preset]?[gesture] = nil }
+            else if Trackpad.commandCatalog().contains(where: { $0["id"] == target }) {
+                config.general.trackpadAssignments[preset, default: [:]][gesture] = target
+            }
+            config.save()
+        }
+        if let scope = patch["_gestureResetScope"] as? String, scope.count <= 150, !scope.contains("@") {
+            config.general.trackpadAssignments[config.general.trackpadPreset + (scope.isEmpty ? "" : "@" + scope)] = nil
+            config.save()
+        }
         if let on = patch["_trackpadControl"] as? Bool { Trackpad.set(on); sendState() }
         if let m = patch["_kokoroMode"] as? String { KokoroVoice.mode = ["off", "everything"].contains(m) ? m : "reading" }
         // The Voice list, Mac voices and natural ones alike: each voice with its own rate, volume and EQ.
@@ -192,17 +225,20 @@ public enum SettingsBridge {
             let before = config
             config = next
             config.save()
-            SettingsProfiles.applyLive()
-            KeySettings.refresh()
-            TurnOverMenu.shared.onGeneralChanged?()
+            let speechChanged = filePatch["speech"] != nil
+            let brailleChanged = filePatch["braille"] != nil
+            if speechChanged || brailleChanged { SettingsProfiles.applyLive() }
+            if filePatch["general"] != nil { TurnOverMenu.shared.onGeneralChanged?() }
             // The hooks the menu's own items run (the Settings window is the menu's equal since 21 Oct 2026).
             if before.general.screenCurtain != next.general.screenCurtain { TurnOverMenu.shared.onScreenCurtainChanged?() }
             if before.speech.outputDevice != next.speech.outputDevice {
                 Speech.player.outputDeviceUID = next.speech.outputDevice.isEmpty ? nil : next.speech.outputDevice
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { Speech.speakMessage(String(localized: "Speech on \(Speech.player.outputDescription)", comment: "Speech moved to an audio device: %@ is the device")) }
             }
+            if before.general.trackpadSensitivity != next.general.trackpadSensitivity { Trackpad.sensitivityChanged() }
             if before.general.keyboardStyle != next.general.keyboardStyle { GlobalCommands.setKeyboardStyle(next.general.style) }
             if before.braille.bluetooth != next.braille.bluetooth, next.braille.bluetooth { BrailleDisplays.shared.lookNow() }
+            if brailleChanged { Braille.refreshSoon() }
             if before.applications.perAppReaders != next.applications.perAppReaders { TurnOverMenu.shared.leadModeChanged?() }
             if before.applications.swapWithVoiceOver != next.applications.swapWithVoiceOver { onSwapChanged?(next.applications.swapWithVoiceOver) }
             if before.presentation.mouseTracking != next.presentation.mouseTracking { MouseTracking.refresh() }

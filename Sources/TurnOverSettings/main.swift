@@ -9,8 +9,8 @@ import TurnOverControl
 
 enum Pane: String, CaseIterable, Identifiable {
     // NVDA's order, with TurnOver's own at the end: every setting the menu offered lives here since 21 Oct 2026.
-    case general = "General", speech = "Speech", sounds = "Sounds", braille = "Braille", keyboard = "Keyboard", trackpadMouse = "Trackpad and mouse", items = "Item details", webPages = "Web pages", documents = "Documents",
-         recognition = "Screen recognition", otherApps = "Other apps' speech", readers = "Screen reader behaviour"
+    case general = "General", speech = "Speech", sounds = "Sounds", braille = "Braille", keyboard = "Keyboard", trackpadMouse = "Trackpad and mouse", gestureCommander = "Gesture Commander", items = "Item details", webPages = "Web pages", documents = "Documents",
+         recognition = "Screen recognition", tools = "Weather", otherApps = "Other apps' speech", readers = "Screen reader behaviour"
     var id: String { rawValue }
     /// As the sidebar shows it. (The raw value stays English: TurnOver asks for a section by it.)
     var title: String {
@@ -20,10 +20,12 @@ enum Pane: String, CaseIterable, Identifiable {
         case .sounds: return String(localized: "Sounds", comment: "A section of the Settings window")
         case .braille: return String(localized: "Braille", comment: "A section of the Settings window")
         case .keyboard: return String(localized: "Keyboard", comment: "A section of the Settings window")
+        case .gestureCommander: return "Gesture Commander"
         case .trackpadMouse: return String(localized: "Trackpad and mouse", comment: "A section of the Settings window")
         case .items: return String(localized: "Item details", comment: "A section of the Settings window")
         case .webPages: return String(localized: "Web pages", comment: "A section of the Settings window")
         case .documents: return String(localized: "Documents", comment: "A section of the Settings window")
+        case .tools: return "Weather"
         case .recognition: return String(localized: "Screen recognition", comment: "A section of the Settings window")
         case .otherApps: return String(localized: "Other apps' speech", comment: "A section of the Settings window")
         case .readers: return String(localized: "Screen reader behaviour", comment: "A section of the Settings window")
@@ -34,11 +36,32 @@ enum Pane: String, CaseIterable, Identifiable {
 struct ContentView: View {
     @EnvironmentObject var model: Model
     @State private var section: Pane? = .general
+    @State private var search = ""
+    private var matchingPanes: [Pane] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return Pane.allCases }
+        let keywords: [Pane: String] = [
+            .speech: "synthesiser voice volume rate pitch pronunciation language Arabic English",
+            .braille: "display input output table cursor sensitivity bluetooth",
+            .gestureCommander: "gesture preset assignment swipe rotor tap custom",
+            .trackpadMouse: "gesture mouse tracking",
+            .documents: "formatting cursor location centimetres inches points font list table heading",
+            .recognition: "OCR image PDF scan document language",
+            .webPages: "browse mode link heading focus wrap navigation",
+            .keyboard: "input keyboard commands shortcuts",
+            .general: "startup login keyboard style screen curtain",
+            .tools: "weather city",
+            .items: "verbosity object presentation"
+        ]
+        return Pane.allCases.filter { ($0.title + " " + (keywords[$0] ?? "")).localizedCaseInsensitiveContains(query) }
+    }
     var body: some View {
         NavigationSplitView {
-            List(Pane.allCases, selection: $section) { s in Text(s.title).tag(s) }
-                .navigationSplitViewColumnWidth(190)
-                .accessibilityLabel("Settings sections")
+            VStack {
+                TextField("Find a settings category", text: $search).padding(6)
+                List(matchingPanes, selection: $section) { s in Text(s.title).tag(s) }
+                    .accessibilityLabel("Settings sections")
+            }.navigationSplitViewColumnWidth(220)
         } detail: {
             if model.turnedAway {
                 Text("TurnOver turned this window away: it was probably updated while the window was open. Quit Settings and open it again from the TurnOver menu.").padding()
@@ -52,10 +75,12 @@ struct ContentView: View {
                 case .braille: BrailleView()
                 case .keyboard: KeyboardView()
                 case .trackpadMouse: TrackpadMouseView()
+                case .gestureCommander: GestureCommanderView()
                 case .items: ItemsView()
                 case .webPages: WebPagesView()
                 case .documents: DocumentsView()
                 case .recognition: RecognitionView()
+                case .tools: PersonalToolsView()
                 case .otherApps: OtherAppsView()
                 case .readers: ReadersView()
                 }
@@ -64,6 +89,7 @@ struct ContentView: View {
         .frame(minWidth: 700, minHeight: 500)
         .onReceive(model.$requestedSection) { requested in
             guard let requested else { return }
+            search = ""
             section = requested
             model.requestedSection = nil
         }
@@ -373,6 +399,46 @@ struct BrailleView: View {
     @EnvironmentObject var model: Model
     var body: some View {
         Form {
+            Toggle("Bluetooth displays", isOn: model.bool("braille", "bluetooth"))
+            Picker("Output braille table", selection: model.string("braille", "table", "")) {
+                Text("System default").tag("")
+                ForEach((model.special("_brailleTables") as? [[String: String]] ?? []).filter { $0["id"] != "" }, id: \.self) { t in
+                    Text(t["name"] ?? "").tag(t["id"] ?? "")
+                }
+            }
+            Toggle("Link input and output tables", isOn: model.bool("braille", "linkTables"))
+            Picker("Input braille table", selection: model.string("braille", "inputTable", "")) {
+                Text("System default").tag("")
+                ForEach((model.special("_brailleTables") as? [[String: String]] ?? []).filter { $0["id"] != "" }, id: \.self) { t in
+                    Text(t["name"] ?? "").tag(t["id"] ?? "")
+                }
+            }.disabled(model.bool("braille", "linkTables").wrappedValue)
+            Toggle("Contracted input", isOn: model.bool("braille", "contractedInput"))
+            Toggle("Contracted output", isOn: model.bool("braille", "contractedOutput"))
+            Toggle("Automatically choose Arabic or English output table", isOn: model.bool("braille", "autoOutputLanguage"))
+            Picker("Speak braille typing", selection: model.string("braille", "inputEcho", "words")) {
+                Text("Words").tag("words"); Text("Characters").tag("characters"); Text("Both").tag("both"); Text("Off").tag("off")
+            }
+            Picker("Messages on the display", selection: model.string("braille", "showMessages", "timeout")) {
+                Text("For a time").tag("timeout"); Text("Until a key is pressed").tag("indefinitely"); Text("Off").tag("off")
+            }
+            Stepper(value: model.int("braille", "messageSeconds"), in: 1...30) { Text("Message duration: \(model.int("braille", "messageSeconds").wrappedValue) seconds") }
+            Toggle("Keep words whole", isOn: model.bool("braille", "wordWrap"))
+            Toggle("Show cursor", isOn: model.bool("braille", "showCursor"))
+            Toggle("Blink cursor", isOn: model.bool("braille", "blinkCursor"))
+            Stepper(value: model.int("braille", "blinkRateMs"), in: 200...2000, step: 100) { Text("Blink interval: \(model.int("braille", "blinkRateMs").wrappedValue) milliseconds") }
+            Picker("Cursor shape", selection: model.string("braille", "cursorShape", "78")) {
+                Text("Dots 7 and 8").tag("78"); Text("Dot 8").tag("8"); Text("All dots").tag("all")
+            }
+            Toggle("Show selection with dots 7 and 8", isOn: model.bool("braille", "showSelection"))
+            Toggle("Stop speech while panning", isOn: model.bool("braille", "interruptSpeechWhileScrolling"))
+            Toggle("Expand word at cursor", isOn: model.bool("braille", "expandAtCursor"))
+            Picker("Tether", selection: model.string("braille", "tether", "auto")) {
+                Text("Automatic").tag("auto"); Text("Focus").tag("focus"); Text("Review").tag("review")
+            }
+            Picker("Display mode", selection: model.string("braille", "mode", "followCursors")) {
+                Text("Follow cursors").tag("followCursors"); Text("Speech output").tag("speechOutput")
+            }
             Picker("Panning moves the cursor", selection: model.string("braille", "panMovesCaret", "line")) {
                 Text("Line by line").tag("line"); Text("To the text shown").tag("window"); Text("Off").tag("off")
             }
@@ -475,6 +541,11 @@ struct DocumentsView: View {
                 Toggle("Row and column headers", isOn: model.bool("documentFormatting", "tableHeaders"))
                 Toggle("Cell positions", isOn: model.bool("documentFormatting", "tableCellCoordinates"))
             }
+            Picker("Cursor position measurement", selection: model.string("documentFormatting", "caretMeasurementUnit", "cm")) {
+                Text("Centimetres").tag("cm")
+                Text("Inches").tag("in")
+                Text("Points").tag("pt")
+            }
             Section("Fonts, said as the caret moves into new formatting") {
                 Toggle("Font name", isOn: model.bool("documentFormatting", "reportFontName"))
                 Toggle("Font size", isOn: model.bool("documentFormatting", "reportFontSize"))
@@ -490,6 +561,7 @@ struct WebPagesView: View {
         Form {
             Toggle("Type into a field as soon as it has the focus", isOn: model.bool("virtualBuffers", "autoFocusMode"))
             Toggle("Automatic focus mode for caret movement", isOn: model.bool("virtualBuffers", "autoPassThroughOnCaretMove"))
+            Toggle("Play a sound when a webpage finishes loading", isOn: model.bool("virtualBuffers", "playPageLoadedSound"))
             Toggle("Read a page through as it opens", isOn: model.bool("virtualBuffers", "autoSayAllOnPageLoad"))
             Toggle("Single-letter keys go round the page", isOn: model.bool("virtualBuffers", "wrapQuickNav"))
             Toggle("Links and buttons in the line, as on screen", isOn: model.bool("virtualBuffers", "screenLayout"))
@@ -505,7 +577,18 @@ struct RecognitionView: View {
     var body: some View {
         Form {
             Toggle("Recognise again when the screen changes, while a result is open", isOn: model.bool("recognition", "autoRefresh"))
-            Text("The window is looked at each second; when it has changed, what is new is read.").font(.caption)
+            Text("When a result stays unchanged, checks slow down automatically.").font(.caption)
+            Toggle("Fast document OCR (less precise)", isOn: model.bool("recognition", "fastRecognition"))
+            Picker("Imported document OCR engine", selection: model.string("recognition", "documentEngine", "vision")) {
+                Text("Apple Vision").tag("vision")
+                Text("Local Tesseract (if installed), Vision fallback").tag("tesseract")
+            }
+            Picker("Imported document languages", selection: model.string("recognition", "documentLanguages", "auto")) {
+                Text("Automatic").tag("auto")
+                Text("Arabic").tag("arabic")
+                Text("English").tag("english")
+                Text("Arabic and English").tag("bilingual")
+            }
             Toggle("Read the whole result as it opens", isOn: model.bool("recognition", "autoSayAll"))
             // macOS 26 and later only: earlier, recognition reads text alone (ScreenInterface needs Vision's newer readers).
             if #available(macOS 26.0, *) {
@@ -697,5 +780,65 @@ struct TurnOverSettingsApp: App {
     var body: some Scene {
         WindowGroup("TurnOver Settings") { ContentView().environmentObject(model) }
             .windowResizability(.contentSize)
+    }
+}
+
+struct PersonalToolsView: View {
+    @EnvironmentObject var model: Model
+    @State private var query = ""
+    @State private var matches: [City] = []
+    @State private var status = ""
+    @State private var searching = false
+    struct City: Decodable, Identifiable {
+        let id: Int, name: String, latitude: Double, longitude: Double
+        let admin1: String?, country: String?
+        var title: String { [name, admin1, country].compactMap { $0 }.joined(separator: ", ") }
+        var saved: String { "\(title)|\(latitude)|\(longitude)" }
+    }
+    struct Response: Decodable { let results: [City]? }
+    var favourites: [String] { model.get("personalTools", "weatherFavourites") as? [String] ?? [] }
+    var current: String { model.string("personalTools", "weatherCity", "Amman, Jordan").wrappedValue }
+    func title(_ value: String) -> String { String(value.split(separator: "|").first ?? "") }
+    func select(_ value: String) {
+        if !favourites.contains(value) { model.set("personalTools", "weatherFavourites", favourites + [value]) }
+        model.set("personalTools", "weatherCity", value); status = "Selected \(title(value))"
+    }
+    var body: some View {
+        Form {
+            Text("Current city: \(title(current))")
+            Section("Choose city") {
+                TextField("City name in Arabic or English", text: $query).onSubmit { search() }
+                Button("Search cities") { search() }.disabled(searching || query.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+                Text(status)
+                ForEach(matches) { city in Button("Choose \(city.title)") { select(city.saved) } }
+            }
+            Section("Saved cities") {
+                ForEach(favourites, id: \.self) { city in
+                    Button("Choose \(title(city))") { select(city) }
+                    Button("Remove \(title(city))") { model.set("personalTools", "weatherFavourites", favourites.filter { $0 != city }) }
+                }
+            }
+            Toggle("Use Fahrenheit", isOn: model.bool("personalTools", "fahrenheit"))
+            Text("City searches and forecasts use Open-Meteo; no device location is requested.")
+        }.formStyle(.grouped).navigationTitle("Weather")
+    }
+    func search() {
+        guard !searching else { return }
+        let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count >= 2 else { return }
+        searching = true; status = "Searching"; matches = []
+        var c = URLComponents(); c.scheme = "https"; c.host = "geocoding-api.open-meteo.com"; c.path = "/v1/search"
+        let arabic = name.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) }
+        c.queryItems = [URLQueryItem(name: "name", value: name), URLQueryItem(name: "count", value: "20"), URLQueryItem(name: "language", value: arabic ? "ar" : "en")]
+        guard let url = c.url else { searching = false; status = "Invalid city"; return }
+        Task { @MainActor in
+            defer { searching = false }
+            do {
+                let (data, response) = try await URLSession.shared.data(from: url)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+                matches = try JSONDecoder().decode(Response.self, from: data).results ?? []
+                status = matches.isEmpty ? "No cities found" : "\(matches.count) cities found"
+            } catch { status = "Search failed. Check your internet connection." }
+        }
     }
 }

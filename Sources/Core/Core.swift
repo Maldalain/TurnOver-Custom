@@ -10,6 +10,7 @@ import ApplicationServices
 @_exported import TurnOverAX
 
 public enum Core {
+    public static let safeMode = CommandLine.arguments.contains("--safe-mode")
     /// The main voice last heard making sound (set as speech starts, from the speech queue).
     nonisolated static let voiceHeard = Locked("")
     /// Lend the app in front to VoiceOver for some seconds, then take it back (set by the app: its LeadWatcher). For
@@ -50,7 +51,11 @@ public enum Core {
     public static func start() throws {
         guard !started else { return }
         startStep = "settings"
-        config = Config.load()
+        if safeMode {
+            Config.persists = false
+            config = Config()
+            config.speech.voice = Config().speech.voice
+        } else { config = Config.load() }
         KeySettings.refresh()
         Recipes.load(plugins: [])
         // Every accessibility question waits at most 2 s (macOS's default is about 6): a page that stops answering
@@ -198,8 +203,8 @@ public enum Core {
         startStep = "the commands"
         Log.info("speech: \(config.speech.voice) rate \(config.speech.rate), \(Int(Speech.player.sampleRate)) Hz, output latency \(String(format: "%.1f", Speech.player.outputLatencySeconds * 1000)) ms")
         _ = GlobalCommands.shared
-        if Edition.includesPlugins { GlobalPluginHandler.shared.register(ProfilesPlugin.self) }   // first: the user's own fixes
-        if Edition.includesPluginScripts { GlobalPluginHandler.shared.register(ScriptPlugins.self) }   // after ProfilesPlugin: it chains onto its reloads
+        if !safeMode && Edition.includesPlugins { GlobalPluginHandler.shared.register(ProfilesPlugin.self) }   // first: the user's own fixes
+        if !safeMode && Edition.includesPluginScripts { GlobalPluginHandler.shared.register(ScriptPlugins.self) }   // after ProfilesPlugin: it chains onto its reloads
         GlobalPluginHandler.shared.register(MenuNavigationPlugin.self)
         GlobalPluginHandler.shared.register(VoiceOverKeysPlugin.self)
         GlobalPluginHandler.shared.register(HeldListPlugin.self)
@@ -220,13 +225,13 @@ public enum Core {
         if Coexist.on { Log.info("braille: off while VoiceOver stays on (its braille server has the display)") } else { BrailleDisplays.shared.start() }
         NewToTry.announceIfUpdated()
         Ducking.apply()
-        KokoroVoice.start()   // only where the "kokoro" default is set
+        if !safeMode { KokoroVoice.start() }   // only where the "kokoro" default is set
         SettingsBridge.start()   // TurnOver Settings, the window (18 Oct 2026)
         SpeechPort.shared.start(port: config.games.bridgePort)   // apps that speak through TurnOver, with the user's say-so
         InputSourceAnnouncer.start()   // the keyboard input source said as it changes ()
         MouseTracking.refresh()   // the pointer read as it moves, where the Mouse tracking setting is on
-        SettingsProfiles.start()   // VO-X Activities / NVDA's configuration profiles, by app
-        PluginLibrary.startDailyChecks()   // the withdrawn line acted on (once per run, however often TurnOver activates)
+        if !safeMode { SettingsProfiles.start() }   // VO-X Activities / NVDA's configuration profiles, by app
+        if !safeMode { PluginLibrary.startDailyChecks() }   // the withdrawn line acted on (once per run, however often TurnOver activates)
     }
 
     /// The reader is quiet (VoiceOver has the keyboard).

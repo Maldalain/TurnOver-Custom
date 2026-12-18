@@ -14,6 +14,7 @@ public enum Gesture: Equatable {
     case tap(fingers: Int), doubleTap(fingers: Int), tripleTap(fingers: Int)
     case flick(direction: String, fingers: Int)          // "left", "right", "up", "down"
     case rotate(clockwise: Bool)                         // one step of a two-finger turn (30 degrees)
+    case pinch(inward: Bool), hold(fingers: Int)
     case scrub                                           // two fingers back and forth: VoiceOver's Escape
     case explore(x: Float, y: Float), exploreEnd         // one finger resting and moving
 
@@ -25,6 +26,8 @@ public enum Gesture: Equatable {
         case .tripleTap(let n): return "G triple-tap \(n)"
         case .flick(let d, let n): return "G flick-\(d) \(n)"
         case .rotate(let cw): return "R \(cw ? "cw" : "ccw")"
+        case .pinch(let inward): return "G pinch-\(inward ? "in" : "out") 2"
+        case .hold(let n): return "G hold \(n)"
         case .scrub: return "G scrub"
         case .explore(let x, let y): return String(format: "E %.3f %.3f", x, y)
         case .exploreEnd: return "E end"
@@ -35,9 +38,20 @@ public enum Gesture: Equatable {
 public final class Recogniser {
     // Thresholds, measured by hand on 14 Oct 2026 (trackprobe2).
     // Flicks shorter and quicker, nearer VoiceOver's own feel (17 Oct 2026: "less sensitive than VoiceOver").
-    let tapTime = 0.30, tapMove: Float = 0.04, multiTapGap = 0.35
-    let flickTime = 0.55, flickMove: Float = 0.06
-    let rotateStep: Float = 30, exploreAfter = 0.22, exploreStep: Float = 0.008
+    let tapTime = 0.28, tapMove: Float = 0.035
+    var multiTapGap = 0.28
+    let flickTime = 0.55
+    var flickMove: Float = 0.055
+    let rotateStep: Float = 30, exploreStep: Float = 0.014
+    var exploreAfter = 0.22
+    var earlyFlick = true
+    public func sensitivity(_ mode: String) {
+        switch mode {
+        case "fast": flickMove = 0.043; multiTapGap = 0.23; exploreAfter = 0.18; earlyFlick = true
+        case "precise": flickMove = 0.07; multiTapGap = 0.35; exploreAfter = 0.26; earlyFlick = false
+        default: flickMove = 0.055; multiTapGap = 0.28; exploreAfter = 0.22; earlyFlick = true
+        }
+    }
     let scrubTurns = 3, scrubAmplitude: Float = 0.04
 
     private var start: [Int32: (Float, Float)] = [:]
@@ -46,6 +60,12 @@ public final class Recogniser {
     private var maxFingers = 0
     private var angleBase: Float?
     private var rotated = false
+    private var consumed = false
+    private var initialSpan: Float?
+    private var spanIDs: Set<Int32> = []
+    private var maxTravel: Float = 0
+    private var largestStart: [Int32: (Float, Float)] = [:]
+    private var largestLast: [Int32: (Float, Float)] = [:]
     private var exploring = false
     private var lastExplore: (Float, Float)?
     // Scrub: the centroid's horizontal turns.
@@ -79,11 +99,52 @@ public final class Recogniser {
         if last.isEmpty {   // a new touch
             startTime = t; maxFingers = 0; rotated = false; exploring = false; lastExplore = nil
             angleBase = nil; scrubDir = 0; scrubTurnsSeen = 0; scrubExtreme = 0; start = [:]
+            consumed = false; initialSpan = nil; spanIDs = []; maxTravel = 0; largestStart = [:]; largestLast = [:]
         }
         let now = Dictionary(uniqueKeysWithValues: fingers.map { ($0.id, ($0.x, $0.y)) })
         for (id, p) in now where start[id] == nil { start[id] = p }
         last = now; lastTime = t
-        maxFingers = max(maxFingers, fingers.count)
+        if fingers.count >= maxFingers {
+            maxFingers = fingers.count
+            largestLast = now
+            largestStart = start.filter { now[$0.key] != nil }
+        }
+        for (id, p) in now {
+            if let origin = start[id] { maxTravel = max(maxTravel, hypot(p.0 - origin.0, p.1 - origin.1)) }
+        }
+        if consumed { return out }
+
+        // Detect a clear single-finger swipe before release, but wait briefly for other fingers
+        // to land. Multi-finger recognition still waits for classification (pinch, turn, scrub).
+        if earlyFlick, !exploring, maxFingers == 1, fingers.count == 1, t - startTime >= 0.045, t - startTime < 0.35,
+           let p = now.values.first, let origin = start.values.first {
+            let dx = p.0 - origin.0, dy = p.1 - origin.1
+            if hypot(dx, dy) >= flickMove * 1.35 {
+                consumed = true
+                let dir = abs(dx) > abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "up" : "down")
+                return flushTaps(at: .infinity) + [.flick(direction: dir, fingers: 1)]
+            }
+        }
+        // Opposing finger motion is a pinch, not a swipe. Keep rotation's independent angle check.
+        if fingers.count == 2, !rotated {
+            let v = Array(now.values)
+            let span = hypot(v[0].0 - v[1].0, v[0].1 - v[1].1)
+            let ids = Set(now.keys)
+            if spanIDs != ids || initialSpan == nil { initialSpan = span; spanIDs = ids }
+            else if let base = initialSpan, base > 0.04 {
+                let change = span - base
+                let a = centroid(start.filter { now[$0.key] != nil }), b = centroid(now)
+                if abs(change) >= max(0.065, base * 0.27), hypot(b.0 - a.0, b.1 - a.1) < abs(change) * 0.45,
+                   let angle = angle(now), let angleBase {
+                    var delta = abs(angle - angleBase); if delta > 180 { delta = 360 - delta }
+                    if delta < 20 { consumed = true; return flushTaps(at: .infinity) + [.pinch(inward: change < 0)] }
+                }
+            }
+        }
+        if maxFingers >= 2, fingers.count == maxFingers, maxTravel < tapMove, t - startTime >= 0.55, !rotated {
+            consumed = true
+            return flushTaps(at: .infinity) + [.hold(fingers: maxFingers)]
+        }
 
         // A two-finger turn: a step each 30 degrees, while it turns (a dial's detents).
         if fingers.count == 2, let a = angle(now) {
@@ -113,7 +174,7 @@ public final class Recogniser {
             let p = now.values.first!
             let s = start.values.first!
             // Once exploring, a move is exploring, however quick (with shorter flicks a rest-then-move read as a flick).
-            let quick = !exploring && hypot(p.0 - s.0, p.1 - s.1) > flickMove && t - startTime < flickTime
+            let quick = !exploring && (maxTravel > tapMove || hypot(p.0 - s.0, p.1 - s.1) > flickMove) && t - startTime < flickTime
             if !quick {
                 if !exploring { exploring = true; out += flushTaps(at: t) }
                 if lastExplore.map({ hypot(p.0 - $0.0, p.1 - $0.1) >= exploreStep }) ?? true {
@@ -128,14 +189,14 @@ public final class Recogniser {
     private func finish(at t: Double) -> [Gesture] {
         defer { last = [:] }
         if exploring { return [.exploreEnd] }
-        if rotated { return [] }
+        if rotated || consumed { return [] }
         if maxFingers == 2, scrubTurnsSeen >= scrubTurns, lastTime - startTime < 2 { return [.scrub] }
         let duration = lastTime - startTime
-        let a = centroid(start.filter { last[$0.key] != nil }.isEmpty ? start : start.filter { last[$0.key] != nil })
-        let b = centroid(last)
+        let a = centroid(largestStart.isEmpty ? start : largestStart)
+        let b = centroid(largestLast.isEmpty ? last : largestLast)
         let dx = b.0 - a.0, dy = b.1 - a.1
         let dist = hypot(dx, dy)
-        if duration < tapTime, dist < tapMove {
+        if duration < tapTime, dist < tapMove, maxTravel < tapMove {
             lastTapAt = b
             if pendingTaps > 0, pendingFingers == maxFingers, startTime - pendingSince < multiTapGap {
                 pendingTaps += 1
@@ -160,6 +221,7 @@ public final class Recogniser {
     /// Taps waiting for a second or third: given out once no other can come (or at once, with `.infinity`).
     public func flushTaps(at t: Double) -> [Gesture] {
         guard pendingTaps > 0, t - pendingSince >= multiTapGap else { return [] }
+        if t.isFinite, !last.isEmpty, startTime - pendingSince < multiTapGap { return [] }
         defer { pendingTaps = 0 }
         switch pendingTaps {
         case 1: return [.tap(fingers: pendingFingers)]

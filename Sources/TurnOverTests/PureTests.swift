@@ -12,6 +12,49 @@ import TurnOverControl
 import AXFixtures
 
 func pureTests() {
+    test("custom settings: trackpad and braille bindings survive encoding independently") {
+        var c = Config()
+        c.general.keyboardStyle = "windows"
+        c.general.trackpadStyle = "mac"
+        c.braille.userCommands["dots:1238"] = "selectedTextStatistics"
+        c.personalTools.weatherFavourites = ["Karak, Jordan|31.18|35.70"]
+        let restored = try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(c))
+        check(restored.general.windowsKeys, "keyboard stays Windows style")
+        check(!restored.general.trackpadWindows, "trackpad uses VoiceOver style")
+        expect(restored.braille.userCommands["dots:1238"], "selectedTextStatistics", "independent braille binding")
+        expect(restored.personalTools.weatherFavourites, c.personalTools.weatherFavourites, "saved weather cities")
+        let legacy = try JSONDecoder().decode(Config.PersonalTools.self, from: Data(#"{"weatherCity":"Amman, Jordan","fahrenheit":false}"#.utf8))
+        check(legacy.weatherFavourites.isEmpty, "old weather settings migrate")
+        expect(legacy.weatherCity, "Amman, Jordan", "old city retained")
+    }
+    test("gesture commander: per-preset assignments, sensitivity and rotor round trip") {
+        var c = Config()
+        c.general.keyboardStyle = "windows"
+        c.general.trackpadStyle = "text"
+        c.general.trackpadSensitivity = "fast"
+        c.general.trackpadAssignments = ["text": ["G flick-right 1": "script:reviewNextWord"], "mac": ["G pinch-in 2": "none"]]
+        c.general.trackpadRotor = ["sentences", "table rows", "lines"]
+        let restored = try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(c))
+        expect(restored.general.trackpadPreset, "text")
+        check(restored.general.windowsKeys, "keyboard preserved")
+        expect(restored.general.trackpadAssignments, c.general.trackpadAssignments)
+        expect(restored.general.trackpadRotor, c.general.trackpadRotor)
+        expect(restored.general.trackpadSensitivity, "fast")
+        let old = try JSONDecoder().decode(Config.General.self, from: Data(#"{"keyboardStyle":"windows"}"#.utf8))
+        expect(old.trackpadPreset, "windows")
+        check(old.trackpadAssignments.isEmpty, "old profile retains defaults")
+    }
+    test("trackpad speech interruption: direct commands cut speech, pause and unassigned gestures do not") {
+        check(Trackpad.interruptsDirectTarget("script:vo_nextParagraph"), "next paragraph interrupts")
+        check(Trackpad.interruptsDirectTarget("script:vo_previousParagraph"), "previous paragraph interrupts")
+        check(Trackpad.interruptsDirectTarget("action:nextButton"), "direct navigation interrupts")
+        check(Trackpad.interruptsDirectTarget("action:stop"), "stop invalidates continuous reading")
+        check(!Trackpad.interruptsDirectTarget("action:pause"), "pause preserves speech")
+        check(!Trackpad.interruptsDirectTarget("script:voiceOverPauseSpeech"), "assigned pause preserves speech")
+        check(!Trackpad.interruptsDirectTarget("none"), "unassigned gesture is silent")
+        check(!Trackpad.interruptsDirectTarget("key:downArrow"), "posted keys use the keyboard path")
+        check(!Trackpad.interruptsDirectTarget("action:rotorForward"), "rotor's dispatched command owns interruption")
+    }
     test("announcements: only high priority cuts off what is being said") {
         let key = NSAccessibility.NotificationUserInfoKey.priority.rawValue
         check(key == "AXPriorityKey", "the key an app's announcement carries its priority under")
@@ -217,6 +260,19 @@ func pureTests() {
         expect(a, b, "query and fragment don't count"); check(a != c, "another page, another key")
         check(a.count == 24 && !a.contains("wikipedia"), "a hash, not the address: \(a)")
         expect(BrowseModeHandler.shortURL("https://example.com/a/b?q=secret%20term"), "example.com/a/b")
+    }
+    test("v9: bilingual script and document units") {
+        expect(Languages.bilingualLanguage("OK"), "en")
+        expect(Languages.bilingualLanguage("لا"), "ar")
+        expect(Languages.bilingualLanguage("Word كلمة"), nil)
+        expect(TextInfo.formatDocumentDistance(72, unit: "cm"), "2.54 centimetres")
+        expect(TextInfo.formatDocumentDistance(72, unit: "in"), "1.00 inches")
+        expect(TextInfo.formatDocumentDistance(-1, unit: "pt"), nil)
+        check(!ScreenRecognition.usablePDFText(""), "empty scan must be recognized")
+        check(ScreenRecognition.usablePDFText("This digital page contains enough readable letters to use the text layer."), "readable digital text")
+        expect(Trackpad.enhancedPreset["G flick-left 1"], "action:contextLeft")
+        expect(Trackpad.enhancedPreset["G flick-down 2"], "action:contextLater")
+        expect(Speech.applyPronunciations("word sword", entries: ["word": "wurd"]), "wurd sword")
     }
     test("languages: one Arabic letter goes to the Arabic voice, not the English voice's letter name") {
         let english = AVSpeechSynthesisVoice.speechVoices().first { $0.language.hasPrefix("en") }
@@ -1588,6 +1644,46 @@ func browseTextNavTests() {
         let odd = try? JSONDecoder().decode(Config.self, from: Data(#"{"general": {"keyboardStyle": "orca"}}"#.utf8))
         expect(odd?.general.keyboardStyle, "mac", "an unknown style falls back to VoiceOver keys")
     }
+    test("v7 OCR: appending recognised pages keeps previous offsets, including Arabic UTF-16") {
+        let first = ScreenRecognition.layout([("Page 1", CGRect(x: 0, y: 0, width: 80, height: 20), []),
+            ("مرحبا", CGRect(x: 0, y: 25, width: 80, height: 20), [])], title: "PDF", pid: 0, window: .zero)
+        let second = ScreenRecognition.layout([("Page 2", CGRect(x: 0, y: 0, width: 80, height: 20), []),
+            ("English", CGRect(x: 0, y: 25, width: 80, height: 20), [])], title: "PDF", pid: 0, window: .zero)
+        let combined = ScreenRecognition.appendFilePortion(first, second)
+        expect(combined.text.substring(to: first.text.length), first.text as String)
+        expect(combined.rows.count, first.rows.count + second.rows.count)
+        for (i, row) in second.rows.enumerated() {
+            expect(combined.text.substring(with: combined.rows[first.rows.count + i].range), second.text.substring(with: row.range))
+        }
+    }
+
+    test("v9 natural speech is split without losing words or exceeding helper frame limits") {
+        let input = Array(repeating: "This is a long paragraph with many words.", count: 100).joined(separator: " ")
+        let chunks = Speech.naturalChunks(input)
+        check(chunks.count > 1, "chunks long input")
+        check(chunks.allSatisfy { $0.utf8.count <= 1200 }, "bounded helper requests")
+        expect(chunks.joined(separator: " "), input)
+    }
+    test("v9 new settings decode from old settings") {
+        let old = Data("{}".utf8)
+        if let general = try? JSONDecoder().decode(Config.General.self, from: old),
+           let braille = try? JSONDecoder().decode(Config.Braille.self, from: old),
+           let ocr = try? JSONDecoder().decode(Config.Recognition.self, from: old) {
+            expect(general.trackpadLayer, "auto")
+            check(braille.deviceSettings.isEmpty, "old settings use global braille")
+            expect(ocr.documentEngine, "vision")
+        } else { check(false, "compatible defaults") }
+    }
+
+    test("v7 OCR: previous recognition settings decode with accurate automatic language defaults") {
+        let old = Data("{\"autoRefresh\":true}".utf8)
+        if let settings = try? JSONDecoder().decode(Config.Recognition.self, from: old) {
+            check(settings.autoRefresh, "old setting kept")
+            check(!settings.fastRecognition, "accurate default")
+            expect(settings.documentLanguages, "auto")
+        } else { check(false, "old settings decode") }
+    }
+
     test("screen recognition: a controls result's rows don't run into each other, so Down moves on") {
         guard #available(macOS 26.0, *) else { return }
         let elements = [ScreenInterface.Element(kind: .menu, label: "File", rect: CGRect(x: 10, y: 10, width: 30, height: 16), from: "model"),

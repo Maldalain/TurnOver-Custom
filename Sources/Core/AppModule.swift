@@ -40,6 +40,7 @@ open class AppModule: ScriptableObject {
 
     /// The app owns formatting-shortcut feedback, including when a shortcut passes through without a script.
     open var handlesNativeFormattingShortcuts: Bool { false }
+    open var supplementsDetailedParagraphFormatting: Bool { false }
 
     /// Text in a cell whose app-specific ancestry is not covered by the ordinary table/row walk.
     open func isTableCellText(_ element: AXUIElement) -> Bool { false }

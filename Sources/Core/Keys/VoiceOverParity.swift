@@ -520,6 +520,10 @@ extension VoiceOverKeysPlugin {
 extension BrowseModeDocument {
     /// VoiceOver's find-by-kind on a page: WebKit's search key from where the reading is, then read it there.
     public func searchKey(_ key: String, spoken: String, forward: Bool) {
+        if key == "AXVisitedLinkSearchKey" || key == "AXUnvisitedLinkSearchKey",
+           let q = Self.quickNav.first(where: { $0.searchKey == key }) {
+            quickNav(q, forward: forward); return
+        }
         if deferInitialContent({ [weak self] in self?.searchKey(key, spoken: spoken, forward: forward) }) { return }
         guard ensureContent() else { return }
         // Answered from the copy held, with a fresh one asked for in the background, as quick navigation is (17 Nov 2026).
