@@ -1,4 +1,4 @@
-name: Build TurnOver v9.0 release candidate 2
+name: Build TurnOver v9.0 release candidate 3
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Apply and verify cumulative v9.0 release candidate 2 source update
+      - name: Apply and verify cumulative v9.0 release candidate 3 source update
         shell: bash
         run: |
           set -euo pipefail
@@ -1973,6 +1973,17 @@ jobs:
           else
             echo "Patch may have been superseded: /tmp/turnover-v9-rc2.patch; final checksums will verify"
           fi
+          python3 - <<'PYRC3'
+          from pathlib import Path
+          p = Path("Sources/Core/Keys/Trackpad.swift")
+          source = p.read_bytes()
+          old = b"    nonisolated static let enhancedPreset: [String: String] = ["
+          new = b"    nonisolated package static let enhancedPreset: [String: String] = ["
+          if source.count(old) == 1 and new not in source:
+              p.write_bytes(source.replace(old, new, 1))
+          elif source.count(new) != 1 or old in source:
+              raise SystemExit("Unexpected enhanced gesture preset declaration")
+          PYRC3
           python3 - <<'PYVERIFY'
           import hashlib, pathlib
           expected = {
@@ -2001,7 +2012,7 @@ jobs:
               'Sources/Core/Keys/NVDAParity.swift': 'f88b42957bfdc5db0bc576388793db0ce1b03afd7b687267001c4f62bc8f24cf',
               'Sources/Core/Keys/ScriptHandler.swift': '4350e68746c7fe873dc46b4761148383b9c1336c20ca0b05760e76c2a63ef8ef',
               'Sources/Core/Keys/Scripts.swift': 'a6796ee7d0c0b0ded01d2dd484b6a7e411284df9ba31ff3b24c35f1c2a094898',
-              'Sources/Core/Keys/Trackpad.swift': '1833168cb92c8a40402d7cff3054b9bd60e823a0aeb4b2322edcbcc26fd305c3',
+              'Sources/Core/Keys/Trackpad.swift': '61fff49779393532e754a3de16bf9cb7d7b4071197a0bcf00037e08086ea7adf',
               'Sources/Core/Keys/VoiceOverParity.swift': 'b31db3a863a20cf16d214a9b57db288238f9c4f22ce4995b687e36d5db8be8b2',
               'Sources/Core/Plugins/Profiles.swift': '40de8b99bfe5cefbdb151ca2520a0e06c51e19954295bfca8deb94a0a159de67',
               'Sources/Core/ScreenRecognition/ScreenRecognition.swift': 'bd783ba43736648791a294045009fc04e826a759da4f059b40be572691a38714',
@@ -2053,12 +2064,12 @@ jobs:
           TURNOVER_IDENTITY: "-"
           TURNOVER_DEVELOPER: "1"
       - name: Package Developer app
-        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v9.0-rc2.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v9.0-rc3.zip"
       - name: Upload downloadable app
         uses: actions/upload-artifact@v6
         with:
-          name: TurnOver-Developer-v9.0-rc2
-          path: ${{ runner.temp }}/TurnOver-Developer-v9.0-rc2.zip
+          name: TurnOver-Developer-v9.0-rc3
+          path: ${{ runner.temp }}/TurnOver-Developer-v9.0-rc3.zip
           if-no-files-found: error
           retention-days: 14
       - name: Save the tested source to a new branch
@@ -2066,5 +2077,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Sources Package.swift Helpers/trackpad-gestures
-          if ! git diff --cached --quiet; then git commit -s -m "TurnOver v9.0 release candidate 2"; fi
-          git push origin "HEAD:refs/heads/custom/v9.0-rc2-${{ github.run_id }}-${{ github.run_attempt }}"
+          if ! git diff --cached --quiet; then git commit -s -m "TurnOver v9.0 release candidate 3"; fi
+          git push origin "HEAD:refs/heads/custom/v9.0-rc3-${{ github.run_id }}-${{ github.run_attempt }}"
