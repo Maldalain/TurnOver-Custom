@@ -17,16 +17,25 @@ public enum Languages {
     private static var chosen: [String: String?] = [:]
     private static let lock = NSLock()
 
+    private static var voiceLanguage: (id: String, language: String?)?
+    private static func mainLanguage() -> String? {
+        let id = config.speech.voice
+        if let saved = voiceLanguage, saved.id == id { return saved.language }
+        let language = AVSpeechSynthesisVoice(identifier: id)?.language
+        voiceLanguage = (id, language)
+        return language
+    }
     /// The voice to read text in `language` with, or nil for the current voice.
     public static func voice(for language: String?) -> String? {
         guard config.speech.autoLanguageSwitching, let language, !language.isEmpty else { return nil }
         let wanted = base(language)
-        guard !wanted.isEmpty, let current = AVSpeechSynthesisVoice(identifier: config.speech.voice) else { return nil }
-        if base(current.language) == wanted { return nil }
+        guard !wanted.isEmpty, let current = mainLanguage() else { return nil }
+        if base(current) == wanted { return nil }
         if let id = config.speech.languageVoices[wanted], AVSpeechSynthesisVoice(identifier: id) != nil { return id }
         lock.lock(); defer { lock.unlock() }
         if let known = chosen[language] { return known }
         let pick = best(for: language)?.identifier
+        if chosen.count >= 128 { chosen.removeAll(keepingCapacity: true) }
         chosen[language] = pick
         if pick == nil { Log.info("speech: no voice installed for \(language); reading it with the current voice") }
         return pick
@@ -40,20 +49,23 @@ public enum Languages {
     /// (an Arabic paragraph under an English voice, English under an Arabic voice). Same-script languages (French in
     /// an English page) are left to the page's own marking: guessing those misfires on names and short phrases.
     public static func detectUnmarked(_ text: String) -> String? {
-        guard config.speech.autoLanguageSwitching, let main = AVSpeechSynthesisVoice(identifier: config.speech.voice)?.language else { return nil }
-        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
-        let latin = letters.filter { $0.value <= 0x024F || (0x1E00...0x1EFF).contains($0.value) }.count
+        guard config.speech.autoLanguageSwitching, let main = mainLanguage() else { return nil }
+        var letters = 0, latin = 0
+        for u in text.unicodeScalars where CharacterSet.letters.contains(u) {
+            letters += 1
+            if u.value <= 0x024F || (0x1E00...0x1EFF).contains(u.value) { latin += 1 }
+        }
         let mainIsLatin = !nonLatin.contains(base(main))
         // A letter or two (moving by character, a short word): too little to recognise, so its script decides. One
         // Arabic letter went to the English voice, which named it ("Arabic letter alef": a tester, 13 Oct 2026, in
         // screen recognition; the same anywhere a character is read).
-        if letters.count < 4 {
-            guard !letters.isEmpty, mainIsLatin, latin == 0, let script = forCharacter(text, marked: nil), base(script) != base(main) else { return nil }
+        if letters < 4 {
+            guard letters > 0, mainIsLatin, latin == 0, let script = forCharacter(text, marked: nil), base(script) != base(main) else { return nil }
             return script
         }
         if mainIsLatin, isMixedScript(text) { return nil }
-        let otherScript = mainIsLatin ? letters.count - latin : latin
-        guard Double(otherScript) / Double(letters.count) > 0.5 else { return nil }
+        let otherScript = mainIsLatin ? letters - latin : latin
+        guard Double(otherScript) / Double(letters) > 0.5 else { return nil }
         let r = NLLanguageRecognizer()
         r.processString(text)
         guard let (lang, p) = r.languageHypotheses(withMaximum: 1).first, p > 0.6, base(lang.rawValue) != base(main) else { return nil }
@@ -82,7 +94,7 @@ public enum Languages {
     }
 
     private static var mainIsLatin: Bool {
-        guard let main = AVSpeechSynthesisVoice(identifier: config.speech.voice)?.language else { return false }
+        guard let main = mainLanguage() else { return false }
         return !nonLatin.contains(base(main))
     }
 
@@ -147,7 +159,7 @@ public enum Languages {
         guard let script else { return nil }
         // The text's own marking wins when it names a language of that script (Persian or Urdu over "ar").
         if let marked, nonLatin.contains(base(marked)) { return marked }
-        guard let main = AVSpeechSynthesisVoice(identifier: config.speech.voice)?.language, base(main) != script else { return nil }
+        guard let main = mainLanguage(), base(main) != script else { return nil }
         // An ideograph is Chinese, Japanese or Korean alike: a reader whose voice is one of those keeps their voice.
         if script == "zh", ["zh", "ja", "ko"].contains(base(main)) { return nil }
         return script
@@ -170,7 +182,7 @@ public enum Languages {
     }
 
     /// Settings changed (a voice chosen, voices installed): look again.
-    public static func forget() { lock.lock(); chosen.removeAll(); lock.unlock() }
+    public static func forget() { voiceLanguage = nil; lock.lock(); chosen.removeAll(); lock.unlock() }
 
     /// The installed voices for a language, the likeliest first: the same region, then Eloquence (the voice family
     /// screen reader users know), then the highest quality; novelty voices last.

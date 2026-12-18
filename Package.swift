@@ -359,6 +359,8 @@ let package = Package(
                 .linkedFramework("AppKit"),
                 .linkedFramework("IOKit"),
                 .linkedFramework("Vision"),
+                .linkedFramework("CoreWLAN"),
+                .linkedFramework("NaturalLanguage"),
                 // Weak: the on-device model is macOS 26 and later; TurnOver runs from macOS 14 (image descriptions).
                 .unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"]),
             ]

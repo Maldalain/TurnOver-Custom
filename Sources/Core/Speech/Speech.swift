@@ -572,7 +572,8 @@ public enum Speech {
             // Never "unknown": it tells nothing ("Download details, unknown, 722 MB of 787 MB" in an installer,
             // 18 Oct 2026).
             // (The app's own words are checked for "unknown"; TurnOver's by the role, as they may be translated.)
-            if let words = obj.roleText { if words.lowercased() != "unknown" { parts.append(words) } }
+            if role == .link, WebTextInfo.linkVisited(obj.element) == true { parts.append(WebTextInfo.linkRoleSpeech(obj.element)) }
+            else if let words = obj.roleText { if words.lowercased() != "unknown" { parts.append(words) } }
             else if role != .unknown { parts.append(role.displayString) }
         }
         let reportsText = obj.hasNavigableText && reason != .focusEntered && reason != .mouse
@@ -638,7 +639,40 @@ public enum Speech {
     // MARK: - Text
 
     /// Speak a range (NVDA: speakTextInfo). A character unit is spelled; a blank range says "blank".
+    private static var lastEditorRead: (range: TextInfo, source: String, selection: Bookmark)?
+
+    public static func clearLastEditorRead() { lastEditorRead = nil }
+
+    public static func selectLastEditorRead() {
+        guard let saved = lastEditorRead, let editor = API.focusObject as? EditableText,
+              !editor.isInWebContent, editor.role != .passwordEdit, (editor.axRole == "AXTextArea" || editor.role == .document),
+              editor.isSameElement(as: saved.range.obj),
+              let current = try? editor.makeTextInfo(.selection), current.bookmark == saved.selection,
+              saved.range.end <= current.storyLength(),
+              current.textRange(saved.range.start, saved.range.end) == saved.source else {
+            Speech.speakMessage("No recent text to select in this editor"); return
+        }
+        let target = current.copy()
+        target.start = saved.range.start; target.end = saved.range.end
+        target.updateSelection()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            guard API.focusObject?.isSameElement(as: editor) == true,
+                  let selected = try? editor.makeTextInfo(.selection), selected.bookmark == target.bookmark else {
+                Speech.speakMessage("The editor did not confirm the selection"); return
+            }
+            Braille.focusOrCaretMoved()
+            Speech.speakMessage("Selected, \(saved.source)")
+        }
+    }
+
     public static func speakTextInfo(_ info: TextInfo, unit: TextUnit? = nil, reason: OutputReason, onStart: (@Sendable () -> Void)? = nil, completion: (@Sendable (Bool) -> Void)? = nil) {
+        if reason == .caret || reason == .query {
+            if let editor = info.obj as? EditableText, !editor.isInWebContent, editor.role != .passwordEdit, (editor.axRole == "AXTextArea" || editor.role == .document),
+               API.focusObject?.isSameElement(as: editor) == true, !info.isCollapsed,
+               let selection = try? editor.makeTextInfo(.selection) {
+                lastEditorRead = (info.copy(), info.text, selection.bookmark)
+            } else { lastEditorRead = nil }
+        }
         lastRaw = info.text; rawPending = true
         let language = unit == .character ? Languages.forCharacter(info.text, marked: info.language(at: info.start)) : info.language()
         let speech = textInfoSpeech(info, unit: unit, reason: reason)
@@ -690,6 +724,8 @@ public enum Speech {
         let spellingError = String(localized: "spelling error", comment: "Said before a misspelled word")
         var text = info.text
         var prefix: [String] = []
+        info.pendingListPrefix.removeAll()
+        info.pendingListSuffix.removeAll()
         if unit != .character {
             let fields = info.controlFieldSpeech()
             prefix.append(contentsOf: fields.prefix)
@@ -775,6 +811,9 @@ public enum Speech {
             }
             if !words.isEmpty { text = text.trimmingCharacters(in: .whitespaces) + words.map { partMark + $0 }.joined() }
         }
+        func withListContext(_ content: String) -> String {
+            ([ui(info.pendingListPrefix.joined(separator: ", ")), content, ui(info.pendingListSuffix.joined(separator: ", "))]).filter { !$0.isEmpty }.joined(separator: partMark)
+        }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             // NVDA: a line of only whitespace is "blank"; a lone space or tab is named.
@@ -785,15 +824,15 @@ public enum Speech {
             let isField = ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(info.obj.element.role)
             if text.count == 1, let c = text.first, c != "\r", c != "\n", c != "\u{2029}", c != "\u{a0}",
                !wholeValueIsWhitespace(lineText: text, storyLength: info.storyLength(), isField: isField) { return (prefix + [Symbols.name(of: c)]).joined(separator: " ") }
-            onlyBlank = prefix.isEmpty
-            return (prefix + [Phrases.blank]).joined(separator: " ")
+            onlyBlank = prefix.isEmpty && info.pendingListPrefix.isEmpty && info.pendingListSuffix.isEmpty
+            return withListContext((prefix + [Phrases.blank]).joined(separator: " "))
         }
         let letterLocale = trimmed.count == 1 ? characterLocale(info, trimmed) : nil
         // VoiceOver's order: the words, then what they are, innermost first ("AppleVis, heading level 1").
         if config.documentFormatting.rolesAfterText, !prefix.isEmpty {
-            return ([processed(trimmed, locale: letterLocale)] + [ui(prefix.reversed().joined(separator: ", "))]).filter { !$0.isEmpty }.joined(separator: ", ")
+            return withListContext(([processed(trimmed, locale: letterLocale)] + [ui(prefix.reversed().joined(separator: ", "))]).filter { !$0.isEmpty }.joined(separator: ", "))
         }
-        return ([ui(prefix.joined(separator: " "))] + [processed(trimmed, locale: letterLocale)]).filter { !$0.isEmpty }.joined(separator: " ")
+        return withListContext(([ui(prefix.joined(separator: " "))] + [processed(trimmed, locale: letterLocale)]).filter { !$0.isEmpty }.joined(separator: " "))
     }
 
     // MARK: - Typing

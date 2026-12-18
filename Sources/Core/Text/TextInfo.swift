@@ -8,6 +8,7 @@
 // through one of these, so a control that exposes text differently only has
 // to subclass the primitives at the bottom.
 import Foundation
+import AppKit
 import ApplicationServices
 import TurnOverAX
 
@@ -38,6 +39,8 @@ public struct FormatField {
     public var background: String?
     public var superscript: Int = 0
     public var alignment: String?
+    public var fontStyle: String?
+    public var paragraphDetail: [String] = []
     public var isEmpty: Bool { fontName == nil && fontSize == nil && !bold && !italic && !underline && !strikethrough && !misspelled && !link }
     public init() {}
 
@@ -45,8 +48,9 @@ public struct FormatField {
     /// (The colour and alignment are kept in English, as values, and put into words here.)
     public var detailedDescription: String {
         var parts = [fullDescription]
+        if let style = fontStyle, style != fontName { parts.append(style) }
         if let c = colour { parts.append(String(localized: "\(TextFormat.colour(c)) text", comment: "The text's colour: %@ is the colour (red text)")) }
-        if let b = background, b != "white" { parts.append(String(localized: "on \(TextFormat.colour(b))", comment: "The colour behind the text: %@ is the colour (on yellow)")) }
+        if let b = background { parts.append(String(localized: "on \(TextFormat.colour(b))", comment: "The colour behind the text: %@ is the colour (on yellow)")) }
         if superscript > 0 { parts.append(String(localized: "superscript", comment: "Text formatting")) } else if superscript < 0 { parts.append(String(localized: "subscript", comment: "Text formatting")) }
         if let a = alignment { parts.append(TextFormat.aligned(a)) }
         return parts.joined(separator: ", ")
@@ -252,6 +256,9 @@ open class TextInfo {
     open func controlFieldSpeech() -> (prefix: [String], text: String?) { ([], nil) }
     /// Sounds to play before the text (element kinds set to "tone"), collected by the last controlFieldSpeech.
     public var pendingTones: [() -> Void] = []
+    // List boundaries precede the content; item positions follow it, independently of role ordering.
+    public var pendingListPrefix: [String] = []
+    public var pendingListSuffix: [String] = []
 
     // MARK: Units
 
@@ -557,11 +564,25 @@ open class AXTextInfo: TextInfo {
         return Self.format(from: a.attributes(at: 0, effectiveRange: nil))
     }
 
+    public func selectedFormattingDescriptions() -> [String]? {
+        guard !isCollapsed, end - start <= 50_000,
+              let a = textElement.param(kAXAttributedStringForRangeParameterizedAttribute, axRangeValue(start, end - start)) as? NSAttributedString,
+              a.length == end - start else { return nil }
+        var values: [String] = []
+        a.enumerateAttributes(in: NSRange(location: 0, length: a.length)) { attrs, _, stop in
+            let description = Self.format(from: attrs).detailedDescription
+            if !values.contains(description) { values.append(description) }
+            if values.count >= 8 { stop.pointee = true }
+        }
+        return values
+    }
+
     /// A run's formatting from its accessibility attributes (one character's, or a whole run's).
     public static func format(from attrs: [NSAttributedString.Key: Any]) -> FormatField {
         var f = FormatField()
         if let font = attrs[NSAttributedString.Key("AXFont")] as? [String: Any] {
             f.fontName = font["AXFontFamily"] as? String ?? font["AXFontName"] as? String
+            f.fontStyle = font["AXFontName"] as? String
             if let size = font["AXFontSize"] as? NSNumber { f.fontSize = size.intValue }
             if let name = (font["AXFontName"] as? String)?.lowercased() {
                 if name.contains("bold") { f.bold = true }
@@ -583,6 +604,17 @@ open class AXTextInfo: TextInfo {
         if let a = attrs[NSAttributedString.Key("AXTextAlignment")] as? NSNumber {
             f.alignment = ["left", "right", "centre", "justified"][safe: a.intValue]   // NSTextAlignment's order
         }
+        for (key, label) in [("AXLineSpacing", "line spacing"), ("AXParagraphSpacing", "space after"), ("AXParagraphSpacingBefore", "space before"), ("AXHeadIndent", "left indent"), ("AXTailIndent", "tail indent"), ("AXFirstLineHeadIndent", "first line indent")] {
+            if let v = attrs[NSAttributedString.Key(key)] as? NSNumber { f.paragraphDetail.append("\(label) \(v) points") }
+        }
+        if let style = attrs[NSAttributedString.Key("AXParagraphStyle")] as? NSParagraphStyle {
+            f.paragraphDetail.append("line spacing \(style.lineSpacing) points")
+            f.paragraphDetail.append("space before \(style.paragraphSpacingBefore), space after \(style.paragraphSpacing) points")
+            f.paragraphDetail.append("left indent \(style.headIndent), first line indent \(style.firstLineHeadIndent) points")
+            if style.baseWritingDirection == .rightToLeft { f.paragraphDetail.append("right to left") }
+            else if style.baseWritingDirection == .leftToRight { f.paragraphDetail.append("left to right") }
+        }
+        if let custom = attrs[NSAttributedString.Key("AXCustom")] as? [String] { f.paragraphDetail.append(contentsOf: custom) }
         return f
     }
 }

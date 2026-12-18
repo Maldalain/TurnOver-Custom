@@ -42,6 +42,9 @@ guard let createList = sym("MTDeviceCreateList", (@convention(c) () -> Unmanaged
 }
 
 let recogniser = Recogniser()
+if let at = CommandLine.arguments.firstIndex(of: "--sensitivity"), CommandLine.arguments.indices.contains(at + 1) {
+    recogniser.sensitivity(CommandLine.arguments[at + 1])
+}
 /// A double-tap carries where it was: "G double-tap 2 0.512 0.930".
 func emit(_ g: Gesture) {
     if case .doubleTap = g { out(g.line + String(format: " %.3f %.3f", recogniser.lastTapAt.0, recogniser.lastTapAt.1)) } else { out(g.line) }
@@ -62,7 +65,8 @@ let frameCallback: Callback = { _, data, n, timestamp, _ in
         }
     }
     // One clock for frames and the tap timer (the frame's own timestamp is the device's).
-    DispatchQueue.main.async { for g in recogniser.frame(fingers, at: ProcessInfo.processInfo.systemUptime) { emit(g) } }
+    let capturedAt = ProcessInfo.processInfo.systemUptime
+    DispatchQueue.main.async { for g in recogniser.frame(fingers, at: capturedAt) { emit(g) } }
     return 0
 }
 let devices = (createList()?.takeRetainedValue() as? [AnyObject]) ?? []
@@ -73,8 +77,8 @@ for d in devices {
     startDevice(ref, 0)
 }
 out("L reading \(devices.count) trackpad\(devices.count == 1 ? "" : "s")")
-// A tap is only known once no second tap can follow: look for those every 50 ms.
-Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+// A tap is only known once no second tap can follow: look for those every 15 ms.
+Timer.scheduledTimer(withTimeInterval: 0.015, repeats: true) { _ in
     for g in recogniser.flushTaps(at: ProcessInfo.processInfo.systemUptime) { emit(g) }
 }
 
@@ -95,6 +99,7 @@ FileHandle.standardInput.readabilityHandler = { h in
             let line = String(decoding: pending[pending.startIndex..<nl], as: UTF8.self).trimmingCharacters(in: .whitespaces)
             pending.removeSubrange(pending.startIndex...nl)
             if line == "quit" { exit(0) }
+            if line.hasPrefix("S ") { recogniser.sensitivity(String(line.dropFirst(2))) }
             if line.hasPrefix("H ") { haptics.play(String(line.dropFirst(2))) }
         }
     }

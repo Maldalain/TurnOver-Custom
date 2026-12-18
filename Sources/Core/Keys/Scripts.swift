@@ -162,7 +162,8 @@ open class ScriptableObject {
         lock.lock()
         let candidates = gesture.identifiers.flatMap { id in (gestureMap[id] ?? []).compactMap { scripts[$0] } }
         lock.unlock()
-        return candidates.first { $0.isAvailableNow }
+        var seen = Set<ObjectIdentifier>()
+        return candidates.first { seen.insert(ObjectIdentifier($0)).inserted && $0.isAvailableNow }
     }
     public func script(named name: String) -> Script? { lock.lock(); defer { lock.unlock() }; return scripts[name] }
     /// Every script declared here, bound or not (the keyboard commands editor).
