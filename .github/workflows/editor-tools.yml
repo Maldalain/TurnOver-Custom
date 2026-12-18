@@ -1,4 +1,4 @@
-name: Build TurnOver v8 Gesture Commander release candidate
+name: Build TurnOver v8.1 speech interruption and browser links release candidate
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Apply and verify cumulative v8 source update
+      - name: Apply and verify cumulative v8.1 source update
         shell: bash
         run: |
           set -euo pipefail
@@ -1213,6 +1213,126 @@ jobs:
           +e29KMpTk/XETYwUDrZY4H0x2jjgMCyKJC4pTE+NYyn0Xf8X+BnLuELjAAA=
           """
           pathlib.Path('/tmp/turnover-v8.patch').write_bytes(gzip.decompress(base64.b64decode(payload)))
+          payload = """
+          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
+          """
+          pathlib.Path('/tmp/turnover-v81.patch').write_bytes(gzip.decompress(base64.b64decode(payload)))
           PYCODE
           python3 - <<'PYNORM'
           from pathlib import Path
@@ -1261,6 +1381,13 @@ jobs:
           else
             echo "Patch may have been superseded: /tmp/turnover-v8.patch; final checksums will verify"
           fi
+          if git apply --check /tmp/turnover-v81.patch 2>/dev/null; then
+            git apply /tmp/turnover-v81.patch
+          elif git apply --reverse --check /tmp/turnover-v81.patch 2>/dev/null; then
+            echo "Already applied: /tmp/turnover-v81.patch"
+          else
+            echo "Patch may have been superseded: /tmp/turnover-v81.patch; final checksums will verify"
+          fi
           python3 - <<'PYVERIFY'
           import hashlib, pathlib
           expected = {
@@ -1282,9 +1409,11 @@ jobs:
               'Sources/Core/Braille/BrailleInput.swift': '1a3e423c1219fd4d8825dcba89ed14032ee01fbcaba93665d3fb8d45d4277b16',
               'Sources/Core/Braille/BrailleOutput.swift': '26397de6201dee141fdfdb99da34ef6aa71ffab842d23922dc7d971d89621106',
               'Sources/Core/BrowseMode/BrowseModeBuffer.swift': '35d8d34771bd0d93b38bc8f54ff023849e3711f908795033618e9fae92d8ebef',
-              'Sources/Core/Keys/GlobalCommands.swift': '50490d332bf78e97dd7e0f5b5c20d1d519707aa6b2d833fec114c445d36b78c0',
+              'Sources/Core/BrowseMode/BrowseModeQuickNav.swift': '7dab2ec7125cc2e5915e4e767f69057f05e01166a5d2df006b9a544791ae405a',
+              'Sources/Core/Keys/GlobalCommands.swift': '74f48a8d3376808ac46ad51ef1895b32f095cb81257b256722fca4cc1da9ac9d',
               'Sources/Core/Keys/Scripts.swift': 'a6796ee7d0c0b0ded01d2dd484b6a7e411284df9ba31ff3b24c35f1c2a094898',
-              'Sources/Core/Keys/Trackpad.swift': 'df881613e90edd79f0836f92e53408701cff76c86b49f0703dd07e96757cf767',
+              'Sources/Core/Keys/Trackpad.swift': '94c81d46f8418512d6f9d8c9e72082cddb4ebc2b429cb17885bee9a9e711b51c',
+              'Sources/Core/Keys/VoiceOverParity.swift': 'b31db3a863a20cf16d214a9b57db288238f9c4f22ce4995b687e36d5db8be8b2',
               'Sources/Core/Plugins/Profiles.swift': '40de8b99bfe5cefbdb151ca2520a0e06c51e19954295bfca8deb94a0a159de67',
               'Sources/Core/ScreenRecognition/ScreenRecognition.swift': '7ab450a6da01cec922df929fce8cf6d7b41552aea87cf430007e0cf7e681d942',
               'Sources/Core/Settings/Config.swift': '22387464087223c7531212a70d9bee98ac8f60575de19b7874515be0cb4f954f',
@@ -1295,22 +1424,23 @@ jobs:
               'Sources/Core/Settings/TurnOverMenu.swift': 'ab7fe52ad97a6de3204aa85f306bd06389f0afce017ba660094a191fb81acac4',
               'Sources/Core/Speech/Languages.swift': 'c04ea3bf63f855a513a451e9dfdcd4fe740d76408952efc5da838bd24a7dce77',
               'Sources/Core/Speech/SayAll.swift': 'f5275394291a29419c68be31e610d9d99731b12bed674b2fb2daebfb658b3fee',
-              'Sources/Core/Speech/Speech.swift': '273db2bc3be519d1af753d76bccf4b828fb3b3cc5756c293ce00656f4bdfc36e',
+              'Sources/Core/Speech/Speech.swift': 'e2af342b3795db79425b586aeb642b4dcfc0d47703521b16efabbf59ba49c84e',
               'Sources/Core/Support/Log.swift': '6913f7a540482c28676b37e9a084336324eb05c0d1516cc3446278aeff2aa85f',
               'Sources/Core/Text/TextInfo.swift': 'dd6d8874b7f4e07cafffb0540c81299dc0d0af912a218162e11649012ad573d2',
-              'Sources/Core/Text/WebTextInfo.swift': '1466f6a3d747bd3790198e8b91ba55b5ff11da1927c3c41253cdfa5e4c2e1a62',
+              'Sources/Core/Text/WebTextInfo.swift': '74ed3df9e066d978943ed4ad4669f69c6e8dae78f3ccd3fed42886043dab1f3e',
               'Sources/TurnOver/MenuAnywhere.swift': '6f2dafc295db59f12bd097ebfa7f4b1a3d923ab6bbeac39a55972ef7a07c7f42',
               'Sources/TurnOver/StatusItem.swift': '22cf68a11ed30bd8dfa778b493536fd9e53ec9fe9b65f858ec5d837d46de270e',
               'Sources/TurnOverBraille/TOAppleBraille.m': 'f2690c4887952adde13d0a652b6d71e5fb112dea113e896404823c9232fe74b8',
               'Sources/TurnOverSettings/TrackpadMouseView.swift': '35270f978c81254feb73e99c3fc846b12e3839859b5b3bc2cf12a7b9596acbfd',
               'Sources/TurnOverSettings/main.swift': '34d64ab78b1c0610ee7f4ec57b4da631bca123087bd04dad12471a2767a1faf6',
               'Sources/TurnOverSpeech/SpeechPlayer.swift': 'e657d61adb033415595347230a41a2ee4bbefd6704d31625c85944026e4eed4c',
-              'Sources/TurnOverTests/LongPageTests.swift': '887b417838f6a68d76bbe4c0b6ab08f1730eef449ec5d181579db61a81664da3',
-              'Sources/TurnOverTests/PureTests.swift': '53b507275651d6e3dac2415d93b6b92ef00f53741bdf2ab52856223c0da3ff7d',
+              'Sources/TurnOverTests/LongPageTests.swift': '1509aeb8ea41ace6e5953ff7182bfa2354d142774ce8fbbffcd24f37cdfdb51d',
+              'Sources/TurnOverTests/PureTests.swift': '0d6a664b4c00181673d7893f949aaed67a42e9e8d120c014f0a3adf67dca7811',
               'Sources/TurnOverTests/WebBufferTests.swift': '33b4429570f066d102f1fc77bed66b52d27279f37c667099e6f352f0700b28a8',
               'Sources/TurnOverTests/WordModuleIsolationTests.swift': '0c171575f522966292e9a4514b34896af63b7920d60a59c77f05399d66253ae1',
-              'Sources/Views/BufferTextInfo.swift': 'bc10a94f4a0da6cf4a81788f421fb68b5f265b70b6b25dadf744de512fdc7f04',
-              'Sources/Views/WebBuffer.swift': '18c8b672da14fe108922841bcaaadaed5aa1affae5b205ade74550cd589e7f6d',
+              'Sources/Views/BufferTextInfo.swift': 'b0b992c5cf8a34d63795d993f73aa02b9860d26f7ef79b6e289c2195c1c7a277',
+              'Sources/Views/WebBuffer.swift': '9c6f619d85632344cfc834a67f4d89d2e8c18f9352176473f632429be695a319',
+              'Sources/Views/WebBufferCollection.swift': '6e27c316b5cc45e6881e47bd42a4ce82b0921549d276715470cef2e283b538bf',
           }
           for name, digest in expected.items():
               p = pathlib.Path(name)
@@ -1328,12 +1458,12 @@ jobs:
           TURNOVER_IDENTITY: "-"
           TURNOVER_DEVELOPER: "1"
       - name: Package Developer app
-        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v8.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v8.1.zip"
       - name: Upload downloadable app
         uses: actions/upload-artifact@v4
         with:
-          name: TurnOver-Developer-v8
-          path: ${{ runner.temp }}/TurnOver-Developer-v8.zip
+          name: TurnOver-Developer-v8.1
+          path: ${{ runner.temp }}/TurnOver-Developer-v8.1.zip
           if-no-files-found: error
           retention-days: 14
       - name: Save the tested source to a new branch
@@ -1341,5 +1471,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Sources Package.swift Helpers/trackpad-gestures
-          if ! git diff --cached --quiet; then git commit -s -m "TurnOver v8 Gesture Commander release candidate"; fi
-          git push origin "HEAD:refs/heads/custom/v8-${{ github.run_id }}-${{ github.run_attempt }}"
+          if ! git diff --cached --quiet; then git commit -s -m "TurnOver v8.1 speech interruption and browser links release candidate"; fi
+          git push origin "HEAD:refs/heads/custom/v8.1-${{ github.run_id }}-${{ github.run_attempt }}"
