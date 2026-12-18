@@ -107,7 +107,7 @@ public final class BufferTextInfo: TextInfo {
         guard offset >= 0, offset < storyLength() else { return (offset, offset) }
         // Soft-wrapped lines are display units, not linguistic sentence boundaries.
         let (ps, pe) = paragraphOffsets(offset)
-        return Self.webSentenceOffsets(in: textRange(ps, pe) as NSString, base: ps, at: offset)
+        return buffer.sentenceRange(paragraphStart: ps, paragraphEnd: pe, at: offset)
     }
     public override func formatField(at offset: Int) -> FormatField? {
         var f = FormatField()
@@ -128,6 +128,7 @@ public final class BufferTextInfo: TextInfo {
     }
     private func controlFieldSpeechInSnapshot() -> (prefix: [String], text: String?) {
         pendingTones.removeAll()
+        pendingListPrefix.removeAll(); pendingListSuffix.removeAll()
         guard let i = buffer.lineIndex(at: start) else { return ([], nil) }
         let line = buffer.lines[i]
         var prefix: [String] = []
@@ -137,7 +138,30 @@ public final class BufferTextInfo: TextInfo {
         while j < buffer.lines.count, buffer.lines[j].start < end { entering.append(contentsOf: buffer.lines[j].entering); j += 1 }
         // A data table the line is in: its size on arrival and its row as it changes (WebTableNews); the table and the row
         // join the chain so the next reading knows them, and every reset of the chain resets them too.
-        chain = entering + [line.table, line.row].compactMap { $0 }
+        let lists = config.documentFormatting.lists == .off ? [] : buffer.lists(at: start)
+        let oldLists = (previousChain ?? []).filter { $0.role == "AXList" }
+        chain = entering.filter { $0.role != "AXList" } + lists + [line.table, line.row].compactMap { $0 }
+        if config.documentFormatting.lists == .speech {
+            for old in oldLists.reversed() where !lists.contains(where: { $0.isSame(old) }) {
+                pendingListPrefix.append(String(localized: "out of list", comment: "The reading cursor left a list"))
+            }
+        }
+        for (index, list) in lists.enumerated() where !oldLists.contains(where: { $0.isSame(list) }) {
+            switch config.documentFormatting.lists {
+            case .off: break
+            case .tone: pendingTones.append { Tones.list() }
+            case .speech:
+                let words = buffer.listEntryWords(list)
+                pendingListPrefix.append(index == 0 ? words : "\(words), level \(index + 1)")
+            }
+        }
+        let item = lists.isEmpty ? nil : buffer.listItem(at: start)
+        if let item {
+            chain.append(item)
+            if config.documentFormatting.lists == .speech, !(previousChain ?? []).contains(where: { $0.isSame(item) }) {
+                pendingListSuffix.append(buffer.listItemWords(item, parent: lists.last, level: lists.count))
+            }
+        }
         let tableBegins = line.table.map { t in entering.contains { $0.isSame(t) } } ?? false
         func sayTable() {
             let n = WebTableNews.news(table: line.table, row: line.row, previousChain: previousChain, beginsHere: tableBegins)
@@ -147,6 +171,7 @@ public final class BufferTextInfo: TextInfo {
         // A table begun on an earlier line holds everything entered on this one, so its news comes first.
         if line.table != nil, !tableBegins { sayTable() }
         for el in entering {
+            if el.role == "AXList" || el.role == "AXListItem" || el.string(kAXSubroleAttribute) == "AXListItem" { continue }
             if let t = line.table, el.isSame(t) { sayTable(); continue }
             if let prev = previousChain, prev.contains(where: { $0.isSame(el) }) { continue }
             let (mode, tone) = WebTextInfo.reporting(for: el)

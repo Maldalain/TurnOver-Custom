@@ -15,7 +15,12 @@ struct TrackpadMouseView: View {
                     Toggle("Gesture control: the trackpad drives TurnOver", isOn: Binding(
                         get: { model.special("_trackpadControl") as? Bool ?? false },
                         set: { model.setSpecial("_trackpadControl", $0) }))
-                    Text("The trackpad's gestures as VoiceOver's, or as NVDA's touch gestures in the Windows style. While on, the pointer stays put. Also Command Control Comma, G.").font(.caption)
+                    Picker("Gesture style", selection: model.string("general", "trackpadStyle", "follow")) {
+                        Text("Follow keyboard style").tag("follow")
+                        Text("VoiceOver").tag("mac")
+                        Text("NVDA").tag("windows")
+                    }
+                    Text("Gesture control is independent of keyboard layout. While on, the pointer stays put.").font(.caption)
                 }
             }
             Section("Mouse") {

@@ -50,6 +50,21 @@ nonisolated private func headingCollection(_ root: AXUIElement, base: Int32) -> 
 }
 
 func webBufferTests() {
+    test("personal settings: page completion sound defaults on and can be saved off") {
+        let previous = try? JSONDecoder().decode(Config.VirtualBuffers.self, from: Data("{}".utf8))
+        expect(previous?.playPageLoadedSound, true)
+        var settings = Config.VirtualBuffers(); settings.playPageLoadedSound = false
+        let encoded = try? JSONEncoder().encode(settings)
+        let decoded = encoded.flatMap { try? JSONDecoder().decode(Config.VirtualBuffers.self, from: $0) }
+        expect(decoded?.playPageLoadedSound, false)
+    }
+    test("personal tools: settings round trip") {
+        var settings = Config(); settings.personalTools.weatherCity = "Karak, Jordan"; settings.personalTools.fahrenheit = true
+        let encoded = try? JSONEncoder().encode(settings)
+        let decoded = encoded.flatMap { try? JSONDecoder().decode(Config.self, from: $0) }
+        expect(decoded?.personalTools.weatherCity, "Karak, Jordan")
+        expect(decoded?.personalTools.fahrenheit, true)
+    }
     test("web sentences: wrapped paragraphs, UTF-16 offsets and bidirectional navigation") {
         let first = "This is a deliberately long sentence " + String(repeating: "with several words ", count: 15) + "at its end."
         let second = "The second sentence is short."

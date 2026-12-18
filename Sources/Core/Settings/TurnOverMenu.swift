@@ -136,6 +136,7 @@ public final class TurnOverMenu {
     private var typeaheadAt = Date.distantPast
 
     public func close() {
+        BrailleCommands.cancelCapture()
         isOpen = false
         listGeneration += 1
         stack.removeAll()
@@ -308,6 +309,7 @@ public final class TurnOverMenu {
             showRotorKind()
             return
         }
+        BrailleCommands.cancelCapture()
         if filterKey(g) { return }
         guard var top = stack.last else { return }
         let n = top.items.count
@@ -391,10 +393,13 @@ public final class TurnOverMenu {
     private func rootItems() -> [MenuItem] {
         var items: [MenuItem] = []
         if let app = thisAppItem() { items.append(app) }
-        items.append(MenuItem("Settings", .action { SettingsBridge.open() }, hint: "Every setting, in a window with sections down the side"))
-        items.append(MenuItem("Keys", .submenu { self.keysItems() }, hint: "Every shortcut here, keyboard help, and your own keys"))
+        items.append(MenuItem("Preferences", .submenu { self.settingsItems() }))
         items.append(MenuItem("Tools", .submenu { self.toolItems() }, hint: "The apps TurnOver reads, the VoiceOver settings copy, feedback, force quit, plugins"))
         items.append(MenuItem("Help", .submenu { self.helpItems() }, hint: "The guide, about TurnOver, updates and previous builds"))
+        items.append(MenuItem("Configuration profiles", .action { SettingsProfiles.openChooser() }))
+        items.append(MenuItem("Backup and Restore", .submenu { PersonalBackup.menu() }))
+        items.append(MenuItem("Save configuration", .action { config.save(); Speech.speakMessage("Configuration saved") }))
+        if let restart = relaunch { items.append(MenuItem("Restart TurnOver", .action { restart() })) }
         items.append(Self.supportItem)
         items.append(contentsOf: extraItems)
         // Your developer build beside the published TurnOver (issue 248, 7 Nov 2026): shown only when the other is installed.
@@ -406,7 +411,7 @@ public final class TurnOverMenu {
 
     /// Help: what is new to try, about, then the guide, updates, previous builds and uninstall (aboutItems, set by the app).
     private func helpItems() -> [MenuItem] {
-        var items: [MenuItem] = []
+        var items: [MenuItem] = [MenuItem("Commands reference", .action { GlobalCommands.openShortcutsList() }), MenuItem("Input help", .action { InputManager.toggleInputHelp() })]
         // Help make TurnOver (9 Nov 2026): the welcome's page about the ways to help, again, its button opening GitHub.
         if HelpMakeTurnOver.show != nil {
             items.append(MenuItem("Help make TurnOver", .action { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated { HelpMakeTurnOver.show?() } } },
@@ -527,6 +532,14 @@ public final class TurnOverMenu {
         })
     }
 
+    private func settingsItems() -> [MenuItem] {
+        [MenuItem("Settings", .action { SettingsBridge.open() }),
+         MenuItem("Input Gestures", .submenu { [
+            MenuItem("Keyboard commands", .submenu { self.userKeyItems() }),
+            MenuItem("Braille commands", .submenu { BrailleCommands.settingsItems() })
+         ] }), Self.copyVoiceOverItem]
+    }
+
     private func keysItems() -> [MenuItem] {
         [
             MenuItem("Every shortcut here", .action { GlobalCommands.openShortcutsList() }, hint: "Return runs one"),
@@ -566,23 +579,48 @@ public final class TurnOverMenu {
 
     private func toolItems() -> [MenuItem] {
         var items: [MenuItem] = []
+        items.append(MenuItem("Word count", .action {
+            if let s = ScriptHandler.findScript(named: "selectedTextStatistics"), let g = KeyboardGesture(identifier: "kb:turnover+f") {
+                ScriptHandler.clearLastScript(); ScriptHandler.executeScript(s, gesture: g)
+            }
+        }))
+        items.append(MenuItem("Instant Translate", .submenu { [
+            MenuItem("Translate selected text", .action { PersonalUtilities.translate(clipboard: false) }),
+            MenuItem("Translate clipboard", .action { PersonalUtilities.translate(clipboard: true) })
+        ] }))
+        items.append(MenuItem("Web Place Markers", .submenu { [
+            MenuItem("Save marker", .action { PersonalBookmarks.add(web: true) }),
+            MenuItem("Go to marker", .action { PersonalBookmarks.open(web: true) }),
+            MenuItem("Remove marker", .action { PersonalBookmarks.open(web: true, remove: true) })
+        ] }))
+        items.append(MenuItem("Document Bookmarks", .submenu { [
+            MenuItem("Save bookmark", .action { PersonalBookmarks.add(web: false) }),
+            MenuItem("Go to bookmark", .action { PersonalBookmarks.open(web: false) }),
+            MenuItem("Remove bookmark", .action { PersonalBookmarks.open(web: false, remove: true) })
+        ] }))
+        items.append(MenuItem("Weather", .submenu { [
+            MenuItem("Current weather", .action { PersonalWeather.shared.report(0) }),
+            MenuItem("Hourly forecast", .action { PersonalWeather.shared.report(1) }),
+            MenuItem("Seven day forecast", .action { PersonalWeather.shared.report(2) })
+        ] }))
+        items.append(MenuItem("Advanced OCR", .submenu { [
+            MenuItem("Current window", .action { ScreenRecognition.shared.recognize() }),
+            MenuItem("Main display", .action { ScreenRecognition.shared.recognizeScope(1) }),
+            MenuItem("Focused object", .action { ScreenRecognition.shared.recognizeScope(2) }),
+            MenuItem("Import document (PDF or image)", .action { ScreenRecognition.shared.importDocument() }),
+            MenuItem("Cancel document recognition", .action { ScreenRecognition.shared.cancelFileRecognition() }),
+            MenuItem("Clipboard image", .action { ScreenRecognition.shared.recognizeClipboard() }),
+            MenuItem("Copied image or PDF file", .action { ScreenRecognition.shared.recognizeCopiedFile() })
+        ] }))
         if config.applications.perAppReaders {
             items.append(MenuItem("Apps TurnOver reads", .submenu { self.applicationItems() }, hint: "Which apps TurnOver reads, and which VoiceOver reads (readers per app, Settings, Experimental)"))
         }
         items += [
-            Self.copyVoiceOverItem,
             MenuItem("Send feedback", .submenu { self.feedbackItems() }, hint: "A report in TurnOver's reports folder, and the problem form on GitHub"),
             MenuItem("Force quit an app", .action { ForceQuit.open() }, hint: "Lists the apps that are running; the Mac's own window is silent while TurnOver reads"),
         ]
         if let h = handOverItem { items.append(h) }
         if Edition.includesPlugins { items.append(MenuItem("Plugins", .submenu { self.pluginItems() }, hint: "Make, install and reload plugins")) }
-        if Trackpad.available {
-            items.append(MenuItem("Gesture control", .toggle(get: { Trackpad.controlOn }, set: { Trackpad.set($0) }), hint: "The trackpad's gestures: VoiceOver's, or NVDA's in the Windows style. Also Command Control Comma, G"))
-        }
-        // 2 Dec 2026: Mouse tracking moved here from Verbosity, next to Gesture control (Oliver: "a setting for trackpad and mouse").
-        items.append(MenuItem("Mouse tracking", .toggle(get: { config.presentation.mouseTracking }, set: { config.presentation.mouseTracking = $0; MouseTracking.refresh() }), hint: "Reads what is under the mouse pointer as it moves"))
-        // Until the Settings window has a Braille section (a contributor's, 21 Oct 2026), braille stays here.
-        items.append(MenuItem("Braille", .submenu { self.brailleItems() }, hint: "Until braille has its section in Settings"))
         return items
     }
 
@@ -633,11 +671,6 @@ public final class TurnOverMenu {
             items.append(MenuItem("NVDA add-ons", .submenu { NVDAStoreMenu.items() }, hint: "Find an add-on in NVDA's store and convert it into a draft plugin for your own AI tool or you to finish. Asks NVDA's store only after you agree"))
         }
         items.append(MenuItem("Open the plugin guide", .action { DispatchQueue.main.async { PluginAI.openGuide() } }))
-        if Trackpad.available {
-            items.append(MenuItem("Gesture control", .toggle(get: { Trackpad.controlOn }, set: { Trackpad.set($0) }), hint: "The trackpad's gestures: VoiceOver's, or NVDA's in the Windows style. Also Command Control Comma, G; or hold the TurnOver key and turn two fingers, clockwise for on"))
-        }
-        // 2 Dec 2026: Mouse tracking moved here from Verbosity, next to Gesture control (Oliver: "a setting for trackpad and mouse").
-        items.append(MenuItem("Mouse tracking", .toggle(get: { config.presentation.mouseTracking }, set: { config.presentation.mouseTracking = $0; MouseTracking.refresh() }), hint: "Reads what is under the mouse pointer as it moves"))
         if PluginTry.anyConsent {
             items.append(MenuItem("Stop AIs trying keys", .action { PluginTry.revokeAll() }, hint: "Making a plugin let an AI try keys in that app for three hours; this ends it now"))
         }
@@ -823,55 +856,6 @@ public final class TurnOverMenu {
     private static func appName(for bundle: String) -> String {
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) { return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "") }
         return bundle
-    }
-
-    /// Braille: the table (macOS's own, the ones VoiceOver offers) and the word at the cursor.
-    private func brailleItems() -> [MenuItem] {
-        let current = BrailleOutput.tableIdentifier
-        var tables = TOBrailleTranslatorTables.forUser()
-        if tables.isEmpty { tables = [("", String(localized: "Computer braille", comment: "A braille table"))] }
-        return [
-            MenuItem("Bluetooth displays", .toggle(get: { config.braille.bluetooth }, set: {
-                config.braille.bluetooth = $0
-                if $0 { Speech.speakMessage(String(localized: "Looking for a paired braille display. macOS may ask whether TurnOver can use Bluetooth.", comment: "Bluetooth braille displays turned on")); BrailleDisplays.shared.lookNow() }
-            })),
-            MenuItem("Braille table", .submenu {
-                @MainActor func item(_ t: (id: String, name: String)) -> MenuItem {
-                    MenuItem(verbatim: t.id == current ? String(localized: "\(t.name), current", comment: "The braille table in use") : t.name, .select {
-                        config.braille.table = t.id; config.save(); Braille.refreshSoon()
-                        Speech.speakMessage(t.name)
-                    })
-                }
-                return tables.map(item) + [MenuItem("Other languages", .submenu {
-                    TOBrailleTranslatorTables.otherLanguages().map { lang in MenuItem(verbatim: lang.language, .submenu { lang.tables.map(item) }) }
-                })]
-            }),
-            MenuItem("Typing on the braille keyboard", .cycle(options: [String(localized: "contracted, a word at a time", comment: "A choice in the TurnOver menu"), String(localized: "uncontracted, letter by letter", comment: "A choice in the TurnOver menu")],
-                get: { config.braille.contractedInput ? 0 : 1 }, set: { config.braille.contractedInput = $0 == 0 })),
-            MenuItem("Speak braille typing", .cycle(options: [String(localized: "words", comment: "A choice in the TurnOver menu"), String(localized: "characters", comment: "A choice in the TurnOver menu"), String(localized: "characters and words", comment: "A choice in the TurnOver menu"), String(localized: "off", comment: "A choice in the TurnOver menu")],
-                get: { ["words", "characters", "both", "off"].firstIndex(of: config.braille.inputEcho) ?? 0 },
-                set: { config.braille.inputEcho = ["words", "characters", "both", "off"][$0] })),
-            MenuItem("Messages", .submenu { [
-                MenuItem("Messages on the display", .cycle(options: [String(localized: "for a time", comment: "A choice in the TurnOver menu"), String(localized: "until a key is pressed", comment: "A choice in the TurnOver menu"), String(localized: "off", comment: "A choice in the TurnOver menu")],
-                    get: { ["timeout", "indefinitely", "off"].firstIndex(of: config.braille.showMessages) ?? 0 },
-                    set: { config.braille.showMessages = ["timeout", "indefinitely", "off"][$0] })),
-                MenuItem("How long", .number(get: { Double(config.braille.messageSeconds) }, set: { config.braille.messageSeconds = Int($0) },
-                    step: 1, min: 1, max: 30, format: { Int($0.rounded()) == 1 ? String(localized: "1 second", comment: "A time") : String(localized: "\(Int($0.rounded())) seconds", comment: "A time") }), hint: "For each display's width of message"),
-            ] }),
-            MenuItem("Keep words whole", .toggle(get: { config.braille.wordWrap }, set: { config.braille.wordWrap = $0; Braille.refreshSoon() }), hint: "A word is not split across the end of the display"),
-            MenuItem("Cursor", .submenu { [
-                MenuItem("Show the cursor", .toggle(get: { config.braille.showCursor }, set: { config.braille.showCursor = $0; Braille.refreshSoon() })),
-                MenuItem("Blink", .toggle(get: { config.braille.blinkCursor }, set: { config.braille.blinkCursor = $0; Braille.refreshSoon() })),
-                MenuItem("Blink rate", .number(get: { Double(config.braille.blinkRateMs) }, set: { config.braille.blinkRateMs = Int($0) },
-                    step: 100, min: 200, max: 2000, format: { String(localized: "\(String(Int($0.rounded()))) milliseconds", comment: "A time") })),
-                MenuItem("Shape", .cycle(options: [String(localized: "dots 7 and 8", comment: "A choice in the TurnOver menu"), String(localized: "dot 8", comment: "A choice in the TurnOver menu"), String(localized: "all dots", comment: "A choice in the TurnOver menu")],
-                    get: { ["78", "8", "all"].firstIndex(of: config.braille.cursorShape) ?? 0 },
-                    set: { config.braille.cursorShape = ["78", "8", "all"][$0]; Braille.refreshSoon() })),
-                MenuItem("Selection with dots 7 and 8", .toggle(get: { config.braille.showSelection }, set: { config.braille.showSelection = $0; Braille.refreshSoon() })),
-            ] }),
-            MenuItem("Stop speech while panning", .toggle(get: { config.braille.interruptSpeechWhileScrolling }, set: { config.braille.interruptSpeechWhileScrolling = $0 })),
-            MenuItem("Show the word at the cursor uncontracted", .toggle(get: { config.braille.expandAtCursor }, set: { config.braille.expandAtCursor = $0; Braille.refreshSoon() })),
-        ]
     }
 
     /// The keyboard commands editor (NVDA's Input Gestures; VoiceOver's Keyboard and NumPad Commanders).

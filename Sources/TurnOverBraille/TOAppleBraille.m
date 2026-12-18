@@ -575,6 +575,7 @@ static NSMutableString *btReport;
             TOBrailleTranslator *me = [[self alloc] init];
             me->_translator = tr;
             me->_tableIdentifier = identifier;
+            if (cache.count >= 24) [cache removeObjectForKey:cache.allKeys.firstObject];
             cache[identifier] = me;
             return me;
         }
