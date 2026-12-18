@@ -54,7 +54,14 @@ public enum Braille {
     private static var selection: (Int, Int)?
 
     private static func layout() {
-        (cells, cellMap) = BrailleOutput.translate(text, cursor: cursor)
+        let privateText: Bool
+        switch source {
+        case .message: privateText = messagePrivate || Speech.isPrivateNow
+        case .text(let info, _): privateText = info.obj.role == .passwordEdit || Speech.typingIntoSecretField
+        case .object(let obj): privateText = obj.role == .passwordEdit
+        default: privateText = Speech.isPrivateNow
+        }
+        (cells, cellMap) = BrailleOutput.translate(text, cursor: cursor, cacheable: !privateText)
         cursorCell = cursor.map { c in
             cellMap.firstIndex(of: c) ?? cellMap.firstIndex { $0 > c } ?? cells.count
         }
@@ -123,6 +130,7 @@ public enum Braille {
     public static func detach(_ driver: BrailleDisplayDriver) {
         guard display === driver else { return }
         display = nil
+        BrailleOutput.forgetOutput()
         updateBlink()
         Log.info("braille: \(driver.name) gone")
         // Lost, or let go to VoiceOver: either way the display is no longer TurnOver's.
@@ -134,10 +142,10 @@ public enum Braille {
     /// After any script or event: look again, once things settle.
     public static func refreshSoon() {
         guard display != nil else { return }
-        pending?.cancel()
-        let w = DispatchWorkItem { refresh() }
+        guard pending == nil else { return }
+        let w = DispatchWorkItem { pending = nil; refresh() }
         pending = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03, execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.016, execute: w)
     }
 
     /// What TurnOver says by itself (messages, live regions, new output) shows for a while (NVDA: show messages and
@@ -321,6 +329,7 @@ public enum Braille {
         guard historyIndex == nil else { return }
         guard let d = display, !s.isEmpty, config.braille.showMessages != "off" else { return }
         source = .message
+        messagePrivate = Speech.isPrivateNow
         text = displayed(s); cursor = nil; windowStart = 0; selection = nil
         layout()
         let widths = Double((cells.count + d.cellCount - 1) / max(d.cellCount, 1))
@@ -491,6 +500,8 @@ public enum Braille {
     /// From the driver, on the main thread.
     public static func handle(_ key: BrailleKey) {
         guard display != nil else { return }
+        if case .key(let name) = key, BrailleCommands.capture("key:" + name) { return }
+        if case .routing(let i) = key, BrailleCommands.capture("route:" + String(i)) { return }
         let loggedKey: BrailleKey
         if case .key(let name) = key { loggedKey = .key(diagnosticKeyName(name)) } else { loggedKey = key }
         Log.io("braille key \(loggedKey)")
@@ -567,8 +578,10 @@ public enum Braille {
         }
         switch key {
         case .routing(let i):
+            if BrailleCommands.runCustom("route:" + String(i)) { return }
             route(to: windowStart + i)
         case .key(let name):
+            if BrailleCommands.runCustom("key:" + name) { return }
             switch keyMap[name] {
             case "scrollBack": pan(forward: false)
             case "scrollForward": pan(forward: true)

@@ -9,9 +9,13 @@ import TurnOverCore
 final class StatusItem: NSObject, NSMenuDelegate {
     private var item: NSStatusItem?
     private var keyObserver: NSObjectProtocol?
+    private var lastLoginPreference: Bool?
 
     func apply() {
-        applyLoginItem()
+        if lastLoginPreference != config.general.openAtLogin {
+            lastLoginPreference = config.general.openAtLogin
+            applyLoginItem()
+        }
         if config.general.showInMenuBar { show() } else { hide() }
     }
 
@@ -30,7 +34,7 @@ final class StatusItem: NSObject, NSMenuDelegate {
         it.button?.setAccessibilityLabel("TurnOver")
         let menu = NSMenu(title: "TurnOver")
         menu.addItem(withTitle: "TurnOver menu: Command Control Comma, from anywhere", action: #selector(openMenu), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Every shortcut: the TurnOver menu, Keys", action: #selector(openShortcuts), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Commands reference: TurnOver menu, Help", action: #selector(openShortcuts), keyEquivalent: "").target = self
         menu.addItem(.separator())
         let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
@@ -63,8 +67,9 @@ final class StatusItem: NSObject, NSMenuDelegate {
     private func applyLoginItem() {
         let service = SMAppService.mainApp
         let want = config.general.openAtLogin
-        let have = service.status == .enabled
-        guard want != have else { return }
+        let status = service.status
+        if want && (status == .enabled || status == .requiresApproval) { return }
+        if !want && (status == .notRegistered || status == .notFound) { return }
         do {
             if want { try service.register() } else { try service.unregister() }
             Log.info("login item \(want ? "registered" : "unregistered")")
@@ -79,6 +84,7 @@ final class StatusItem: NSObject, NSMenuDelegate {
     @objc private func openShortcuts() { GlobalCommands.openShortcutsList() }
     @objc private func toggleLogin() {
         config.general.openAtLogin.toggle(); config.save()
+        lastLoginPreference = config.general.openAtLogin
         applyLoginItem()
         Speech.speakMessage(String(localized: "open at login \(Phrases.onOff(config.general.openAtLogin))", comment: "Open at login changed: %@ is on or off"))
     }

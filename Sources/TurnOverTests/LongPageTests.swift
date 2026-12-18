@@ -171,6 +171,57 @@ func longPageTests() {
         }
     }
 
+    test("list announcements: exact positions, totals and unknown metadata") {
+        AXReplay.load(list(items: 3))
+        defer { AXReplay.unload() }
+        let b = WebBuffer(webArea: AXReplay.root!)
+        b.buildForInspection()
+        b.withSnapshot {
+            let parent = AXReplay.element(2)
+            expect(WebTextInfo.listEntryAnnouncement(parent), "entering list with 3 items")
+            for index in [1, 2, 3, 2, 1] {
+                let item = AXReplay.element(100 + 2 * index)
+                expect(WebTextInfo.listItemAnnouncement(item, parent: parent, level: 1), "list item \(index) of 3, level 1")
+            }
+            expect(WebTextInfo.listItemAnnouncement(index: 4, count: 3, level: 2), "list item, level 2")
+        }
+    }
+
+    test("v7 indexes: snapshot list positions and segment lookup equal the old linear reference") {
+        AXReplay.load(list(items: 1000))
+        defer { AXReplay.unload() }
+        let buffer = WebBuffer(webArea: AXReplay.root!)
+        buffer.buildForInspection()
+        let parent = AXReplay.element(2)
+        expect(buffer.listEntryWords(parent), "entering list with 1000 items")
+        for i in [1, 500, 1000, 1, 1000] {
+            let item = AXReplay.element(100 + 2 * i)
+            expect(buffer.listItemWords(item, parent: parent, level: 1), "list item \(i) of 1000, level 1")
+        }
+        for line in buffer.lines.prefix(1000) {
+            let offset = line.start
+            let old = buffer.segments.first { offset >= $0.start && offset < $0.end }
+            expect(buffer.segment(at: offset)?.start, old?.start)
+            expect(buffer.segment(at: line.end)?.start, buffer.segments.first { line.end >= $0.start && line.end < $0.end }?.start)
+        }
+        let copy = buffer.frozen()
+        expect(copy.listEntryWords(parent), "entering list with 1000 items")
+    }
+
+    test("v7 indexes: sentence ranges match the established sentence navigation across a frozen publication") {
+        let sample = "First sentence. Second sentence! Third sentence?"
+        AXReplay.load(page(headings: 1, firstText: sample))
+        defer { AXReplay.unload() }
+        let b = WebBuffer(webArea: AXReplay.root!)
+        b.buildForInspection()
+        let length = (sample as NSString).length
+        for at in 0..<length {
+            let expected = TextInfo.webSentenceOffsets(in: sample as NSString, base: 0, at: at)
+            let indexed = b.sentenceRange(paragraphStart: 0, paragraphEnd: length, at: at)
+            expect(indexed.0, expected.0); expect(indexed.1, expected.1)
+        }
+    }
+
     test("long page: a list the passes stop inside has one span, its first item to its last, and is announced once") {
         AXReplay.load(list(items: 200))
         defer { AXReplay.unload() }
@@ -181,6 +232,12 @@ func longPageTests() {
         expect(parts.text as String, whole.text as String, "the text")
         expect(parts.containers.map { [$0.start, $0.end, AXReplay.id(of: $0.element) ?? -1] }, whole.containers.map { [$0.start, $0.end, AXReplay.id(of: $0.element) ?? -1] }, "the list's span")
         expect(parts.containers.count, 1, "one span for the list")
+        for (index, line) in parts.lines.enumerated() where index < 200 {
+            expect(parts.listItem(at: line.start).flatMap { AXReplay.id(of: $0) }, 102 + 2 * index, "list item at line \(index + 1)")
+        }
+        if let last = parts.lines.last {
+            check(parts.listItem(at: last.start) == nil, "no list item after the list")
+        }
         expect(parts.lines.filter { ids($0.entering).contains(2) }.count, 1, "the list announced once")
     }
 

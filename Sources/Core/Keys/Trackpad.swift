@@ -60,7 +60,7 @@ public enum Trackpad {
 
     public static func startIfWanted() {
         guard available, helper == nil else { return }
-        let h = HelperProgram(name: "trackpad-gestures") { line in received(line) }
+        let h = HelperProgram(name: "trackpad-gestures", arguments: ["--sensitivity", config.general.trackpadSensitivity]) { line in received(line) }
         h.onGiveUp = { setControl(false, announce: true) }
         helper = h
         h.start()
@@ -83,6 +83,7 @@ public enum Trackpad {
         guard on != controlOn else { if say { Speech.speakMessage(String(localized: "trackpad commands \(Phrases.onOff(on))", comment: "Gesture control turned on or off")) }; return }
         if on, helper?.isRunning != true { if announce { Speech.speakMessage(String(localized: "the trackpad can't be read now", comment: "Spoken message")) }; return }
         controlOn = on
+        if on { sensitivityChanged() } else { cancelExplore(); learning = false }
         PointerHold.set(on)
         Log.info("trackpad: control \(on ? "on" : "off")")
         // VoiceOver's sound for it, then the words (the sound as VoiceOver's own; the file is the one it plays for its
@@ -97,6 +98,14 @@ public enum Trackpad {
         ("characters", "rightArrow", "leftArrow", false),
         ("words", "option+rightArrow", "option+leftArrow", false),
         ("lines", "downArrow", "upArrow", false),
+        ("sentences", "script:vo_nextSentence", "script:vo_previousSentence", false),
+        ("paragraphs", "script:vo_nextParagraph", "script:vo_previousParagraph", false),
+        ("table rows", "script:table_nextRow", "script:table_previousRow", false),
+        ("table columns", "script:table_nextColumn", "script:table_previousColumn", false),
+        ("buttons", "action:nextButton", "action:previousButton", true),
+        ("lists", "script:vo_nextList", "script:vo_previousList", true),
+        ("landmarks", "action:nextLandmark", "action:previousLandmark", true),
+        ("formatting changes", "script:vo_nextFontChange", "script:vo_previousFontChange", true),
         ("headings", "turnover+command+h", "turnover+command+shift+h", true),
         ("links", "turnover+command+l", "turnover+command+shift+l", true),
         ("form controls", "turnover+command+j", "turnover+command+shift+j", true),
@@ -152,6 +161,193 @@ public enum Trackpad {
         }
     }
 
+    // The saved binding keys are independent of keyboard layout. A preset supplies the default,
+    // and one explicit binding per gesture replaces (or disables) it.
+    nonisolated static let textPreset: [String: String] = [
+        "G flick-left 1": "script:reviewPreviousCharacter", "G flick-right 1": "script:reviewNextCharacter",
+        "G flick-up 1": "script:reviewPreviousLine", "G flick-down 1": "script:reviewNextLine",
+        "G flick-left 2": "script:reviewPreviousWord", "G flick-right 2": "script:reviewNextWord",
+        "G flick-up 2": "script:vo_previousSentence", "G flick-down 2": "script:vo_nextSentence",
+        "G flick-up 3": "script:vo_previousParagraph", "G flick-down 3": "script:vo_nextParagraph",
+        "G flick-left 3": "script:table_previousColumn", "G flick-right 3": "script:table_nextColumn",
+        "G flick-up 4": "script:table_previousRow", "G flick-down 4": "script:table_nextRow",
+        "G double-tap 1": "action:activate", "G tap 2": "action:stop",
+        "G tap 3": "script:reportFormatting", "G double-tap 3": "script:sayAll",
+        "G scrub": "key:escape", "R cw": "action:rotorNext", "R ccw": "action:rotorPrevious",
+        "G pinch-in 2": "script:reviewTop", "G pinch-out 2": "script:reviewBottom"
+    ]
+    nonisolated static let actionNames = [
+        "action:activate": "Activate item", "action:stop": "Stop speech",
+        "action:pause": "Pause or resume speech", "action:rotorNext": "Next rotor category",
+        "action:rotorPrevious": "Previous rotor category", "action:rotorForward": "Move forward by rotor",
+        "action:rotorBackward": "Move backward by rotor", "action:menu": "Open TurnOver menu",
+        "action:explore": "Explore by touch", "action:toggle": "Turn off trackpad control",
+        "action:textMode": "Toggle object and text modes", "action:readWindow": "Read window from top",
+        "action:appChooser": "Application chooser", "action:windowChooser": "Window chooser",
+        "action:mute": "Toggle speech", "action:nextButton": "Next button", "action:previousButton": "Previous button",
+        "action:nextLandmark": "Next landmark", "action:previousLandmark": "Previous landmark",
+        "action:nextListItem": "Next list item", "action:previousListItem": "Previous list item",
+        "key:escape": "Escape", "key:pageUp": "Page up", "key:pageDown": "Page down",
+        "key:command+home": "Beginning of document", "key:command+end": "End of document",
+        "key:command+leftArrow": "Beginning of line", "key:command+rightArrow": "End of line",
+        "key:command+c": "Copy", "key:command+x": "Cut", "key:command+v": "Paste",
+        "key:shift+leftArrow": "Select previous character", "key:shift+rightArrow": "Select next character",
+        "key:shift+upArrow": "Select previous line", "key:shift+downArrow": "Select next line",
+        "key:option+shift+leftArrow": "Select previous word", "key:option+shift+rightArrow": "Select next word",
+        "none": "Do nothing"
+    ]
+    nonisolated static func gestureID(_ line: String) -> String? {
+        if line.hasPrefix("E ") { return line == "E end" ? nil : "E touch" }
+        if line.hasPrefix("R ") { return line }
+        guard line.hasPrefix("G ") else { return nil }
+        let parts = line.split(separator: " ")
+        if parts.count >= 3, parts[1] == "double-tap", parts[2] == "2", parts.count >= 5,
+           let x = Double(parts[3]), let y = Double(parts[4]) {
+            if y > 0.8 { return "G double-tap 2 top" }
+            if y < 0.2 { return "G double-tap 2 bottom" }
+            if x < 0.2 { return "G double-tap 2 left" }
+            if x > 0.8 { return "G double-tap 2 right" }
+        }
+        return parts.prefix(3).joined(separator: " ")
+    }
+    nonisolated static func gestureLabel(_ id: String) -> String {
+        if id.hasPrefix("TO ") { return "TurnOver key plus " + gestureLabel(String(id.dropFirst(3))) }
+        if id == "E touch" { return "Touch exploration" }
+        if id == "R cw" { return "Two-finger clockwise rotation" }
+        if id == "R ccw" { return "Two-finger anticlockwise rotation" }
+        if id == "G scrub" { return "Two-finger scrub" }
+        let parts = id.split(separator: " ")
+        guard parts.count >= 3 else { return id }
+        let gesture = parts[1].replacingOccurrences(of: "flick", with: "swipe").replacingOccurrences(of: "-", with: " ")
+        return "\(parts[2])-finger \(gesture)" + (parts.count > 3 ? ", " + String(parts[3]) : "")
+    }
+    nonisolated static var gestureIDs: [String] {
+        var ids = ["E touch", "R cw", "R ccw", "G scrub", "G pinch-in 2", "G pinch-out 2"]
+        for n in 1...4 {
+            for name in ["tap", "double-tap", "triple-tap", "flick-left", "flick-right", "flick-up", "flick-down"] { ids.append("G \(name) \(n)") }
+            if n >= 2 { ids.append("G hold \(n)") }
+        }
+        for edge in ["top", "bottom", "left", "right"] { ids.append("G double-tap 2 \(edge)") }
+        return ids + ids.filter { !$0.hasPrefix("R ") && $0 != "E touch" }.map { "TO " + $0 }
+    }
+    static var captured = ""
+    static var capturing = false
+    static var learning = false
+    private static var captureGeneration = 0
+    static func beginCapture(_ on: Bool) {
+        captureGeneration += 1
+        let generation = captureGeneration
+        capturing = on
+        if on {
+            captured = ""; startIfWanted()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
+                if captureGeneration == generation, capturing { capturing = false; SettingsBridge.sendState() }
+            }
+        }
+    }
+    static func sensitivityChanged() { helper?.send("S " + config.general.trackpadSensitivity) }
+    static func commandCatalog() -> [[String: String]] {
+        var result = actionNames.map { ["id": $0.key, "name": $0.value, "category": "Trackpad and editing"] }
+        var seen = Set<String>()
+        // Global and plugin commands do not require live AX inspection of the settings window.
+        let scripts = GlobalCommands.shared.allScripts + GlobalPluginHandler.shared.plugins.flatMap { $0.allScripts }
+        for script in scripts where !script.description.isEmpty && !script.name.hasPrefix("test_") && seen.insert(script.name).inserted {
+            result.append(["id": "script:" + script.name, "name": script.brief, "category": script.categoryName])
+        }
+        return result.sorted { ($0["category"] ?? "", $0["name"] ?? "") < ($1["category"] ?? "", $1["name"] ?? "") }
+    }
+    static func commanderState() -> [String: Any] {
+        ["gestures": gestureIDs.map { ["id": $0, "name": gestureLabel($0)] },
+         "commands": commandCatalog(), "rotor": rotor.map { $0.name },
+         "capturing": capturing, "captured": captured, "learning": learning,
+         "defaults": defaultTargets()]
+    }
+    static func defaultTargets() -> [String: String] {
+        let preset = config.general.trackpadPreset
+        if preset == "custom" { return [:] }
+        if preset == "text" { return textPreset }
+        let windows = preset == "windows"
+        var map: [String: String] = [:]
+        for id in gestureIDs {
+            if let key = key(for: id, windows: windows, textMode: false) { map[id] = "key:" + key }
+        }
+        map["E touch"] = "action:explore"; map["G tap 2"] = windows ? "action:stop" : "action:pause"
+        if windows { map["G tap 3"] = "action:textMode"; map["G double-tap 2"] = "action:menu" }
+        else {
+            map["G flick-up 1"] = "action:rotorBackward"; map["G flick-down 1"] = "action:rotorForward"
+            map["R cw"] = "action:rotorNext"; map["R ccw"] = "action:rotorPrevious"
+            map["G double-tap 2 top"] = "script:vo_menuBar"; map["G double-tap 2 bottom"] = "script:vo_dock"
+            map["G double-tap 2 left"] = "action:appChooser"; map["G double-tap 2 right"] = "action:windowChooser"
+            map["G flick-up 2"] = "action:readWindow"; map["G tap 3"] = "action:readWindow"; map["G double-tap 3"] = "action:mute"
+            map["G double-tap 1"] = "action:activate"
+        }
+        return map
+    }
+    private static func enabledRotor() -> [Int] {
+        let names = config.general.trackpadRotor
+        if names.isEmpty { return Array(rotor.indices) }
+        let ids = names.compactMap { name in rotor.firstIndex { $0.name == name } }
+        return ids.isEmpty ? Array(rotor.indices) : ids
+    }
+    private static func stepRotor(_ forward: Bool) {
+        let kinds = enabledRotor()
+        let at = kinds.firstIndex(of: rotorIndex) ?? 0
+        rotorIndex = kinds[(at + (forward ? 1 : kinds.count - 1)) % kinds.count]
+        Speech.cancel(); Speech.speakMessage(rotorName(rotor[rotorIndex].name))
+    }
+    private static func moveRotor(_ forward: Bool) {
+        let kinds = enabledRotor()
+        if !kinds.contains(rotorIndex) { rotorIndex = kinds[0] }
+        let r = rotor[rotorIndex], target = forward ? r.next : r.previous
+        if target.hasPrefix("script:") || target.hasPrefix("action:") { runTarget(target, raw: "") } else { press(target) }
+    }
+    private static func runTarget(_ target: String, raw: String) {
+        if target == "none" { return }
+        if target.hasPrefix("script:") {
+            let name = String(target.dropFirst(7))
+            guard let script = ScriptHandler.findScript(named: name),
+                  let gesture = KeyboardGesture(identifier: "kb:f18") else { Speech.speakMessage("Command not available here"); return }
+            ScriptHandler.executeScript(script, gesture: gesture, wasInSayAll: SayAll.isRunning)
+        } else if target.hasPrefix("key:") { press(String(target.dropFirst(4))) }
+        else {
+            switch target {
+            case "action:activate": ObjectNavigator.shared.activate()
+            case "action:stop": Speech.cancel()
+            case "action:pause": Speech.togglePause()
+            case "action:menu": TurnOverMenu.shared.open()
+            case "action:rotorNext": stepRotor(true)
+            case "action:rotorPrevious": stepRotor(false)
+            case "action:rotorForward": moveRotor(true)
+            case "action:rotorBackward": moveRotor(false)
+            case "action:toggle": set(false)
+            case "action:textMode": textMode.toggle(); Speech.cancel(); Speech.speakMessage(textMode ? "text mode" : "object mode")
+            case "action:readWindow": ObjectNavigator.shared.readWindow()
+            case "action:appChooser": ApplicationChooser.open()
+            case "action:windowChooser": VoiceOverKeysPlugin.windowChooser()
+            case "action:mute": if Speech.mode == .off { Speech.mode = .talk; Speech.speakMessage("speech on") } else { Speech.cancel(); Speech.mode = .off }
+            case "action:nextButton": findWebItem("Button", roles: ["AXButton", "AXMenuButton"], forward: true)
+            case "action:previousButton": findWebItem("Button", roles: ["AXButton", "AXMenuButton"], forward: false)
+            case "action:nextLandmark": findWebItem("Landmark", roles: [], forward: true)
+            case "action:previousLandmark": findWebItem("Landmark", roles: [], forward: false)
+            case "action:nextListItem": findWebItem("ListItem", roles: ["AXListItem"], forward: true)
+            case "action:previousListItem": findWebItem("ListItem", roles: ["AXListItem"], forward: false)
+            case "action:explore": if let p = point(raw) { scheduleExplore(p) }
+            default: break
+            }
+        }
+    }
+
+    private static func findWebItem(_ kind: String, roles: Set<String>, forward: Bool) {
+        let name = (forward ? "next" : "previous") + kind
+        if let script = ScriptHandler.findScript(named: name) ?? API.focusTreeInterceptor?.script(named: name),
+           let g = KeyboardGesture(identifier: "kb:f18") {
+            if let d = API.focusTreeInterceptor, d.passThrough { d.setPassThrough(false, announce: true) }
+            ScriptHandler.executeScript(script, gesture: g); return
+        }
+        if !roles.isEmpty { ObjectNavigator.shared.findInWindow(roles: roles, forward: forward, kind: kind) }
+        else { Speech.speakMessage("Not available here") }
+    }
+
     private static var explored: AXUIElement?
 
     private static var toggledAt = Date.distantPast
@@ -166,6 +362,12 @@ public enum Trackpad {
             toggledAt = Date()
             setControl(line == "R cw", announce: true); return
         }
+        if line == "E end" { cancelExplore(); learningExplored = false; customExplored = false; return }
+        let id0 = gestureID(raw)
+        let id = id0.map { KeyboardGesture.turnOverHeld?() == true && !$0.hasPrefix("R ") && $0 != "E touch" ? "TO " + $0 : $0 }
+        if capturing, let id, gestureIDs.contains(id) {
+            captured = id; capturing = false; SettingsBridge.sendState(); return
+        }
         guard controlOn else { return }
         // VoiceOver reading this app: its own Trackpad Commander is there; TurnOver keeps out of it. Coexisting,
         // VoiceOver is always on: TurnOver being active for the app in front is the test.
@@ -173,7 +375,25 @@ public enum Trackpad {
         // Each gesture in the log (not the exploring finger's moves): the Mail session of 19 Oct 2026 could only be
         // read back from the keys the gestures pressed.
         if !line.hasPrefix("E ") { Log.io("trackpad: \(line)") }
-        let windows = config.general.windowsKeys
+        let preset = config.general.trackpadPreset
+        if let id {
+            if learning || InputManager.isInputHelpActive { if id != "E touch" || !learningExplored { Speech.speakMessage(gestureLabel(id)); learningExplored = id == "E touch" }; return }
+            if id != "E touch" { cancelExplore() }
+            let overrides = config.general.trackpadAssignments[preset] ?? [:]
+            let generic = id.hasPrefix("G double-tap 2 ") ? "G double-tap 2" : id.hasPrefix("TO G double-tap 2 ") ? "TO G double-tap 2" : id
+            if let target = overrides[id] ?? overrides[generic] {
+                if id == "E touch", target != "action:explore" {
+                    guard !customExplored else { return }; customExplored = true
+                }
+                runTarget(target, raw: raw); return
+            }
+            if id.hasPrefix("TO ") { return }
+            if preset == "text" || preset == "custom" {
+                if let target = Self.textPreset[id], preset == "text" { runTarget(target, raw: raw) }
+                return
+            }
+        }
+        let windows = config.general.trackpadWindows
         if windows {
             switch line {
             case "G tap 3":
@@ -184,7 +404,7 @@ public enum Trackpad {
             case "G double-tap 1" where explored != nil: ObjectNavigator.shared.activate()
             case "E end", "R cw", "R ccw": break
             default:
-                if line.hasPrefix("E "), let p = point(line) { explore(p); return }
+                if line.hasPrefix("E "), let p = point(line) { scheduleExplore(p); return }
                 if let k = key(for: line, windows: true, textMode: textMode) { press(k) }
                 else { Log.io("trackpad: \(line) does nothing in the Windows style") }
             }
@@ -192,14 +412,9 @@ public enum Trackpad {
         }
         switch line {
         case "R cw", "R ccw":
-            let kinds = rotor.indices.filter { windows ? !rotor[$0].macOnly : true }
-            guard let at = kinds.firstIndex(of: rotorIndex) ?? kinds.first.map({ _ in 0 }) else { return }
-            rotorIndex = kinds[(at + (line == "R cw" ? 1 : kinds.count - 1)) % kinds.count]
-            Speech.cancel()
-            Speech.speakMessage(rotorName(rotor[rotorIndex].name))
+            stepRotor(line == "R cw")
         case "G flick-down 1", "G flick-up 1":
-            let r = rotor[rotorIndex]
-            press(line == "G flick-down 1" ? r.next : r.previous)
+            moveRotor(line == "G flick-down 1")
         case "G tap 2":
             Speech.togglePause()                                       // pause or resume speaking
         case "G flick-up 2", "G tap 3":
@@ -225,7 +440,7 @@ public enum Trackpad {
                 else { Log.io("trackpad: a two-finger double-tap in the middle does nothing (VoiceOver's are by edge)") }
                 return
             }
-            if line.hasPrefix("E "), let p = point(line) { explore(p); return }
+            if line.hasPrefix("E "), let p = point(line) { scheduleExplore(p); return }
             if let k = key(for: line, windows: windows) { press(k) }
             else { Log.io("trackpad: \(line) does nothing yet") }
         }
@@ -233,6 +448,11 @@ public enum Trackpad {
 
     private static func press(_ key: String) {
         guard let g = KeyboardGesture(identifier: normalizeGestureIdentifier("kb:" + key)) else { return }
+        if !TurnOverMenu.shared.isOpen, !ScreenRecognition.shared.isOpen, !config.general.trackpadWindows && (config.general.trackpadStyle != "follow" || config.general.macKeys) {
+            let names = ["turnover+rightArrow": "vo_next", "turnover+leftArrow": "vo_previous", "turnover+shift+downArrow": "vo_interact", "turnover+shift+upArrow": "vo_stopInteracting", "turnover+m": "vo_menuBar", "turnover+d": "vo_dock", "turnover+command+h": "vo_nextHeading", "turnover+command+shift+h": "vo_previousHeading", "turnover+command+l": "vo_nextLink", "turnover+command+shift+l": "vo_previousLink", "turnover+command+j": "vo_nextFormField", "turnover+command+shift+j": "vo_previousFormField", "turnover+command+t": "vo_nextTable", "turnover+command+shift+t": "vo_previousTable", "turnover+a": "sayAll", "turnover+f1": "vo_appSummary", "turnover+f2": "vo_windowSummary", "turnover+f3": "vo_describeOrWordAndCharacter", "turnover+shift+f11": "vo_screenCurtain"]
+            if key == "turnover+space" { ObjectNavigator.shared.activate(); return }
+            if let name = names[key], let script = ScriptHandler.findScript(named: name) { ScriptHandler.executeScript(script, gesture: g); return }
+        }
         KeyboardGesture.typedPoster?(g)
     }
 
@@ -256,15 +476,42 @@ public enum Trackpad {
         return CGPoint(x: x, y: y)
     }
 
+    private static var learningExplored = false
+    private static var customExplored = false
+    private static var pendingPoint: CGPoint?
+    private static var exploreGeneration = 0
+    private static var exploreScheduled = false
+    private static var lastFrame: (pid_t, CGRect, Date)?
+    private static func cancelExplore() {
+        exploreGeneration += 1; pendingPoint = nil; exploreScheduled = false; lastFrame = nil
+    }
+    private static func scheduleExplore(_ point: CGPoint) {
+        pendingPoint = point
+        guard !exploreScheduled else { return }
+        exploreScheduled = true
+        let generation = exploreGeneration
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.025) {
+            guard generation == exploreGeneration else { return }
+            exploreScheduled = false
+            guard controlOn, let p = pendingPoint, Coexist.on ? Core.active : !NSWorkspace.shared.isVoiceOverEnabled else { pendingPoint = nil; return }
+            pendingPoint = nil; explore(p)
+        }
+    }
+
     /// The trackpad stands for the front window: its left edge the window's, its top the window's top.
     private static func explore(_ p: CGPoint) {
         // The fingers that turned control on are still on the pad: their touch is not exploring, and must not cut
         // "trackpad commands on" short (the on was never heard, the off always, 17 Oct 2026).
         if Date().timeIntervalSince(toggledAt) < 1.2 { return }
         guard let app = NSWorkspace.shared.frontmostApplication else { return }
-        let ax = AXUIElementCreateApplication(app.processIdentifier)
-        guard let w = ax.element(kAXFocusedWindowAttribute) ?? ax.element(kAXMainWindowAttribute),
-              let frame = TurnOverObject.frame(w) else { return }
+        let frame: CGRect
+        if let cache = lastFrame, cache.0 == app.processIdentifier, Date().timeIntervalSince(cache.2) < 0.15 { frame = cache.1 }
+        else {
+            let ax = AXUIElementCreateApplication(app.processIdentifier)
+            guard let w = ax.element(kAXFocusedWindowAttribute) ?? ax.element(kAXMainWindowAttribute),
+                  let f = TurnOverObject.frame(w) else { return }
+            frame = f; lastFrame = (app.processIdentifier, f, Date())
+        }
         let screen = CGPoint(x: frame.minX + p.x * frame.width, y: frame.minY + (1 - p.y) * frame.height)
         var hit: AXUIElement?
         guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(screen.x), Float(screen.y), &hit) == .success, let hit else {

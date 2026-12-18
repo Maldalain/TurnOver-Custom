@@ -78,7 +78,7 @@ public enum SayAll {
             // Empty paragraphs are skipped, but not endlessly without yielding. (They never counted as queued speech:
             // counting them left "end of document" unsaid and the next arrow resuming say all, 8 Oct 2026.)
             blanks += 1
-            if blanks < 50 { nextLine(gen) } else { blanks = 0; DispatchQueue.main.async { nextLine(gen) } }
+            if blanks < 12 { nextLine(gen) } else { blanks = 0; DispatchQueue.main.async { nextLine(gen) } }
             return
         }
         blanks = 0

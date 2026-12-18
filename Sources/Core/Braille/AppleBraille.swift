@@ -55,6 +55,10 @@ final class AppleBrailleDriver: BrailleDisplayDriver {
     private var repeatTimer: Timer?
     private var repeating = false
 
+    // Only defer keys known to participate in a hardware chord. Other keys keep the original low-latency path.
+    private var physicalHeld = Set<Int>()
+    private var physicalChord = Set<Int>()
+    private lazy var hardwareChordKeys: Set<Int> = Set(display.chordCommands.keys.flatMap { $0.split(separator: ".").compactMap { Int($0) } })
     private func handle(_ v: Int) {
         let pressed = v & 0x10000 != 0, kind = v & 0xFF, key = (v >> 8) & 0xFF
         if kind == 2 {
@@ -88,6 +92,23 @@ final class AppleBrailleDriver: BrailleDisplayDriver {
                 } else if chord.contains(where: { $0 >= 8 }) { Log.io("braille: space key \(chord.filter { $0 >= 8 })") }
                 chord.removeAll(); lastDotDown = nil; spaceDown = nil; dotLetGoBeforeSpace = false
                 BrailleInput.chord(dots: dots, space: space, spaceLate: late)
+            }
+            return
+        }
+        let identifier = v | 0x10000
+        if kind != 0 && kind != 3 && hardwareChordKeys.contains(identifier) {
+            if pressed { physicalHeld.insert(identifier); physicalChord.insert(identifier) }
+            else {
+                physicalHeld.remove(identifier)
+                if physicalHeld.isEmpty, !physicalChord.isEmpty {
+                    let keys = physicalChord.sorted(); physicalChord.removeAll()
+                    if keys.count > 1 {
+                        let match = display.chordCommands.first { Set($0.key.split(separator: ".").compactMap { Int($0) }) == Set(keys) }
+                        Braille.handle(.key(match?.value ?? "compound:" + keys.map(String.init).joined(separator: ".")))
+                    } else if let key = keys.first {
+                        Braille.handle(.key(display.keyCommands[NSNumber(value: key)] ?? "key\(key & 0xff).\((key >> 8) & 0xff)"))
+                    }
+                }
             }
             return
         }

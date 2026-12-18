@@ -70,8 +70,39 @@ final class WordTextInfo: AXTextInfo {
     /// Word puts the paragraph style in AXCustom ("Heading 1", "Paragraph"); NVDA says "heading level 1" as a line is read.
     override func controlFieldSpeech() -> (prefix: [String], text: String?) {
         pendingTones.removeAll()
+        pendingListPrefix.removeAll(); pendingListSuffix.removeAll()
         guard end > start, let a = textElement.param(kAXAttributedStringForRangeParameterizedAttribute, axRangeValue(start, min(end - start, 400))) as? NSAttributedString, a.length > 0 else { return ([], nil) }
         var prefix: [String] = []
+        if config.documentFormatting.lists != .off, let document = obj as? WordDocument {
+            let custom = a.attributes(at: 0, effectiveRange: nil)[NSAttributedString.Key("AXCustom")] as? [String] ?? []
+            let style = custom.first { value in
+                let v = value.lowercased(); return v.hasPrefix("list") || v.hasPrefix("bullet") || v.hasPrefix("numbered list")
+            }
+            let paragraph = copy(); paragraph.collapse(); paragraph.expand(.paragraph)
+            if document.lastListStyle != style {
+                if document.lastListStyle != nil && config.documentFormatting.lists == .speech { pendingListPrefix.append("out of list") }
+                if style != nil {
+                    if config.documentFormatting.lists == .tone { pendingTones.append { Tones.list() } }
+                    else {
+                        let attributes = a.attributes(at: 0, effectiveRange: nil)
+                        if let count = (attributes[NSAttributedString.Key("AXARIASetSize")] as? NSNumber)?.intValue, count > 0 {
+                            pendingListPrefix.append(count == 1 ? "entering list with 1 item" : "entering list with \(count) items")
+                        } else { pendingListPrefix.append("entering list") }
+                    }
+                }
+            }
+            if let style, document.lastListParagraph != paragraph.start, config.documentFormatting.lists == .speech {
+                let match = style.range(of: #"(?i)(?:level|bullet|number|list)\s+[1-9][0-9]*"#, options: .regularExpression)
+                let level = match.flatMap { Int(style[$0].filter(\.isNumber)) }
+                let attributes = a.attributes(at: 0, effectiveRange: nil)
+                let index = (attributes[NSAttributedString.Key("AXARIAPosInSet")] as? NSNumber)?.intValue
+                let count = (attributes[NSAttributedString.Key("AXARIASetSize")] as? NSNumber)?.intValue
+                pendingListSuffix.append(WebTextInfo.listItemAnnouncement(index: index, count: count, level: level ?? 1))
+            }
+            document.lastListStyle = style; document.lastListParagraph = paragraph.start
+        } else if let document = obj as? WordDocument {
+            document.lastListStyle = nil; document.lastListParagraph = nil
+        }
         // The paragraph style at the start: a heading announces itself (speech, tone or nothing).
         if let custom = a.attributes(at: 0, effectiveRange: nil)[NSAttributedString.Key("AXCustom")] as? [String],
            let style = custom.first(where: { $0.hasPrefix("Heading") || $0 == "Title" }) {
