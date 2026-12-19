@@ -1,4 +1,4 @@
-name: Build TurnOver v10.0 release candidate 1
+name: Build TurnOver v10.0 release candidate 2
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Apply and verify cumulative v10.0 release candidate 1 source update
+      - name: Apply and verify cumulative v10.0 release candidate 2 source update
         shell: bash
         run: |
           set -euo pipefail
@@ -2310,6 +2310,33 @@ jobs:
           else
             echo "V10 patch context differs; final checksums will verify"
           fi
+          python3 - <<'PYRC2V10'
+          import base64, gzip, pathlib
+          payload = """
+          H4sIAAAAAAACA51WzW7bRhC+5ynGRBBQ0F8UAy7qwIhdo+0lcIzYQA6WUSzJobQQuUvsLq0Iik5tb32DHHruG9lv09mlKJEUlcgR
+          IHu1Ozsz3zezM9Pv94ENb2SuQtTDS6lweIPGcDHRw2slZayQRfRroOc8Ni+63S4Eh4ufn0P/+E3vJ+jS3+NjOD9/AeWHx5AyE059
+          D7p3vcHb06N3j/88fn38997rwBK41jnqOy/LRWhyZrgUNxkL0buHM/DcEgKMyQOoiHiwarNw13u70T4eZ8v3q5qNlBbkdEX/taSd
+          IEFYH4F2BllsUB1ib2Nt+aZXt6UwQ2auKyqcwY9uG6Om8v6ucv8d74zHgV8A6dJad8fjEW21GPokVdSwMLdbpLpbqh4O4VKmGSMq
+          zRQhpHWCBp2gBsVoU9EJE6AwWVg2pICQaexzoVFobvgD1tQpnOBnCFg4UxijQkHZ0oP5VGobtCl74JRBEPGYDjVwAb/JXEQO9GCr
+          6IER1wqtsLY4LAqvfjxv31ZrrOtbMUt0xcGYKIaYC66nVsAn1raH9jPJGd07ssoHXP+aZmYBSCqIXYUmV6LK3jo4TpglyQ2h0PHC
+          X8LL13T5Pb0OYm+1Y8N+iGWIZRKhddIpSOQclaWWvNqVJzOl+FmdmWUTslE5Nr20nwafhbq62GqN9buXq6y7i/WfLbGpSNDLhXDK
+          FAstP5QCBj+bplECvJHZkvnlS233Kk+Dxq7lx/vDa8NQxCnLUET+Rr5zKAPVrGmNz1HVs09TbrCoHMtd8pp87eZULaZLCKi4zqpi
+          VTpbHdvVcXB1qOX2VCZ4TbgmimVTePUKfButQcwTArp8+drx7XurQUjv2MDRGbScdzbnFKqW87vv3L8vz6tVLiCyZ2h0rWwvIBeu
+          WBKejUADkzMQSmEYFTHfG5ta8TQsWKu8ZUHrVaN4mlItvCzjrX0uTgfzTcj1hYiucJ5wgbqzKSMVzxMmZoWNX9zSVvtaN76lSvPh
+          AdUtakPtNVfoVq2t+Nuytg+PTk5+7p1A1/0fjWq92Baiwi9yp9bHU6SEFjxkie+5FCqedQ+YiGCB+uhKer16fpza2tPZKqcwhDO/
+          hB3JnPpq2Wop0oInPS/NE8Op6xR9Vnt7r9fytrytaslbyf/i7l5AUlDHm0v7bQfxDXuG2261nggirmkGCs1zHXj68+mvp78f/4Ny
+          8Sw3LhQLeAg/it4F0pXDHwXfMn8dbv53OQD6HmT7bG1bI00phBVo7DBuqgA7tQhpYOvWMykYFbw9xw1rjwG5YjhLigfhys3+tG2Z
+          Yks+9b5Rdq+yxri6eUPVUXX39l4SLog/lRKQrAS/JyhlEbMEFDMVxAmb2Nf6P0XIUZZHDAAA
+          """
+          pathlib.Path('/tmp/turnover-v10-rc2.patch').write_bytes(gzip.decompress(base64.b64decode(payload)))
+          PYRC2V10
+          if git apply --check /tmp/turnover-v10-rc2.patch; then
+            git apply /tmp/turnover-v10-rc2.patch
+          elif git apply --reverse --check /tmp/turnover-v10-rc2.patch 2>/dev/null; then
+            echo "V10 RC2 fix already applied"
+          else
+            echo "V10 RC2 patch context differs; final checksums will verify"
+          fi
           python3 - <<'PYVERIFY'
           import hashlib, pathlib
           expected = {
@@ -2346,7 +2373,7 @@ jobs:
               'Sources/Core/Settings/ConfigGeneral.swift': 'a4adffc3d1e1c84009f04776d6dde7ba7618c34d1dd185f5072c6cf1656eb303',
               'Sources/Core/Settings/PersonalNotifications.swift': '13b4dc113e40b63e92546c236e705291b11372f2a9692e2504f083c1ab494da9',
               'Sources/Core/Settings/PersonalUtilities.swift': '8040ba2044bdfdaaaa51b4335aad734c58789e4b200de86207dbc966f4426670',
-              'Sources/Core/Settings/Proofreading.swift': '9111a28401dd74d12d78fb748400bace965ba2d78afce85eff95d8f845053380',
+              'Sources/Core/Settings/Proofreading.swift': '7bf2c7a41df3947c3e4abf548c011bb8ec58bf036474060ba5054264e03dfaff',
               'Sources/Core/Settings/SettingsBridge.swift': '639d1e8eb25698c91967d4117eec7dd0408ebb8bc4dbccbe3232913c240608fb',
               'Sources/Core/Settings/SettingsProfiles.swift': '6225614edc178777faceb421f758db0b955fdfe73e909af8ad6dc35519248708',
               'Sources/Core/Settings/TurnOverMenu.swift': 'e6b001f0ab5a0f2bc9d83d8f17a54240e63d620693a9cf9ff653f53054fc49e0',
@@ -2370,7 +2397,7 @@ jobs:
               'Sources/TurnOverSettings/main.swift': '3c465d46918e2b9c89cfc81c63397e31841332d3611802f35eb82d61cb8e2988',
               'Sources/TurnOverSpeech/SpeechPlayer.swift': 'e657d61adb033415595347230a41a2ee4bbefd6704d31625c85944026e4eed4c',
               'Sources/TurnOverTests/LongPageTests.swift': '1509aeb8ea41ace6e5953ff7182bfa2354d142774ce8fbbffcd24f37cdfdb51d',
-              'Sources/TurnOverTests/PureTests.swift': '4d4b8c6d83b8e8899f3a9175173c1b8248e1f04c57010506b500dc936a561e00',
+              'Sources/TurnOverTests/PureTests.swift': 'ae191edd1c20e17ee0448f9d49c02bfd2f4b86303c8d479a5ffd2d017fca14c5',
               'Sources/TurnOverTests/WebBufferTests.swift': '33b4429570f066d102f1fc77bed66b52d27279f37c667099e6f352f0700b28a8',
               'Sources/TurnOverTests/WordModuleIsolationTests.swift': '0c171575f522966292e9a4514b34896af63b7920d60a59c77f05399d66253ae1',
               'Sources/Views/BufferTextInfo.swift': 'b0b992c5cf8a34d63795d993f73aa02b9860d26f7ef79b6e289c2195c1c7a277',
@@ -2398,12 +2425,12 @@ jobs:
           TURNOVER_IDENTITY: "-"
           TURNOVER_DEVELOPER: "1"
       - name: Package Developer app
-        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v10.0-rc1.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v10.0-rc2.zip"
       - name: Upload downloadable app
         uses: actions/upload-artifact@v6
         with:
-          name: TurnOver-Developer-v10.0-rc1
-          path: ${{ runner.temp }}/TurnOver-Developer-v10.0-rc1.zip
+          name: TurnOver-Developer-v10.0-rc2
+          path: ${{ runner.temp }}/TurnOver-Developer-v10.0-rc2.zip
           if-no-files-found: error
           retention-days: 14
       - name: Save the tested source to a new branch
@@ -2411,5 +2438,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Sources Package.swift Helpers/trackpad-gestures
-          if ! git diff --cached --quiet; then git commit -s -m "TurnOver v10.0 release candidate 1"; fi
-          git push origin "HEAD:refs/heads/custom/v10.0-rc1-${{ github.run_id }}-${{ github.run_attempt }}"
+          if ! git diff --cached --quiet; then git commit -s -m "TurnOver v10.0 release candidate 2"; fi
+          git push origin "HEAD:refs/heads/custom/v10.0-rc2-${{ github.run_id }}-${{ github.run_attempt }}"
