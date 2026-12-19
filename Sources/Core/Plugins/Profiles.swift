@@ -9,6 +9,7 @@
 import Foundation
 import AppKit
 import ApplicationServices
+import Darwin
 
 // MARK: - The format
 
@@ -787,6 +788,9 @@ public final class ProfileStore {
 final class ProfilesPlugin: GlobalPlugin {
     private var scriptNames: [String] = []
     private var reloadTimer: Timer?
+    private var fileWatches: [DispatchSourceFileSystemObject] = []
+    private var reloadWork: DispatchWorkItem?
+    private var watchGeneration = 0
 
     required init() {
         super.init()
@@ -796,9 +800,44 @@ final class ProfilesPlugin: GlobalPlugin {
         ProfileStore.shared.onLiveChange = { [weak self] in self?.rebuild() }
         ProfileStore.shared.onReload = { [weak self] in DispatchQueue.main.async { self?.rebuild() } }
         ProfileStore.shared.reload(force: true)
-        // The plugins folder looked at every second: a file saved is reloaded and said (a few file dates, no reading).
         ProfileStore.shared.announceChanges = true
-        reloadTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in MainActor.assumeIsolated { _ = ProfileStore.shared.reload() } }
+        watchFiles()
+        // A slow safety scan covers unavailable descriptors and unusual/network filesystems.
+        reloadTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in MainActor.assumeIsolated {
+            if ProfileStore.shared.reload() { self?.watchFiles() }
+        } }
+        reloadTimer?.tolerance = 4
+    }
+
+    private func watchFiles() {
+        watchGeneration += 1
+        let generation = watchGeneration
+        fileWatches.forEach { $0.cancel() }; fileWatches.removeAll()
+        let root = ProfileStore.folder
+        let folders = ProfileStore.shared.plugins.map(\.folder).filter { $0.path.hasPrefix(root.path + "/") }
+        let candidates = [root] + folders + folders.flatMap { folder in
+            ["manifest.json", "profile.json", PluginFormat.scriptName].map { folder.appendingPathComponent($0) }
+        }
+        for url in candidates.prefix(256) {
+            let fd = Darwin.open(url.path, O_EVTONLY)
+            guard fd >= 0 else { continue }
+            let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete, .extend, .attrib], queue: .main)
+            source.setCancelHandler { _ = Darwin.close(fd) }
+            source.setEventHandler { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.watchGeneration == generation else { return }
+                    self.reloadWork?.cancel()
+                    let work = DispatchWorkItem { [weak self] in
+                        guard let self, self.watchGeneration == generation else { return }
+                        _ = ProfileStore.shared.reload()
+                        self.watchFiles() // atomic replacement changes the watched inode
+                    }
+                    self.reloadWork = work
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+                }
+            }
+            fileWatches.append(source); source.resume()
+        }
     }
 
     private func rebuild() {

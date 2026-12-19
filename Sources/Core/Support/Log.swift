@@ -12,9 +12,14 @@ nonisolated public enum Log {
     nonisolated(unsafe) private static var handle: FileHandle?
     private static let started = Date()
     private static let lock = NSLock()
+    private static let writer = DispatchQueue(label: "turnover.log.writer", qos: .utility)
+    // Both values are guarded by lock. The file handle and write-failure count belong to writer.
+    nonisolated(unsafe) private static var pendingLines: [String] = []
+    nonisolated(unsafe) private static var writing = false
+    nonisolated(unsafe) private static var overflowed = 0
     nonisolated(unsafe) public private(set) static var path = ""
     /// Lines below this level are dropped. `io` logs every gesture and event.
-    nonisolated(unsafe) public static var level: Level = .io
+    nonisolated(unsafe) public static var level: Level = .info
 
     public static func open(name: String = "turnover") {
         let dir = AppPaths.file("logs")
@@ -28,8 +33,10 @@ nonisolated public enum Log {
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")
         let url = dir.appendingPathComponent("\(name)-\(stamp).log")
         FileManager.default.createFile(atPath: url.path, contents: nil)
-        handle = try? FileHandle(forWritingTo: url)
+        writer.sync { handle = try? FileHandle(forWritingTo: url) }
         path = url.path
+        // Detailed I/O logs remain available for development and explicit troubleshooting.
+        if Edition.devDefault("logSpeech") || UserDefaults.standard.bool(forKey: "verboseLogging") { level = .io }
         info("TurnOver pid \(getpid()), log \(url.path)")
     }
 
@@ -49,17 +56,35 @@ nonisolated public enum Log {
         let tag: String
         switch level { case .debug: tag = "D "; case .io: tag = "IO "; case .info: tag = ""; case .warning: tag = "WARN "; case .error: tag = "ERROR " }
         let out = "[\(t)] \(tag)\(text)\n"
-        lock.lock(); defer { lock.unlock() }
-        // The throwing write: the old one raises an Objective-C exception when the disk is full, and that ended
-        // TurnOver (12 Oct 2026, the Mac's disk filled by a voice model; VoiceOver couldn't start either). A line
-        // that can't be written is lost, counted, and noted once writing works again.
-        if let handle {
-            do {
-                if lost > 0 { try handle.write(contentsOf: Data("[\(t)] WARN \(lost) log lines lost (the disk was full)\n".utf8)); lost = 0 }
-                try handle.write(contentsOf: Data(out.utf8))
-            } catch { lost += 1 }
+        lock.lock()
+        if pendingLines.count >= 1024 {
+            overflowed += 1
+            lock.unlock(); return
         }
-        if toTerminal { try? FileHandle.standardError.write(contentsOf: Data(out.utf8)) }
+        pendingLines.append(out)
+        let startWriter = !writing
+        if startWriter { writing = true }
+        lock.unlock()
+        if startWriter { writer.async { drainWrites() } }
+    }
+    // The producer lock is not held over any I/O. One scheduled drain owns the handle; bursts are batched.
+    private static func drainWrites() {
+        while true {
+            lock.lock()
+            if pendingLines.isEmpty { writing = false; lock.unlock(); return }
+            let lines = pendingLines, dropped = overflowed
+            pendingLines.removeAll(keepingCapacity: true); overflowed = 0
+            lock.unlock()
+            var out = lines.joined()
+            if dropped > 0 { out += "WARN \(dropped) diagnostic lines omitted during a burst\n" }
+            if let handle {
+                do {
+                    if lost > 0 { try handle.write(contentsOf: Data("WARN \(lost) diagnostic lines lost during disk write\n".utf8)); lost = 0 }
+                    try handle.write(contentsOf: Data(out.utf8))
+                } catch { lost += lines.count }
+            }
+            if toTerminal { try? FileHandle.standardError.write(contentsOf: Data(out.utf8)) }
+        }
     }
     nonisolated(unsafe) private static var lost = 0
 
@@ -79,6 +104,8 @@ nonisolated public enum Log {
     /// clipboard (NVDA's "copy part of the log").
     nonisolated(unsafe) private static var markedAt: UInt64?   // main thread only
     @MainActor public static func markOrCopy() {
+        // This explicit diagnostic operation may wait for already submitted log data, unlike navigation.
+        writer.sync { }
         let size = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.uint64Value ?? 0
         guard let from = markedAt else {
             markedAt = size

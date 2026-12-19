@@ -37,6 +37,8 @@ public enum TurnOverSounds {
     @discardableResult
     public static func play(_ name: String, volume: Float = 0.8, exempt: Bool = false, why: String = #function) -> Bool {
         // With VoiceOver's sounds chosen only an exempt caller plays (Tones.exempt's list); the others are TurnOver's inventions.
+        guard config.general.soundMaster else { return true }
+        if let id = SoundEvents.all.first(where: { $0.ownFile == name })?.id, OriginalSounds.intercept(id) { return true }
         guard Tones.chosen || exempt else { return false }
         if let probe = Tones.outputProbe { probe("sound " + name); return true }
         guard names.contains(name), let folder else { return false }
@@ -47,7 +49,7 @@ public enum TurnOverSounds {
             Log.io("sound: \(name) skipped, not ready (why: \(why))")
             return true
         }
-        p.volume = volume * min(1.5, max(0.2, Float(config.speech.volume) / 100))   // with TurnOver's own volume
+        p.volume = min(1,OriginalSounds.gain) * volume * min(1.5, max(0.2, Float(config.speech.volume) / 100))   // with TurnOver's own volume
         p.currentTime = 0
         let started = Date()
         SoundLog.played(name, why: why)

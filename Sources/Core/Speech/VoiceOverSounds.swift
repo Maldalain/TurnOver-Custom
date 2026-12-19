@@ -39,6 +39,8 @@ public enum VoiceOverSounds {
     @discardableResult
     public static func play(_ name: String, volume: Float = 0.8, why: String = #function) -> Bool {
         if let probe = requestProbe { probe(name, config.general.effectiveSounds); return true }
+        guard config.general.soundMaster else { return true }
+        if let id = SoundEvents.id(forVoiceOverFile:name), OriginalSounds.intercept(id) { return true }
         // "TurnOver's sounds" chosen (17 Oct 2026): TurnOver's own sound stands in for each of VoiceOver's files.
         // A sound set of the user's own (SoundSets) answers first where it has a file for the event; its gaps are TurnOver's.
         if Tones.chosen {
@@ -53,7 +55,7 @@ public enum VoiceOverSounds {
             Log.io("sound: \(name) skipped, not ready (why: \(why))")
             return true
         }
-        p.volume = volume * min(1.5, max(0.2, Float(config.speech.volume) / 100))   // with TurnOver's own volume
+        p.volume = min(1,OriginalSounds.gain) * volume * min(1.5, max(0.2, Float(config.speech.volume) / 100))   // with TurnOver's own volume
         p.currentTime = 0
         let started = Date()
         SoundLog.played(name, why: why)

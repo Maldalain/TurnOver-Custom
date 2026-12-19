@@ -9,9 +9,13 @@ import TurnOverCore
 final class StatusItem: NSObject, NSMenuDelegate {
     private var item: NSStatusItem?
     private var keyObserver: NSObjectProtocol?
+    private var lastLoginPreference: Bool?
 
     func apply() {
-        applyLoginItem()
+        if lastLoginPreference != Self.wantsLogin {
+            lastLoginPreference = Self.wantsLogin
+            applyLoginItem()
+        }
         if config.general.showInMenuBar { show() } else { hide() }
     }
 
@@ -30,11 +34,11 @@ final class StatusItem: NSObject, NSMenuDelegate {
         it.button?.setAccessibilityLabel("TurnOver")
         let menu = NSMenu(title: "TurnOver")
         menu.addItem(withTitle: "TurnOver menu: Command Control Comma, from anywhere", action: #selector(openMenu), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Every shortcut: the TurnOver menu, Keys", action: #selector(openShortcuts), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Commands reference: TurnOver menu, Help", action: #selector(openShortcuts), keyEquivalent: "").target = self
         menu.addItem(.separator())
         let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
-        login.state = config.general.openAtLogin ? .on : .off
+        login.state = Self.wantsLogin ? .on : .off
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit TurnOver", action: #selector(quit), keyEquivalent: "").target = self
         menu.delegate = self
@@ -60,11 +64,20 @@ final class StatusItem: NSObject, NSMenuDelegate {
         item = nil
     }
 
+    private static var wantsLogin: Bool {
+        switch config.general.startupVersion {
+        case "developer": return Bundle.main.bundleIdentifier == "com.turnover.reader.developer"
+        case "official": return Bundle.main.bundleIdentifier != "com.turnover.reader.developer"
+        case "none": return false
+        default: return config.general.openAtLogin
+        }
+    }
     private func applyLoginItem() {
         let service = SMAppService.mainApp
-        let want = config.general.openAtLogin
-        let have = service.status == .enabled
-        guard want != have else { return }
+        let want = Self.wantsLogin
+        let status = service.status
+        if want && (status == .enabled || status == .requiresApproval) { return }
+        if !want && (status == .notRegistered || status == .notFound) { return }
         do {
             if want { try service.register() } else { try service.unregister() }
             Log.info("login item \(want ? "registered" : "unregistered")")
@@ -72,15 +85,18 @@ final class StatusItem: NSObject, NSMenuDelegate {
             Log.error("login item: \(error)")
             Speech.speakMessage(String(localized: "could not change open at login: \(error.localizedDescription)", comment: "Open at login failed: %@ is why"))
         }
-        item?.menu?.items.first { $0.action == #selector(toggleLogin) }?.state = config.general.openAtLogin ? .on : .off
+        item?.menu?.items.first { $0.action == #selector(toggleLogin) }?.state = Self.wantsLogin ? .on : .off
     }
 
     @objc private func openMenu() { MenuAnywhere.shared.open() }   // where VoiceOver leads too ()
     @objc private func openShortcuts() { GlobalCommands.openShortcutsList() }
     @objc private func toggleLogin() {
-        config.general.openAtLogin.toggle(); config.save()
+        if config.general.startupVersion == "legacy" { config.general.openAtLogin.toggle() }
+        else { config.general.startupVersion = Self.wantsLogin ? "none" : (Bundle.main.bundleIdentifier == "com.turnover.reader.developer" ? "developer" : "official") }
+        config.save()
+        lastLoginPreference = Self.wantsLogin
         applyLoginItem()
-        Speech.speakMessage(String(localized: "open at login \(Phrases.onOff(config.general.openAtLogin))", comment: "Open at login changed: %@ is on or off"))
+        Speech.speakMessage(String(localized: "open at login \(Phrases.onOff(Self.wantsLogin))", comment: "Open at login changed: %@ is on or off"))
     }
     @objc private func quit() { NSApp.terminate(nil) }
 }

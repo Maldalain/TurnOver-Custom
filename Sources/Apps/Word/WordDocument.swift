@@ -11,6 +11,10 @@ final class WordDocument: EditableText {
     override var textInfoClass: TextInfo.Type { WordTextInfo.self }
     override var states: Set<State> { super.states.subtracting([.unavailable]) }   // Word reports AXEnabled false on its page areas
 
+    private static var noteOrigin: (AXUIElement, TextInfo)?
+    var lastListStyle: String?
+    var lastListParagraph: Int?
+
     var module: WordAppModule? { appModule as? WordAppModule }
 
     /// Arrowing onto a table: Word moves the caret into its first cell, and that cell's focus says the table, row,
@@ -83,6 +87,28 @@ final class WordDocument: EditableText {
         let cat = "Microsoft Word"
         script("nextHeading", String(localized: "Moves to the next heading", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+h"], category: cat) { [weak self] _ in guard let self else { return }; goTo("goto a heading item", forward: true) }
         script("previousHeading", String(localized: "Moves to the previous heading", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+shift+h"], category: cat) { [weak self] _ in guard let self else { return }; goTo("goto a heading item", forward: false) }
+        for (name, item, direction) in [("nextFootnote", "goto a footnote item", true), ("previousFootnote", "goto a footnote item", false),
+                                        ("nextEndnote", "goto an endnote item", true), ("previousEndnote", "goto an endnote item", false)] {
+            script(name, name.hasPrefix("next") ? "Next note" : "Previous note", gestures: [], category: cat) { [weak self] _ in
+                guard let self, let s = self.module?.script else { return }
+                if let window = self.element.element(kAXWindowAttribute), let origin = try? self.makeTextInfo(.caret) {
+                    Self.noteOrigin = (window, origin.copy())
+                }
+                self.scripted("No note found or navigation unsupported") { done in
+                    s.goTo(item: item, forward: direction) { landing in done(landing.moved ? Speech.processed(String(landing.text.prefix(1000))) : nil) }
+                }
+            }
+        }
+        script("returnFromNote", "Return to position before Word note navigation", gestures: [], category: cat) { [weak self] _ in
+            guard let self, let (window, origin) = Self.noteOrigin,
+                  let currentWindow = self.element.element(kAXWindowAttribute), currentWindow.isSame(window) else {
+                Speech.speakMessage("No note origin in this Word window"); return
+            }
+            origin.updateCaret()
+            Self.noteOrigin = nil
+            let line = origin.copy(); line.expand(.line)
+            Speech.speakMessage(line.text)
+        }
         script("nextComment", String(localized: "Moves to the next comment (in the rotor and This app)", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: cat) { [weak self] _ in guard let self else { return }; goToComment(forward: true) }
         script("previousComment", String(localized: "Moves to the previous comment", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: cat) { [weak self] _ in guard let self else { return }; goToComment(forward: false) }
         script("nextRevision", String(localized: "Moves to the next tracked change", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+r"], category: cat) { [weak self] _ in guard let self else { return }; goToRevision(forward: true) }

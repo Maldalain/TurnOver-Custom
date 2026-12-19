@@ -38,7 +38,10 @@ public enum EventHandler {
 
     /// Queue an event (main thread). Executed now unless a script or another event is running.
     public static func queue(_ event: Event) {
-        pending.append(event)
+        if event.kind == .valueChange, let last = pending.last, last.kind == .valueChange,
+           last.obj.isSameElement(as: event.obj.element) {
+            pending[pending.count - 1] = event
+        } else { pending.append(event) }
         drain()
     }
 
@@ -81,7 +84,7 @@ public enum EventHandler {
         // name is said ("Edit menu, 4 of 8"), and that dropped the name (Finder, moving along the menu bar, 6 Oct 2026).
         // (A nameless group that takes the focus says nothing, so it doesn't cut off what was being said: WhatsApp
         // flicks its focus to one just after its message box, 7 Oct 2026.)
-        let silentGroup = event.obj.axRole == "AXGroup" && event.obj.name.isEmpty && (event.obj.element.string(kAXDescriptionAttribute) ?? "").isEmpty
+        let silentGroup = event.kind == .gainFocus && event.obj.axRole == "AXGroup" && event.obj.name.isEmpty && (event.obj.element.string(kAXDescriptionAttribute) ?? "").isEmpty
         // (Nor for a focus the app module is about to ignore: Word's page between a dialog's fields, .)
         if event.kind == .gainFocus, event.obj.axRole != "AXMenu", !AXHandler.shared.isMenuOpen, !silentGroup, !event.obj.appModule.ignoresFocus(event) { Speech.focusMoving() }
         let plugins = GlobalPluginHandler.shared.plugins

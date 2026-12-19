@@ -422,6 +422,15 @@ public enum ScriptHandler {
 
     /// NVDA: executeScript, with the repeat count for "press twice". `maskKey`: a key typed for a field (held for its
     /// focus), which the log does not name.
+    private static var timings: [(String, Double)] = []
+    static func reportPerformance() {
+        guard !timings.isEmpty else { Speech.speakMessage("No commands measured yet"); return }
+        let count = timings.count
+        let mean = timings.reduce(0.0) { $0 + $1.1 } / Double(count)
+        let worst = timings.sorted { $0.1 > $1.1 }.prefix(10)
+        let items = worst.map { row in MenuItem(verbatim: row.0 + ", " + String(format: "%.0f milliseconds", row.1), .action {}) }
+        TurnOverMenu.shared.openList(verbatim: String(format: "%d recent synchronous commands, mean %.0f milliseconds. Slowest commands", count, mean), items: items)
+    }
     public static func executeScript(_ script: Script, gesture: KeyboardGesture, wasInSayAll: Bool = false, maskKey: Bool = false) {
         BrailleInput.flushForKey()   // a word half typed on the display goes in before any command runs
         if _running, lastScript === script { gesture.send(); return }
@@ -443,6 +452,7 @@ public enum ScriptHandler {
         SayAll.resuming = false
         // The cost of a slow script, measured: how many questions it asked the application and how long they took.
         let took = Double(DispatchTime.now().uptimeNanoseconds &- t0) / 1e6
+        timings.append((script.name, took)); if timings.count > 128 { timings.removeFirst() }
         if took > 100 { Log.warning(String(format: "script %@ took %.0f ms: %d accessibility calls, %.0f ms in them", script.name, took, AXStats.calls - calls0, AXStats.ms - ms0)) }
         // A key gives way to a message held on the display ("indefinitely"): browse mode's line moves change no
         // focus and no caret, and the display stayed on "nothing more" while speech read on (21 Oct 2026). A message the
