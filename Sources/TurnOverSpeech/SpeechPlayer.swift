@@ -796,7 +796,7 @@ public final class SpeechPlayer: @unchecked Sendable {
         final class Answer: @unchecked Sendable { var value: Double? }
         let answer = Answer(), done = DispatchSemaphore(value: 0)
         queue.async { [self] in answer.value = progressOnQueue(); done.signal() }
-        return done.wait(timeout: .now() + 0.2) == .success ? answer.value : nil
+        return done.wait(timeout: .now() + 0.025) == .success ? answer.value : nil
     }
     private func progressOnQueue() -> Double? {
         guard !isRetired else { return nil }

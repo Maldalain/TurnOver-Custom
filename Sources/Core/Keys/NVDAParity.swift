@@ -421,6 +421,27 @@ enum NVDATables {
         return false
     }
 
+    static func copyTable(scope: String) {
+        guard let (cell, table) = VoiceOverKeysPlugin.tableCell() else { Speech.speakMessage("Not in an accessible table"); return }
+        let rows = Array(table.elements(kAXRowsAttribute).prefix(200))
+        let deadline = Date().addingTimeInterval(0.5)
+        let col = cell.element(kAXParentAttribute).flatMap { p in cells(p).firstIndex(where: { $0.isSame(cell) }) }
+        func clean(_ value: String) -> String { value.replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "\n", with: " ") }
+        var output: [String] = []
+        if scope == "row" { output = [VoiceOverKeysPlugin.rowCells(cell).map { clean(VoiceOverKeysPlugin.text($0)) }.joined(separator: "\t")] }
+        else {
+            for r in rows {
+                if Date() >= deadline { break }
+                let c = Array(cells(r).prefix(30))
+                if scope == "column" { output.append(col.flatMap { c.indices.contains($0) ? clean(VoiceOverKeysPlugin.text(c[$0])) : nil } ?? "") }
+                else { output.append(c.map { clean(VoiceOverKeysPlugin.text($0)) }.joined(separator: "\t")) }
+            }
+        }
+        guard !output.isEmpty else { Speech.speakMessage("No accessible table data"); return }
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(output.joined(separator: "\n"), forType: .string)
+        Speech.speakMessage("Copied accessible table data, \(output.count) rows; time and size limited, check completeness")
+    }
+
     static func read(row: Bool, fromHere: Bool) {
         guard let (cell, table) = VoiceOverKeysPlugin.tableCell() else { Speech.speakMessage(String(localized: "not in a table", comment: "Spoken message")); return }
         let parts: [String]

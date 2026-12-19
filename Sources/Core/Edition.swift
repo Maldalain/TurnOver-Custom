@@ -59,7 +59,8 @@ public enum Edition {
     /// Apps added on one Mac only, for trying out before testers get them (TextEdit, 6 Oct 2026): the
     /// "devApps" default, a list of bundle identifiers. Testers' Macs have none.
     public static var devApps: [(bundle: String, name: String)] {
-        (UserDefaults.standard.stringArray(forKey: "devApps") ?? []).map { b in
+        let previews: Set<String> = isDevBuild ? ["com.microsoft.Excel", "com.microsoft.Powerpoint", "com.microsoft.PowerPoint"] : []
+        return Set(UserDefaults.standard.stringArray(forKey: "devApps") ?? []).union(previews).sorted().map { b in
             (b, NSWorkspace.shared.urlForApplication(withBundleIdentifier: b).map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? b)
         }
     }

@@ -27,6 +27,27 @@ extension ExcelAppModule {
 
     func declareNVDAKeys() {
         let windows: () -> Bool = { config.general.windowsKeys }
+        for (name,label,body) in [
+            ("excel_formula", "Report active cell formula", "return formula of active cell as text"),
+            ("excel_numberFormat", "Report active cell number format", "return number format of active cell as text"),
+            ("excel_sheet", "Report active worksheet name", "return name of active sheet"),
+            ("excel_cellAddress", "Report active cell address", "return get address of active cell"),
+            ("excel_headerRow", "Report first-row cell in current column", "return string value of cell (first column index of active cell) of row 1 of active sheet"),
+            ("excel_headerColumn", "Report first-column cell in current row", "return string value of cell 1 of row (first row index of active cell) of active sheet")
+        ] {
+            script(name,label,gestures:[],category:"Microsoft Excel") { [weak self] _ in
+                guard let self else { return }
+                let pid = self.pid
+                Self.queue.async {
+                    let result = Self.run(body)
+                    onMain {
+                        guard API.focusPid == pid else { return }
+                        Speech.speakMessage(result.flatMap { $0.isEmpty ? nil : $0 } ?? "Not available")
+                    }
+                }
+            }
+        }
+
         script("excel_note", String(localized: "Reports the cell's note; twice, shows it to read line by line (NVDA+Alt+C)", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+option+c", "kb:turnover+command+c"], category: "Microsoft Excel") { _ in
             let twice = ScriptHandler.lastScriptRepeatCount > 0
             Self.queue.async {
