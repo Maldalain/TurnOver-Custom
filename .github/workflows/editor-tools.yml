@@ -1,4 +1,4 @@
-name: Build TurnOver v11.0 release candidate 1
+name: Build TurnOver v11.0 release candidate 2
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Apply and verify cumulative v11.0 release candidate 1 source update
+      - name: Apply and verify cumulative v11.0 release candidate 2 source update
         shell: bash
         run: |
           set -euo pipefail
@@ -2570,6 +2570,29 @@ jobs:
           else
             echo "V11 RC1 patch context differs; final checksums will verify"
           fi
+          python3 - <<'PYV11RC2'
+          import base64, gzip, pathlib
+          payload = """
+          H4sIAAAAAAACA8VVTU/bQBC98ytGvjSRE6KmBYorpCBAPbS0SCAutKo263Gy9XrX7EeiFPHfO2ubxDgBjvXBu9a+eTPzZnY8HA6B
+          ja61Nxzt6EwbHH3FlQ2vkqX7dikytxfHMUzfAk0mMByPB0cQV+/JZA/Co7QSVkvmMAXrmBMcJDooGE/g7toZoWYJ1OsvOIG72io8
+          UaJ8QfzvowSihU6cN0ov0MQiGqwPx93DVC/VqTF62QJ97IIkZq4Bbfs76KJtyTi26A67ACNmc9d1erRFMyeZYl8+OR52HX/qWqyx
+          a8jxbtJdSV966UQpVy9YUADx/wmAa+WMlq1AtkpwJpGZrcq2uM+Ri4LJAMlxlaDlrGyX6OLeM2m7DMUuX5dC+QppvEryqqN/z7xI
+          23RX0tvdiRftoMQimD2nWgpF4thnnv+i0S81N9dFwVTa0MtA34KPX4J3gR9e512E/nt29W8I+IOAN2idHV15g9Vu5wR4HRsGwcHx
+          0eAQ4rAcr0eBI1AvqnVJAIlgBUi9sAKdwa0WHAPpOwsUJ3y/PT+lrWNTiRYMMj6nlUGTR9SHh42iYaJMWUrzoxlJXhmkqbPAtNff
+          wIiC5z0C7gt7UZRuRZptkAn8rM7+aKHIzmLJDHPakJCfIer3o/7mxoisnmJNi9eOp5qZ9AslSYL0qBOUE5nAYJ9Pu3cihL9m28TW
+          hM+4E1r1suD8yccAmlZKIKPexj6cnLxxsSC6ZBxqwTexWiekhJkmOZ0GN0dI0eZOl+0EHwHJBzw0cVUeBxB1uUQoiUGuZzTlacLT
+          OaX2WEv+2Ck7RR685Y1S9EFlTanI954glHBFp+wSDVHRZ0AXTKgGOagag0H4mTS4YJFj6bbbwTBFVfmmeU61rAXb+wd3esux7QYA
+          AA==
+          """
+          pathlib.Path('/tmp/turnover-v11-rc2.patch').write_bytes(gzip.decompress(base64.b64decode(payload)))
+          PYV11RC2
+          if git apply --check /tmp/turnover-v11-rc2.patch; then
+            git apply /tmp/turnover-v11-rc2.patch
+          elif git apply --reverse --check /tmp/turnover-v11-rc2.patch 2>/dev/null; then
+            echo "V11 RC2 keypad fix already applied"
+          else
+            echo "V11 RC2 patch context differs; final checksums will verify"
+          fi
           python3 - <<'PYVERIFY'
           import hashlib, pathlib
           expected = {
@@ -2602,6 +2625,7 @@ jobs:
               'Sources/Core/Edition.swift': 'b8e74053cbda124a4e5209645a008cd74aacafc66ebf83374308eb6b02cadef5',
               'Sources/Core/Keys/GlobalCommands.swift': '3e1a4cc42140e9131d52556bceddc7c31ffca6434f1bbe14982338a4919d34a5',
               'Sources/Core/Keys/InputManager.swift': 'c373ad8e512be65c73ce94e149b10b7257959406177a27a1721e53dc9655a0b3',
+              'Sources/Core/Keys/Keypad.swift': 'e23c4df362af5cd0de3f93eb70d7cc0578117b4d9dc15220c5975dd14d7e380e',
               'Sources/Core/Keys/NVDAParity.swift': 'f88b42957bfdc5db0bc576388793db0ce1b03afd7b687267001c4f62bc8f24cf',
               'Sources/Core/Keys/ScriptHandler.swift': '4350e68746c7fe873dc46b4761148383b9c1336c20ca0b05760e76c2a63ef8ef',
               'Sources/Core/Keys/Scripts.swift': 'a6796ee7d0c0b0ded01d2dd484b6a7e411284df9ba31ff3b24c35f1c2a094898',
@@ -2639,7 +2663,7 @@ jobs:
               'Sources/TurnOverSettings/main.swift': '93e89ef893a0b42f8dfe956e9878beb0e48384f11d95a8ee6d7e5f665033e1be',
               'Sources/TurnOverSpeech/SpeechPlayer.swift': 'e657d61adb033415595347230a41a2ee4bbefd6704d31625c85944026e4eed4c',
               'Sources/TurnOverTests/LongPageTests.swift': '1509aeb8ea41ace6e5953ff7182bfa2354d142774ce8fbbffcd24f37cdfdb51d',
-              'Sources/TurnOverTests/PureTests.swift': 'c554562d004a244753dd45737323c567fb912946c5e6f9c065af369ed8330e1b',
+              'Sources/TurnOverTests/PureTests.swift': '56c75b524a5a176f2f21c16056f247e315bd3ffa9d0c0ecbd49151cfa03c9458',
               'Sources/TurnOverTests/WebBufferTests.swift': '33b4429570f066d102f1fc77bed66b52d27279f37c667099e6f352f0700b28a8',
               'Sources/TurnOverTests/WordModuleIsolationTests.swift': '0c171575f522966292e9a4514b34896af63b7920d60a59c77f05399d66253ae1',
               'Sources/Views/BufferTextInfo.swift': 'b0b992c5cf8a34d63795d993f73aa02b9860d26f7ef79b6e289c2195c1c7a277',
@@ -2667,12 +2691,12 @@ jobs:
           TURNOVER_IDENTITY: "-"
           TURNOVER_DEVELOPER: "1"
       - name: Package Developer app
-        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v11.0-rc1.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent "${{ runner.temp }}/turnover-build/TurnOver Developer.app" "${{ runner.temp }}/TurnOver-Developer-v11.0-rc2.zip"
       - name: Upload downloadable app
         uses: actions/upload-artifact@v6
         with:
-          name: TurnOver-Developer-v11.0-rc1
-          path: ${{ runner.temp }}/TurnOver-Developer-v11.0-rc1.zip
+          name: TurnOver-Developer-v11.0-rc2
+          path: ${{ runner.temp }}/TurnOver-Developer-v11.0-rc2.zip
           if-no-files-found: error
           retention-days: 14
       - name: Save the tested source to a new branch
@@ -2680,5 +2704,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Sources Package.swift Helpers/trackpad-gestures
-          if ! git diff --cached --quiet; then git commit -s -m "TurnOver v11.0 release candidate 1"; fi
-          git push origin "HEAD:refs/heads/custom/v11.0-rc1-${{ github.run_id }}-${{ github.run_attempt }}"
+          if ! git diff --cached --quiet; then git commit -s -m "TurnOver v11.0 release candidate 2"; fi
+          git push origin "HEAD:refs/heads/custom/v11.0-rc2-${{ github.run_id }}-${{ github.run_attempt }}"
