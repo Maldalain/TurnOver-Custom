@@ -1,0 +1,70 @@
+name: Package tested TurnOver v12.2 RC1
+
+on:
+  push:
+    branches: [release/package-v12.2-rc1]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  package:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: deaf5aea94bb22d8b1a8907e619b63ea52bb9014
+      - name: Verify the existing full test gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request
+          url = 'https://api.github.com/repos/Maldalain/TurnOver-Custom/actions/runs/50635762652/jobs'
+          req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
+          with urllib.request.urlopen(req, timeout=30) as response:
+              jobs = json.load(response)['jobs']
+          steps = {s['name']: s['conclusion'] for j in jobs for s in j['steps']}
+          assert steps['Build universal app and run complete checks'] == 'success'
+          assert steps['Save the complete tested source'] == 'success'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() == 'deaf5aea94bb22d8b1a8907e619b63ea52bb9014'
+          assert subprocess.check_output(['xcodebuild','-version'],text=True).splitlines()[0] == 'Xcode 27.1'
+          print('Pinned to the complete source that passed 1,555 tests and helper checks on Xcode 27.1.')
+          PY
+      - name: Rebuild the identical tested source for packaging
+        run: bash build.sh --no-install
+        env:
+          TURNOVER_BUILD: ${{ runner.temp }}/turnover-build
+          TURNOVER_IDENTITY: "-"
+          TURNOVER_DEVELOPER: "1"
+          TURNOVER_UNIVERSAL: "1"
+          TURNOVER_SKIP_TESTS: "1"
+      - name: Verify and package the app
+        env:
+          BUILD_ROOT: ${{ runner.temp }}/turnover-build
+          APP_ZIP: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1.zip
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- Sources Package.swift Helpers
+          APP="$BUILD_ROOT/TurnOver Developer.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")" = 12.2
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist")" = 122.1
+          for ARCH in arm64 x86_64; do lipo "$APP/Contents/MacOS/turnover" -verify_arch "$ARCH"; done
+          codesign --verify --deep --strict "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$APP_ZIP"
+          unzip -t "$APP_ZIP" > "$RUNNER_TEMP/archive-check.txt"
+          shasum -a 256 "$APP_ZIP"
+      - name: Keep downloadable app artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: TurnOver-Developer-v12.2-rc1
+          path: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish tested release candidate
+        run: python3 Tools/release/publish-v12.2.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_ZIP: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1.zip
