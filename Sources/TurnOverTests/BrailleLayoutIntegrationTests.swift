@@ -66,10 +66,8 @@ func brailleLayoutIntegrationTests() {
         Braille.modalLine = { ("abcdefghijklmn", 14) }
         Braille.modalKey = nil
         Braille.attach(display)
-        let deadline = Date().addingTimeInterval(1)
-        while Date() < deadline, !display.frames.contains(Array(repeating: UInt8(0), count: 14)) {
-            _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.02))
-        }
+        Braille.advanceCursorBlink()
+        Braille.advanceCursorBlink()
         check(display.frames.contains([0xC0] + Array(repeating: 0, count: 13)), "cursor is shown in its own end-of-line cell")
         check(display.frames.contains(Array(repeating: 0, count: 14)), "the off phase is blank")
         check(display.frames.allSatisfy { $0.count == 14 && $0.dropFirst().allSatisfy { $0 == 0 } && ($0[0] == 0 || $0[0] == 0xC0) }, "neither blink phase repeats the last text character")

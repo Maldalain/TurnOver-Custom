@@ -500,12 +500,15 @@ public enum Braille {
         let wanted = display != nil && config.braille.blinkCursor && config.braille.showCursor && cursorCell != nil && messageUntil == nil
         if wanted, blinkTimer == nil {
             blinkTimer = Timer.scheduledTimer(withTimeInterval: Double(max(100, config.braille.blinkRateMs)) / 1000, repeats: true) { _ in
-                MainActor.assumeIsolated { blinkOn.toggle(); show() }
+                MainActor.assumeIsolated { advanceCursorBlink() }
             }
         } else if !wanted, let t = blinkTimer {
             t.invalidate(); blinkTimer = nil; blinkOn = true
         }
     }
+
+    /// One timer tick, separate from scheduling so a phase change does not need to pump unrelated reader callbacks.
+    package static func advanceCursorBlink() { blinkOn.toggle(); show() }
 
     // MARK: Keys
 

@@ -47,6 +47,7 @@ enum Harness {
 
     static func test(_ name: String, _ body: () throws -> Void) {
         if let f = filter, !name.localizedCaseInsensitiveContains(f) { return }
+        if verbose && !quiet { print("run  \(name)") }
         switch attempt(name, secondTry: secondTryAllowed(), body) {
         case .passed: passed += 1; if verbose { print("ok   \(name)") }
         case .passedOnSecondTry: passed += 1; passedOnSecondTry.append(name); print("ok   \(name) (on the second try)")
