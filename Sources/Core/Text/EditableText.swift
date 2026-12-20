@@ -33,6 +33,7 @@ open class EditableText: TurnOverObject {
 
     open override func initOverlay() {
         super.initOverlay()
+        DocumentBrowse.install(on: self)
         let cat = "Text navigation"
         script("caret_moveByLine", String(localized: "Moves the caret by a line and reads it", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:upArrow", "kb:downArrow", "kb:pageUp", "kb:pageDown", "kb:command+upArrow", "kb:command+downArrow", "kb:command+home", "kb:command+end"], category: cat, resumesSayAll: true) { [weak self] g in guard let self else { return }; caretMovement(g, .line) }
         script("caret_moveByCharacter", String(localized: "Moves the caret by a character and reads it", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:leftArrow", "kb:rightArrow", "kb:home", "kb:end", "kb:command+leftArrow", "kb:command+rightArrow"], category: cat) { [weak self] g in guard let self else { return }; caretMovement(g, .character) }
@@ -613,6 +614,7 @@ open class EditableText: TurnOverObject {
         initAutoSelectDetection()
     }
     open override func event_loseFocus() {
+        DocumentBrowse.leave(self)
         if let p = element.element(kAXParentAttribute) { Self.lastLeft = (element, p, Date()) }
         terminateAutoSelectDetection(); super.event_loseFocus()
     }
