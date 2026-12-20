@@ -281,10 +281,10 @@ public final class SettingsPanePlugin: GlobalPlugin {
     }
 
     static let controlRoles: Set<String> = ["AXButton", "AXPopUpButton", "AXCheckBox", "AXRadioButton", "AXTextField", "AXTextArea", "AXComboBox",
-                                            "AXSlider", "AXTable", "AXOutline", "AXList", "AXIncrementor", "AXMenuButton", "AXColorWell", "AXDateField", "AXLink"]
+                                            "AXSlider", "AXSwitch", "AXTable", "AXOutline", "AXList", "AXIncrementor", "AXMenuButton", "AXColorWell", "AXDateField", "AXLink"]
 
     /// The pane's controls in screen order: rows top to bottom (within 8 points is one row), then left to right.
-    static func controls(in window: AXUIElement, toolbars: Bool = false) -> [AXUIElement] {
+    package static func controls(in window: AXUIElement, toolbars: Bool = false, screenOrder: Bool = true) -> [AXUIElement] {
         var found: [(AXUIElement, CGRect)] = []
         var visited = 0
         func walk(_ e: AXUIElement, _ depth: Int) {
@@ -297,12 +297,16 @@ public final class SettingsPanePlugin: GlobalPlugin {
             if controlRoles.contains(role), (e.attr(kAXEnabledAttribute) as? Bool) != false, let f = TurnOverObject.frame(e), f.width > 0, f.height > 0 {
                 var settable: DarwinBoolean = false
                 AXUIElementIsAttributeSettable(e, kAXFocusedAttribute as CFString, &settable)
-                if settable.boolValue { found.append((e, f)) }
+                if settable.boolValue {
+                    found.append((e, f))
+                    if !screenOrder { return }
+                }
                 if ["AXTable", "AXOutline", "AXList", "AXTextArea"].contains(role) { return }   // one stop each
             }
             for k in e.elements(kAXChildrenAttribute) { walk(k, depth + 1) }
         }
         walk(window, 0)
+        if !screenOrder { return found.map { $0.0 } }
         return found.sorted { a, b in
             let ra = Int(a.1.midY / 8), rb = Int(b.1.midY / 8)
             return ra != rb ? ra < rb : a.1.minX < b.1.minX

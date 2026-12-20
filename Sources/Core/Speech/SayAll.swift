@@ -24,6 +24,8 @@ public enum SayAll {
     private static var stopPoint: (obj: TurnOverObject, offset: Int, webRange: BufferTextInfo?)?
     private static var firstChunk = true
     private static var generation = 0
+    private static var translationPending = false
+    private static var translationTask: Task<Void, Never>?
     public static var isRunning: Bool { runningLock.lock(); defer { runningLock.unlock() }; return running }
     /// Set on the keyboard thread as each key arrives: whether say all was reading when it was pressed. The key stops
     /// say all (on main) before its command is looked up, so a style's say-all keys (JAWS: Left and Right go back and
@@ -60,7 +62,7 @@ public enum SayAll {
     }
 
     private static func nextLine(_ gen: Int) {
-        guard gen == generation, let r = reader else { return }
+        guard gen == generation, !translationPending, buffered < maxBuffered, let r = reader else { return }
         let delta = r.move(.readingChunk, 1, endPoint: .end)
         if delta <= 0 { finish(gen); return }
         let bookmark = r.bookmark
@@ -78,49 +80,64 @@ public enum SayAll {
             // Empty paragraphs are skipped, but not endlessly without yielding. (They never counted as queued speech:
             // counting them left "end of document" unsaid and the next arrow resuming say all, 8 Oct 2026.)
             blanks += 1
-            if blanks < 50 { nextLine(gen) } else { blanks = 0; DispatchQueue.main.async { nextLine(gen) } }
+            if blanks < 12 { nextLine(gen) } else { blanks = 0; DispatchQueue.main.async { nextLine(gen) } }
             return
         }
         blanks = 0
         buffered += 1
-        Speech.readingNow = true
-        defer { Speech.readingNow = false }
-        let language = chunk.language()
-        // The natural voice's first words come sooner from a first sentence than from a whole paragraph: the opening
-        // paragraph is read as its first sentence, then the rest (18 Oct 2026).
-        var parts = [text]
-        if firstChunk, KokoroVoice.wanted(reading: true), text.count > 160, let cut = firstSentenceEnd(text) {
-            parts = [String(text[..<cut]), String(text[cut...])].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        }
-        firstChunk = false
-        let total = max(1, parts.reduce(0) { $0 + $1.count })
-        var before = 0
-        for (i, part) in parts.enumerated() {
-            let from = bookmark.start + (bookmark.end - bookmark.start) * before / total
-            before += part.count
-            let to = bookmark.start + (bookmark.end - bookmark.start) * before / total
-            let isFirst = i == 0, isLast = i == parts.count - 1
-            Speech.enqueue(part, language: language, onStart: {
-                DispatchQueue.main.async {
-                    guard gen == generation else { return }
-                    hearing = (obj, from, to, webRange)
-                    guard isFirst else { return }
-                    tones.forEach { $0() }
-                    // NVDA: lineReached — move the caret to the chunk now being spoken.
-                    if let webRange {
-                        if let r = lineReached { r(webRange.copy()) }
-                        else { webRange.updateReadingCaret(at: bookmark.start) }
-                    } else if let at = try? obj.makeTextInfo(.bookmark(bookmark)) {
-                        if let r = lineReached { r(at) } else { at.updateCaret() }
+        func queueChunk(_ text: String, language: String?) {
+            Speech.readingNow = true
+            defer { Speech.readingNow = false }
+            // The natural voice's first words come sooner from a first sentence than from a whole paragraph: the opening
+            // paragraph is read as its first sentence, then the rest (18 Oct 2026).
+            var parts = [text]
+            if firstChunk, KokoroVoice.wanted(reading: true), text.count > 160, let cut = firstSentenceEnd(text) {
+                parts = [String(text[..<cut]), String(text[cut...])].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            }
+            firstChunk = false
+            let total = max(1, parts.reduce(0) { $0 + $1.count })
+            var before = 0
+            for (i, part) in parts.enumerated() {
+                let from = bookmark.start + (bookmark.end - bookmark.start) * before / total
+                before += part.count
+                let to = bookmark.start + (bookmark.end - bookmark.start) * before / total
+                let isFirst = i == 0, isLast = i == parts.count - 1
+                Speech.enqueue(part, language: language, onStart: {
+                    DispatchQueue.main.async {
+                        guard gen == generation else { return }
+                        hearing = (obj, from, to, webRange)
+                        guard isFirst else { return }
+                        tones.forEach { $0() }
+                        // NVDA: lineReached — move the caret to the chunk now being spoken.
+                        if let webRange {
+                            if let r = lineReached { r(webRange.copy()) }
+                            else { webRange.updateReadingCaret(at: bookmark.start) }
+                        } else if let at = try? obj.makeTextInfo(.bookmark(bookmark)) {
+                            if let r = lineReached { r(at) } else { at.updateCaret() }
+                        }
+                        buffered -= 1
+                        nextLine(gen)
                     }
-                    buffered -= 1
-                    nextLine(gen)
-                }
-            }, completion: { finished in
-                if !finished, isLast { DispatchQueue.main.async { if gen == generation { stop() } } }
-            })
+                }, completion: { finished in
+                    if !finished, isLast { DispatchQueue.main.async { if gen == generation { stop() } } }
+                })
+            }
+            if buffered < maxBuffered { DispatchQueue.main.async { nextLine(gen) } }
         }
-        if buffered < maxBuffered { DispatchQueue.main.async { nextLine(gen) } }
+        if PersonalUtilities.liveAvailable {
+            translationPending = true
+            let raw = chunk.text
+            translationTask = Task { @MainActor in
+                let translated = await PersonalUtilities.translateReading(raw)
+                guard gen == generation, !Task.isCancelled else { return }
+                translationPending = false; translationTask = nil
+                // Preserve control-field speech when the raw unit occurs verbatim.
+                if let translated {
+                    let spoken = text.range(of: raw).map { text.replacingCharacters(in: $0, with: translated) } ?? translated
+                    queueChunk(spoken, language: config.general.translationOriginal ? nil : config.general.translationTarget)
+                } else { queueChunk(text, language: chunk.language()) }
+            }
+        } else { queueChunk(text, language: chunk.language()) }
     }
 
     /// The say all whose read on of a long page waits for its next turn: the one that goes on with it, so other calls
@@ -167,8 +184,9 @@ public enum SayAll {
     }
 
     /// The end of the first sentence (after its full stop, question or exclamation mark and the space after).
+    private static let sentenceBoundary = try? NSRegularExpression(pattern: #"[.!?…]["'”’)]?\s+"#)
     private static func firstSentenceEnd(_ text: String) -> String.Index? {
-        guard let re = try? NSRegularExpression(pattern: #"[.!?…]["'”’)]?\s+"#),
+        guard let re = sentenceBoundary,
               let m = re.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
               m.range.location > 20, let r = Range(m.range, in: text) else { return nil }
         return r.upperBound
@@ -196,6 +214,7 @@ public enum SayAll {
     public static func stop(byGesture: Bool = false) {
         guard reader != nil else { return }
         generation += 1
+        translationTask?.cancel(); translationTask = nil; translationPending = false
         reader = nil
         restoreRate()
         buffered = 0

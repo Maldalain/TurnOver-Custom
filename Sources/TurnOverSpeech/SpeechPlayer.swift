@@ -74,6 +74,8 @@ public final class SpeechPlayer: @unchecked Sendable {
     private let format: AVAudioFormat
     private var converters: [String: AVAudioConverter] = [:]
     private var generation: UInt64 = 0
+    // Invalidate queued requests before the playback queue reaches the cancel block.
+    private let requestEpoch = OSAllocatedUnfairLock<UInt64>(initialState: 0)
 
     // Set on the main thread, read on the speech queue as each utterance is made: kept behind a lock (a voice name
     // is a heap string; a torn read could crash, E6 audit, 4 Oct 2026).
@@ -469,11 +471,14 @@ public final class SpeechPlayer: @unchecked Sendable {
                       onStart: (@Sendable () -> Void)? = nil,
                       completion asked: (@Sendable (_ finished: Bool) -> Void)? = nil) {
         if interrupt { outputHealth.cancel() }
+        let epoch = requestEpoch.withLock { value in
+            if interrupt { value &+= 1 }; return value
+        }
         let id = unheard.note(UnheardRequest(text: text, voice: voice, rate: rateOverride, pitch: pitch, source: source), interrupt: interrupt)
         let list = unheard
         let completion: @Sendable (Bool) -> Void = { finished in list.done(id); asked?(finished) }
         queue.async { [self] in
-            guard !isRetired else { completion(false); return }
+            guard !isRetired, requestEpoch.withLock({ $0 }) == epoch else { completion(false); return }
             let go = { [self] in
                 if interrupt { cancelOnQueue() }
                 // One utterance renders at a time, in order: a second write while the first was rendering played their
@@ -796,7 +801,7 @@ public final class SpeechPlayer: @unchecked Sendable {
         final class Answer: @unchecked Sendable { var value: Double? }
         let answer = Answer(), done = DispatchSemaphore(value: 0)
         queue.async { [self] in answer.value = progressOnQueue(); done.signal() }
-        return done.wait(timeout: .now() + 0.2) == .success ? answer.value : nil
+        return done.wait(timeout: .now() + 0.025) == .success ? answer.value : nil
     }
     private func progressOnQueue() -> Double? {
         guard !isRetired else { return nil }
@@ -870,6 +875,7 @@ public final class SpeechPlayer: @unchecked Sendable {
 
     /// Stop now. Sub-buffer: the player node drops what it holds.
     public func cancel() {
+        requestEpoch.withLock { $0 &+= 1 }
         outputHealth.cancel()
         unheard.clear()
         queue.async { [self] in if !isRetired, dropHeldSpeech(source: nil) { return }; cancelOnQueue() }

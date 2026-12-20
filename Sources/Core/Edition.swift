@@ -16,7 +16,7 @@ public enum Edition {
     public static let marker = "TURNOVER-EDITION-BETA"
     /// The guide in the bundle ("Read the guide", the layer's H).
     public static var guideName: String { "TurnOver Guide" }
-    public static let version = "2.0"   // 2.0 with build 17: Swift 6, the three sets of keys (the welcome shows again)
+    public static let version = "12.2 RC1"   // Custom braille and accessible Settings release candidate.
     /// A build made on a developer's own Mac (build.sh marks every build it doesn't strip for release). Only these
     /// honour the developer switches that would hand what TurnOver reads to any program on the Mac (logSpeech,
     /// imageDescribeSaveCapture, testSpeech): a code review on 20 Oct 2026. A published build ignores them. (The
@@ -59,7 +59,8 @@ public enum Edition {
     /// Apps added on one Mac only, for trying out before testers get them (TextEdit, 6 Oct 2026): the
     /// "devApps" default, a list of bundle identifiers. Testers' Macs have none.
     public static var devApps: [(bundle: String, name: String)] {
-        (UserDefaults.standard.stringArray(forKey: "devApps") ?? []).map { b in
+        let previews: Set<String> = isDevBuild ? ["com.microsoft.Excel", "com.microsoft.Powerpoint", "com.microsoft.PowerPoint"] : []
+        return Set(UserDefaults.standard.stringArray(forKey: "devApps") ?? []).union(previews).sorted().map { b in
             (b, NSWorkspace.shared.urlForApplication(withBundleIdentifier: b).map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? b)
         }
     }

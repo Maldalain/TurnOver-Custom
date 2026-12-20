@@ -62,6 +62,7 @@ public enum BrailleInput {
 
     public static func chord(dots: Set<Int>, space: Bool, spaceLate: Bool = false) {
         Speech.cancel()   // as a typed key does
+        if space && !dots.isEmpty && !spaceLate && BrailleCommands.capture(BrailleCommands.chordID(dots)) { return }
         // Input help: the chord says what it does, except keyboard help itself (space with 1 3), which turns it off.
         if InputManager.isInputHelpActive, !(space && (dots == [1, 3] || dots == [1, 3, 7])) {
             BrailleHelp.explain(BrailleHelp.describe(dots: dots, space: space))

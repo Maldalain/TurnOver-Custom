@@ -294,6 +294,7 @@ final class BaumHIDDriver: BrailleDisplayDriver {
 
     // MARK: Keys. BAUM reports which keys are down; a press is acted on when every key is up again, so chords work.
 
+    private var keyboard = BrailleKeyboardState()
     private var down = Set<String>()
     private var pressed = Set<String>()
 
@@ -331,6 +332,16 @@ final class BaumHIDDriver: BrailleDisplayDriver {
             // The braille keyboard: the second byte is dots 1 to 8 (bit n-1 for dot n), the first the thumb keys
             // (0x01 space; 0x02 a second key, to name once known). Measured, 6 Oct 2026.
             let hi = Int(data.first ?? 0), lo = Int(data.dropFirst().first ?? 0)
+            // A complete keyboard report is one snapshot: updating dot and Space groups separately can
+            // otherwise manufacture an all-keys-up state halfway through the same report.
+            if hi & 0xFE == 0, down.isEmpty, pressed.isEmpty {
+                let dots = Set((0..<8).filter { lo & (1 << $0) != 0 }.map { $0 + 1 })
+                if let chord = keyboard.update(dots: dots, spaces: hi & 1 == 0 ? [] : [0], at: Date.timeIntervalSinceReferenceDate) {
+                    BrailleInput.chord(dots: chord.dots, space: chord.space, spaceLate: chord.spaceLate)
+                }
+                return
+            }
+            keyboard = BrailleKeyboardState()
             var keys = Set<String>()
             for bit in 0..<8 where lo & (1 << bit) != 0 { keys.insert("dot\(bit + 1)") }
             if hi & 0x01 != 0 { keys.insert("space") }

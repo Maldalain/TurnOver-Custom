@@ -438,7 +438,10 @@ final class MenuAnywhere {
             guard let self else { return }
             // Another list opened from the menu (the shortcuts, a chooser): hand back when that one closes instead
             // (the hook was spent on the first close and TurnOver stayed in; a code review on 17 Oct 2026).
-            if TurnOverMenu.shared.isOpen || ScreenRecognition.shared.isOpen { TurnOverMenu.shared.onClose = { [weak self] in self?.handBack() }; return }
+            if ScreenRecognition.shared.isOpen || ScreenRecognition.shared.importingDocument {
+                ScreenRecognition.shared.onClose = { [weak self] in self?.handBack() }; return
+            }
+            if TurnOverMenu.shared.isOpen { TurnOverMenu.shared.onClose = { [weak self] in self?.handBack() }; return }
             let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
             if !(self.shouldLead?(front) ?? false) { self.handOver?(true) }
             self.steppedIn = false

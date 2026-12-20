@@ -9,6 +9,8 @@ private final class IsolationModule: AppModule {
     var ownSpellingMenu = false
     var hintText: String?
     var formatRequests = 0
+    var offersDetailedParagraphFormatting = false
+    override var supplementsDetailedParagraphFormatting: Bool { offersDetailedParagraphFormatting }
     var formatReply: (@MainActor (String) -> Void)?
     override var usesNativeSpellingMenu: Bool { ownSpellingMenu }
     override func hint(for object: TurnOverObject) -> String? { hintText }
@@ -130,6 +132,22 @@ func wordModuleIsolationTests() {
             text.formatting.alignment = "left aligned"
             ScriptHandler.executeScript(report, gesture: gesture)
             expect(module.formatRequests, 1, "native alignment keeps the existing no-supplement rule")
+        }
+    }
+    test("paragraph formatting: third press asks a capable module for comprehensive detail even with native alignment") {
+        withText { text, module, spoken in
+            module.offersDetailedParagraphFormatting = true
+            text.formatting.alignment = "left aligned"
+            guard let report = GlobalCommands.shared.script(named: "reportFormatting"),
+                  let gesture = KeyboardGesture(identifier: "kb:turnover+f") else { return Harness.fail("format report command") }
+            ScriptHandler.executeScript(report, gesture: gesture)
+            ScriptHandler.executeScript(report, gesture: gesture)
+            expect(module.formatRequests, 0, "native alignment is enough for the first two presses")
+            ScriptHandler.executeScript(report, gesture: gesture)
+            expect(module.formatRequests, 1, "third press requests the richer paragraph report")
+            check(spoken().last?.contains("paragraph:") == true, "third press includes paragraph statistics")
+            module.formatReply?("Public comprehensive paragraph detail")
+            expect(spoken().last, "Public comprehensive paragraph detail")
         }
     }
     test("paragraph formatting: ordinary modules complete an unsupported request without extra speech") {
