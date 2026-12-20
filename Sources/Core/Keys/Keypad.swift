@@ -22,7 +22,7 @@ public enum Keypad {
     nonisolated static let mac: [String: String] = [
         ":numpad1": "vo:turnover+i", ":numpad2": "vo:turnover+downArrow", ":numpad4": "vo:turnover+leftArrow",
         ":numpad5": "vo:turnover+space", ":numpad6": "vo:turnover+rightArrow", ":numpad7": "vo:turnover+shift+upArrow",
-        ":numpad8": "vo:turnover+upArrow", ":numpad9": "vo:turnover+shift+downArrow", ":numpadMultiply": "vo:turnover+shift+d",
+        ":numpad8": "vo:turnover+upArrow", ":numpad9": "vo:turnover+shift+downArrow", ":numpadMultiply": "vo:turnover+control+shift+d",
         ":numpadClear": "vo:turnover+d", ":numpadDecimal": "key:escape", ":numpadEquals": "vo:turnover+m",
         ":numpadMinus": "run:keypad_guide", ":numpadPlus": "vo:turnover+shift+m", ":numpadDivide": "run:keypad_windows",
         "zero:numpad1": "vo:turnover+command+shift+l", "zero:numpad2": "vo:turnover+command+l", "zero:numpad3": "vo:turnover+command+shift+v",

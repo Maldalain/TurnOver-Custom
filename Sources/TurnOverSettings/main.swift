@@ -9,8 +9,8 @@ import TurnOverControl
 
 enum Pane: String, CaseIterable, Identifiable {
     // NVDA's order, with TurnOver's own at the end: every setting the menu offered lives here since 21 Oct 2026.
-    case general = "General", speech = "Speech", sounds = "Sounds", braille = "Braille", keyboard = "Keyboard", trackpadMouse = "Trackpad and mouse", items = "Item details", webPages = "Web pages", documents = "Documents",
-         recognition = "Screen recognition", otherApps = "Other apps' speech", readers = "Screen reader behaviour"
+    case general = "General", speech = "Speech", sounds = "Sounds", braille = "Braille", keyboard = "Keyboard", trackpadMouse = "Trackpad and mouse", gestureCommander = "Gesture Commander", items = "Item details", webPages = "Web pages", documents = "Documents",
+         recognition = "Screen recognition", proofreading = "Proofreading", tools = "Weather and location", otherApps = "Other apps' speech", readers = "Screen reader behaviour"
     var id: String { rawValue }
     /// As the sidebar shows it. (The raw value stays English: TurnOver asks for a section by it.)
     var title: String {
@@ -20,10 +20,13 @@ enum Pane: String, CaseIterable, Identifiable {
         case .sounds: return String(localized: "Sounds", comment: "A section of the Settings window")
         case .braille: return String(localized: "Braille", comment: "A section of the Settings window")
         case .keyboard: return String(localized: "Keyboard", comment: "A section of the Settings window")
+        case .gestureCommander: return "Gesture Commander"
         case .trackpadMouse: return String(localized: "Trackpad and mouse", comment: "A section of the Settings window")
         case .items: return String(localized: "Item details", comment: "A section of the Settings window")
         case .webPages: return String(localized: "Web pages", comment: "A section of the Settings window")
         case .documents: return String(localized: "Documents", comment: "A section of the Settings window")
+        case .tools: return "Weather and location"
+        case .proofreading: return "Proofreading"
         case .recognition: return String(localized: "Screen recognition", comment: "A section of the Settings window")
         case .otherApps: return String(localized: "Other apps' speech", comment: "A section of the Settings window")
         case .readers: return String(localized: "Screen reader behaviour", comment: "A section of the Settings window")
@@ -34,11 +37,62 @@ enum Pane: String, CaseIterable, Identifiable {
 struct ContentView: View {
     @EnvironmentObject var model: Model
     @State private var section: Pane? = .general
+    @State private var search = ""
+    @FocusState private var searchFocused: Bool
+    private let groups: [(String, [Pane])] = [
+        ("General and system", [.general,.tools,.readers,.otherApps]),
+        ("Output", [.speech,.sounds,.braille]),
+        ("Input and navigation", [.keyboard,.trackpadMouse,.gestureCommander]),
+        ("Reading and editing", [.items,.webPages,.documents,.proofreading,.recognition])
+    ]
+    private var matchingPanes: [Pane] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return Pane.allCases }
+        let keywords: [Pane: String] = [
+            .speech: "synthesiser voice volume rate pitch pronunciation language Arabic English",
+            .braille: "display input output table cursor sensitivity bluetooth",
+            .gestureCommander: "gesture preset assignment swipe rotor tap custom",
+            .trackpadMouse: "gesture mouse tracking",
+            .documents: "formatting cursor location centimetres inches points font list table heading",
+            .recognition: "OCR image PDF scan document language",
+            .webPages: "browse mode link heading focus wrap navigation",
+            .keyboard: "input keyboard commands shortcuts",
+            .general: "startup login keyboard style screen curtain date hijri prayer salah charger battery translation hotspot",
+            .proofreading: "font colour alignment spacing spelling grammar editing proofreading",
+            .sounds: "sound effects volume preview controls",
+            .tools: "weather city",
+            .items: "verbosity object presentation"
+        ]
+        let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        return Pane.allCases.filter { pane in
+            let haystack = pane.title + " " + (keywords[pane] ?? "")
+            return terms.allSatisfy { haystack.localizedCaseInsensitiveContains($0) }
+        }
+    }
     var body: some View {
         NavigationSplitView {
-            List(Pane.allCases, selection: $section) { s in Text(s.title).tag(s) }
-                .navigationSplitViewColumnWidth(190)
-                .accessibilityLabel("Settings sections")
+            VStack {
+                TextField("Find settings", text: $search)
+                    .focused($searchFocused)
+                    .onSubmit { if let first = matchingPanes.first { section = first; searchFocused = false } }
+                    .padding(6)
+                if !search.isEmpty {
+                    Button("Clear search") { search = ""; searchFocused = true }
+                    Text("\(matchingPanes.count) matching categories")
+                }
+                List(selection: $section) {
+                    ForEach(groups.indices, id: \.self) { index in
+                        let group = groups[index]
+                        let panes = group.1.filter { matchingPanes.contains($0) }
+                        if !panes.isEmpty {
+                            Section(group.0) {
+                                ForEach(panes) { pane in Text(pane.title).tag(pane) }
+                            }
+                        }
+                    }
+                }.accessibilityLabel("Settings sections")
+                Button("Find settings") { searchFocused = true }.keyboardShortcut("f", modifiers: .command)
+            }.navigationSplitViewColumnWidth(220)
         } detail: {
             if model.turnedAway {
                 Text("TurnOver turned this window away: it was probably updated while the window was open. Quit Settings and open it again from the TurnOver menu.").padding()
@@ -52,10 +106,13 @@ struct ContentView: View {
                 case .braille: BrailleView()
                 case .keyboard: KeyboardView()
                 case .trackpadMouse: TrackpadMouseView()
+                case .gestureCommander: GestureCommanderView()
                 case .items: ItemsView()
                 case .webPages: WebPagesView()
                 case .documents: DocumentsView()
+                case .proofreading: ProofreadingView()
                 case .recognition: RecognitionView()
+                case .tools: PersonalToolsView()
                 case .otherApps: OtherAppsView()
                 case .readers: ReadersView()
                 }
@@ -64,6 +121,7 @@ struct ContentView: View {
         .frame(minWidth: 700, minHeight: 500)
         .onReceive(model.$requestedSection) { requested in
             guard let requested else { return }
+            search = ""
             section = requested
             model.requestedSection = nil
         }
@@ -373,6 +431,47 @@ struct BrailleView: View {
     @EnvironmentObject var model: Model
     var body: some View {
         Form {
+            Toggle("Bluetooth displays", isOn: model.bool("braille", "bluetooth"))
+            Picker("Output braille table", selection: model.string("braille", "table", "")) {
+                Text("System default").tag("")
+                ForEach((model.special("_brailleTables") as? [[String: String]] ?? []).filter { $0["id"] != "" }, id: \.self) { t in
+                    Text(t["name"] ?? "").tag(t["id"] ?? "")
+                }
+            }
+            Toggle("Link input and output tables", isOn: model.bool("braille", "linkTables"))
+            Picker("Input braille table", selection: model.string("braille", "inputTable", "")) {
+                Text("System default").tag("")
+                ForEach((model.special("_brailleTables") as? [[String: String]] ?? []).filter { $0["id"] != "" }, id: \.self) { t in
+                    Text(t["name"] ?? "").tag(t["id"] ?? "")
+                }
+            }.disabled(model.bool("braille", "linkTables").wrappedValue)
+            Toggle("Contracted input", isOn: model.bool("braille", "contractedInput"))
+            Toggle("Contracted output", isOn: model.bool("braille", "contractedOutput"))
+            Toggle("Automatically choose Arabic or English output table", isOn: model.bool("braille", "autoOutputLanguage"))
+            Picker("Speak braille typing", selection: model.string("braille", "inputEcho", "words")) {
+                Text("Words").tag("words"); Text("Characters").tag("characters"); Text("Both").tag("both"); Text("Off").tag("off")
+            }
+            Picker("Messages on the display", selection: model.string("braille", "showMessages", "timeout")) {
+                Text("For a time").tag("timeout"); Text("Until a key is pressed").tag("indefinitely"); Text("Off").tag("off")
+            }
+            Stepper(value: model.int("braille", "messageSeconds"), in: 1...30) { Text("Message duration: \(model.int("braille", "messageSeconds").wrappedValue) seconds") }
+            Toggle("Keep words whole", isOn: model.bool("braille", "wordWrap"))
+            Toggle("Show cursor", isOn: model.bool("braille", "showCursor"))
+            Toggle("Blink cursor", isOn: model.bool("braille", "blinkCursor"))
+            Stepper(value: model.int("braille", "blinkRateMs"), in: 200...2000, step: 100) { Text("Blink interval: \(model.int("braille", "blinkRateMs").wrappedValue) milliseconds") }
+            Picker("Cursor shape", selection: model.string("braille", "cursorShape", "78")) {
+                Text("Dots 7 and 8").tag("78"); Text("Dot 8").tag("8"); Text("All dots").tag("all")
+            }
+            Toggle("Show selection with dots 7 and 8", isOn: model.bool("braille", "showSelection"))
+            Toggle("Stop speech while panning", isOn: model.bool("braille", "interruptSpeechWhileScrolling"))
+            Toggle("Expand word at cursor", isOn: model.bool("braille", "expandAtCursor"))
+            Picker("Tether", selection: model.string("braille", "tether", "auto")) {
+                Text("Automatic").tag("auto"); Text("Focus").tag("focus"); Text("Review").tag("review")
+            }
+            Picker("Display mode", selection: model.string("braille", "mode", "followCursors")) {
+                Text("Follow cursors").tag("followCursors"); Text("Speech output").tag("speechOutput")
+            }
+            Stepper(value: model.int("braille", "splitContextCells"), in: 0...20) { Text("Split braille context cells: \(model.int("braille", "splitContextCells").wrappedValue), zero disables") }
             Picker("Panning moves the cursor", selection: model.string("braille", "panMovesCaret", "line")) {
                 Text("Line by line").tag("line"); Text("To the text shown").tag("window"); Text("Off").tag("off")
             }
@@ -470,10 +569,16 @@ struct DocumentsView: View {
                     Text("Said").tag("speech"); Text("A sound").tag("tone"); Text("Nothing").tag("off")
                 }
             }
+            Toggle("Announce blank lines", isOn: model.bool("general", "announceBlankLines"))
             Toggle("Say heading levels", isOn: model.bool("documentFormatting", "reportHeadingLevel"))
             Section("Tables") {
                 Toggle("Row and column headers", isOn: model.bool("documentFormatting", "tableHeaders"))
                 Toggle("Cell positions", isOn: model.bool("documentFormatting", "tableCellCoordinates"))
+            }
+            Picker("Cursor position measurement", selection: model.string("documentFormatting", "caretMeasurementUnit", "cm")) {
+                Text("Centimetres").tag("cm")
+                Text("Inches").tag("in")
+                Text("Points").tag("pt")
             }
             Section("Fonts, said as the caret moves into new formatting") {
                 Toggle("Font name", isOn: model.bool("documentFormatting", "reportFontName"))
@@ -490,6 +595,7 @@ struct WebPagesView: View {
         Form {
             Toggle("Type into a field as soon as it has the focus", isOn: model.bool("virtualBuffers", "autoFocusMode"))
             Toggle("Automatic focus mode for caret movement", isOn: model.bool("virtualBuffers", "autoPassThroughOnCaretMove"))
+            Toggle("Play a sound when a webpage finishes loading", isOn: model.bool("virtualBuffers", "playPageLoadedSound"))
             Toggle("Read a page through as it opens", isOn: model.bool("virtualBuffers", "autoSayAllOnPageLoad"))
             Toggle("Single-letter keys go round the page", isOn: model.bool("virtualBuffers", "wrapQuickNav"))
             Toggle("Links and buttons in the line, as on screen", isOn: model.bool("virtualBuffers", "screenLayout"))
@@ -505,7 +611,18 @@ struct RecognitionView: View {
     var body: some View {
         Form {
             Toggle("Recognise again when the screen changes, while a result is open", isOn: model.bool("recognition", "autoRefresh"))
-            Text("The window is looked at each second; when it has changed, what is new is read.").font(.caption)
+            Text("When a result stays unchanged, checks slow down automatically.").font(.caption)
+            Toggle("Fast document OCR (less precise)", isOn: model.bool("recognition", "fastRecognition"))
+            Picker("Imported document OCR engine", selection: model.string("recognition", "documentEngine", "vision")) {
+                Text("Apple Vision").tag("vision")
+                Text("Local Tesseract (if installed), Vision fallback").tag("tesseract")
+            }
+            Picker("Imported document languages", selection: model.string("recognition", "documentLanguages", "auto")) {
+                Text("Automatic").tag("auto")
+                Text("Arabic").tag("arabic")
+                Text("English").tag("english")
+                Text("Arabic and English").tag("bilingual")
+            }
             Toggle("Read the whole result as it opens", isOn: model.bool("recognition", "autoSayAll"))
             // macOS 26 and later only: earlier, recognition reads text alone (ScreenInterface needs Vision's newer readers).
             if #available(macOS 26.0, *) {
@@ -555,8 +672,65 @@ struct GeneralView: View {
     var body: some View {
         Form {
             Section("Starting") {
-                Toggle("Open TurnOver at login", isOn: model.bool("general", "openAtLogin"))
+                Picker("Preferred startup version", selection: model.string("general","startupVersion","legacy")) {
+                    Text("Use previous login preference").tag("legacy")
+                    Text("TurnOver Developer").tag("developer")
+                    Text("Official TurnOver").tag("official")
+                    Text("Neither").tag("none")
+                }
+                if model.get("general","startupVersion") as? String == "legacy" {
+                    Toggle("Open TurnOver at login", isOn:model.bool("general","openAtLogin"))
+                }
+                Text("Remove the nonpreferred version from macOS Login Items. Older official builds cannot read this setting.").font(.caption)
                 Toggle("Show TurnOver in the menu bar", isOn: model.bool("general", "showInMenuBar"))
+            }
+            Section("Date and time") {
+                Picker("Date calendar",selection:model.string("general","dateCalendar","gregorian")) {
+                    Text("Gregorian").tag("gregorian"); Text("Hijri").tag("hijri")
+                    Text("Gregorian then Hijri").tag("both"); Text("Hijri then Gregorian").tag("hijriFirst")
+                }
+                Stepper(value:model.int("general","hijriAdjustment"),in:-2...2) { Text("Hijri adjustment: \(model.int("general","hijriAdjustment").wrappedValue) days") }
+            }
+            Section("Power notifications") {
+                Toggle("Enable charger and battery announcements",isOn:model.bool("general","chargerNotifications"))
+                Toggle("Charger connected",isOn:model.bool("general","chargerConnected"))
+                Toggle("Charger disconnected",isOn:model.bool("general","chargerDisconnected"))
+                Toggle("Battery fully charged",isOn:model.bool("general","chargerFull"))
+                Toggle("Low battery at 15 percent",isOn:model.bool("general","chargerLow"))
+            }
+            Section("Hotspots") {
+                Toggle("Save numbered hotspots permanently when possible",isOn:model.bool("general","hotspotPermanent"))
+                Text("Temporary hotspots work until TurnOver quits. Commands are in Input Gestures.").font(.caption)
+            }
+            DictionarySettingsSection()
+            Section("Translation") {
+                Toggle("Allow sending selected or navigated text to MyMemory online",isOn:model.bool("general","translationConsent"))
+                Picker("Live translation target",selection:model.string("general","translationTarget","ar")) {
+                    Text("Arabic").tag("ar"); Text("English").tag("en"); Text("French").tag("fr"); Text("German").tag("de"); Text("Spanish").tag("es"); Text("Turkish").tag("tr")
+                }
+                Toggle("Read original followed by translation",isOn:model.bool("general","translationOriginal"))
+                Text("Do not enable live translation when reading confidential text. Assign the toggle in Input Gestures.").font(.caption)
+            }
+            Section("Salah times") {
+                Toggle("Enable prayer notifications",isOn:model.bool("general","prayerEnabled"))
+                let city = model.get("general","prayerCity") as? String ?? ""
+                let shared = model.get("personalTools","weatherCity") as? String ?? "Amman, Jordan"
+                Text("Prayer city: " + String((city.isEmpty ? shared : city).split(separator:"|").first ?? ""))
+                Button("Choose city for prayer times") { model.requestedSection = .tools }
+                Button("Use the weather city") { model.set("general","prayerCity","") }
+                Picker("Calculation method",selection:model.int("general","prayerMethod")) {
+                    Text("Automatic for selected location").tag(-1)
+                    Text("Umm al-Qura").tag(4); Text("Muslim World League").tag(3)
+                    Text("Egyptian survey").tag(5); Text("ISNA").tag(2)
+                }
+                Picker("Asr calculation",selection:model.int("general","prayerAsr")) { Text("Standard").tag(0); Text("Hanafi").tag(1) }
+                Stepper(value:model.int("general","prayerAdvance"),in:0...60) { Text("Notification minutes before prayer: \(model.int("general","prayerAdvance").wrappedValue)") }
+                ForEach(["Fajr","Dhuhr","Asr","Maghrib","Isha"],id:\.self) { prayer in
+                    Toggle(prayer,isOn:Binding(get:{ (model.get("general","prayerEvents") as? [String:Bool])?[prayer] ?? true },set:{ value in
+                        var events=model.get("general","prayerEvents") as? [String:Bool] ?? [:];events[prayer]=value;model.set("general","prayerEvents",events)
+                    }))
+                }
+                Text("Calculated times from AlAdhan using the city you select. Check against your local mosque.").font(.caption)
             }
             Section("Alerts") {
                 Toggle("Read notifications from other apps", isOn: model.bool("presentation", "reportNotifications"))
@@ -596,11 +770,71 @@ struct SoundsView: View {
     }
     /// The folders found in the sound sets folder, as of when the pane opened.
     private var soundSets: [String] { model.special("_soundSets") as? [String] ?? [] }
+    @State private var eventSearch = ""
+    @State private var selectedEvent = ""
+    private var events: [[String:String]] {
+        (model.special("_soundEvents") as? [[String:String]] ?? []).filter { event in
+            eventSearch.isEmpty || (event["name"] ?? "").localizedCaseInsensitiveContains(eventSearch) ||
+                (event["id"] ?? "").localizedCaseInsensitiveContains(eventSearch)
+        }
+    }
+    private var mode: Binding<String> {
+        Binding(get: {
+            let saved = model.get("general","soundMode") as? String ?? ""
+            return ["all","off","custom"].contains(saved) ? saved : ((model.get("general","soundMaster") as? Bool ?? true) ? "custom" : "off")
+        }, set: { model.set("general","soundMode",$0) })
+    }
     var body: some View {
         Form {
             Picker("Whose sounds", selection: whose) {
-                Text("VoiceOver's").tag("voiceover"); Text("TurnOver's").tag("turnover")
+                Text("Original minimal tones").tag("original"); Text("VoiceOver's").tag("voiceover"); Text("TurnOver's").tag("turnover")
                 ForEach(soundSets, id: \.self) { name in Text(name).tag("set:" + name) }
+            }
+            Toggle("Change voice pitch for bold and italic text",isOn:model.bool("general","formatVoicePitch"))
+            Picker("Sound effects", selection: mode) {
+                Text("All on").tag("all")
+                Text("All off").tag("off")
+                Text("Customise").tag("custom")
+            }
+            Slider(value:model.number("general","soundLevel"),in:0...100,step:5) { Text("Sound effect volume") }
+            Section("Individual sound effects") {
+                TextField("Find a sound", text: $eventSearch)
+                Picker("Sound event", selection: $selectedEvent) {
+                    Text("Choose a sound").tag("")
+                    ForEach(events, id: \.self) { event in
+                        Text(event["name"] ?? "").tag(event["id"] ?? "")
+                    }
+                }
+                if let event = events.first(where: { $0["id"] == selectedEvent }),
+                   let id = event["id"], let name = event["name"] {
+                        Toggle(name,isOn:Binding(get:{ (model.get("general","soundEvents") as? [String:Bool])?[id] ?? (event["default"] == "on") },set:{ value in
+                            var saved=model.get("general","soundEvents") as? [String:Bool] ?? [:]; saved[id]=value; model.set("general","soundEvents",saved)
+                        }))
+                        Picker("Sound for " + name, selection: Binding(get: { (model.get("general","soundEventStyles") as? [String:String])?[id] ?? "default" }, set: { value in
+                            var saved = model.get("general","soundEventStyles") as? [String:String] ?? [:]
+                            if value == "default" { saved.removeValue(forKey:id) } else { saved[id] = value }
+                            model.set("general","soundEventStyles",saved)
+                        })) {
+                            Text("Default").tag("default"); Text("Low tone").tag("low"); Text("High tone").tag("high")
+                            Text("Ascending bell").tag("ascending"); Text("Descending bell").tag("descending"); Text("Double bell").tag("double")
+                        }
+                        Slider(value: Binding(get: { Double((model.get("general","soundEventLevels") as? [String:Int])?[id] ?? 50) }, set: { value in
+                            var saved = model.get("general","soundEventLevels") as? [String:Int] ?? [:]; saved[id] = Int(value)
+                            model.set("general","soundEventLevels",saved)
+                        }), in: 0...100, step: 5) { Text("Volume for " + name) }
+                        Button("Preview " + name) { model.setSpecial("_previewOriginalSound",id) }
+                }
+                Button("Disable all individual sounds") {
+                    let all = model.special("_soundEvents") as? [[String:String]] ?? []
+                    model.set("general","soundEvents",Dictionary(uniqueKeysWithValues: all.compactMap { $0["id"].map { ($0,false) } }))
+                    model.set("general","soundMode","custom")
+                }
+                Button("Enable all individual sounds") {
+                    let all = model.special("_soundEvents") as? [[String:String]] ?? []
+                    model.set("general","soundEvents",Dictionary(uniqueKeysWithValues: all.compactMap { $0["id"].map { ($0,true) } }))
+                    model.set("general","soundMode","custom")
+                }
+                Button("Restore sound event defaults") { model.set("general","soundEvents",[String:Bool]()); model.set("general","soundEventLevels",[String:Int]()); model.set("general","soundEventStyles",[String:String]()) }
             }
             HStack {
                 Button("Open the sound sets folder") { model.setSpecial("_openSoundSets", true) }
@@ -697,5 +931,106 @@ struct TurnOverSettingsApp: App {
     var body: some Scene {
         WindowGroup("TurnOver Settings") { ContentView().environmentObject(model) }
             .windowResizability(.contentSize)
+    }
+}
+
+struct PersonalToolsView: View {
+    @EnvironmentObject var model: Model
+    @State private var query = ""
+    @State private var matches: [City] = []
+    @State private var status = ""
+    @State private var searching = false
+    struct City: Decodable, Identifiable {
+        let id: Int, name: String, latitude: Double, longitude: Double
+        let admin1: String?, country: String?
+        var title: String { [name, admin1, country].compactMap { $0 }.joined(separator: ", ") }
+        var saved: String { "\(title)|\(latitude)|\(longitude)" }
+    }
+    struct Response: Decodable { let results: [City]? }
+    var favourites: [String] { model.get("personalTools", "weatherFavourites") as? [String] ?? [] }
+    var current: String { model.string("personalTools", "weatherCity", "Amman, Jordan").wrappedValue }
+    func title(_ value: String) -> String { String(value.split(separator: "|").first ?? "") }
+    func select(_ value: String) {
+        if !favourites.contains(value) { model.set("personalTools", "weatherFavourites", favourites + [value]) }
+        model.set("personalTools", "weatherCity", value); status = "Selected \(title(value))"
+    }
+    var body: some View {
+        Form {
+            Text("Current city: \(title(current))")
+            Section("Choose city") {
+                TextField("City name in Arabic or English", text: $query).onSubmit { search() }
+                Button("Search cities") { search() }.disabled(searching || query.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+                Text(status)
+                ForEach(matches) { city in
+                    Button("Choose \(city.title) for weather") { select(city.saved) }
+                    Button("Choose \(city.title) for prayer times") { model.set("general","prayerCity",city.saved); status="Prayer city selected: "+city.title }
+                }
+            }
+            Section("Saved cities") {
+                ForEach(favourites, id: \.self) { city in
+                    Button("Choose \(title(city)) for weather") { select(city) }
+                    Button("Choose \(title(city)) for prayer times") { model.set("general","prayerCity",city) }
+                    Button("Remove \(title(city))") { model.set("personalTools", "weatherFavourites", favourites.filter { $0 != city }) }
+                }
+            }
+            Toggle("Use Fahrenheit", isOn: model.bool("personalTools", "fahrenheit"))
+            Text("City searches and forecasts use Open-Meteo; no device location is requested.")
+        }.formStyle(.grouped).navigationTitle("Weather and location")
+    }
+    func search() {
+        guard !searching else { return }
+        let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count >= 2 else { return }
+        searching = true; status = "Searching"; matches = []
+        var c = URLComponents(); c.scheme = "https"; c.host = "geocoding-api.open-meteo.com"; c.path = "/v1/search"
+        let arabic = name.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) }
+        c.queryItems = [URLQueryItem(name: "name", value: name), URLQueryItem(name: "count", value: "20"), URLQueryItem(name: "language", value: arabic ? "ar" : "en")]
+        guard let url = c.url else { searching = false; status = "Invalid city"; return }
+        Task { @MainActor in
+            defer { searching = false }
+            do {
+                let (data, response) = try await URLSession.shared.data(from: url)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+                matches = try JSONDecoder().decode(Response.self, from: data).results ?? []
+                status = matches.isEmpty ? "No cities found" : "\(matches.count) cities found"
+            } catch { status = "Search failed. Check your internet connection." }
+        }
+    }
+}
+
+struct ProofreadingView: View {
+    @EnvironmentObject var model: Model
+    private let modes = ["off","speech","sound","both"]
+    private let labels = ["off":"Off","speech":"Speech","sound":"Sound","both":"Speech and sound"]
+    var body: some View {
+        Form {
+            Text("Activate proofreading from Input Gestures. These options are separate from everyday document verbosity. Press Space on an item to cycle its announcement.")
+            ForEach(Array((model.special("_proofreadingEvents") as? [[String:String]] ?? []).enumerated()),id:\.offset) { row in
+                let event=row.element
+                if let id=event["id"],let name=event["name"] {
+                    let values=model.get("general","proofreadingEvents") as? [String:String] ?? [:]
+                    let current=values[id] ?? event["default"] ?? "off"
+                    Button(name + ": " + (labels[current] ?? "Off")) {
+                        var changed=values
+                        changed[id]=modes[((modes.firstIndex(of:current) ?? 0)+1)%modes.count]
+                        model.set("general","proofreadingEvents",changed)
+                    }
+                }
+            }
+            Button("Restore proofreading defaults") { model.set("general","proofreadingEvents",[String:String]()) }
+        }.formStyle(.grouped).navigationTitle("Proofreading")
+    }
+}
+
+struct DictionarySettingsSection: View {
+    @EnvironmentObject var model: Model
+    var body: some View {
+        Section("Dictionary") {
+            Toggle("Allow online dictionary lookups (Datamuse and MyMemory)", isOn: model.bool("general","dictionaryOnline"))
+            Stepper(value: model.int("general","dictionaryTimeout"), in: 1...10) { Text("Dictionary layer timeout: \(model.int("general","dictionaryTimeout").wrappedValue) seconds") }
+            Toggle("Use an activation sound instead of saying Dictionary", isOn: model.bool("general","dictionaryActivationSound"))
+            Toggle("Include usage examples with definitions", isOn: model.bool("general","dictionarySpeakExamples"))
+            Text("Assign Dictionary command layer in Input Gestures. Online lookup sends the selected word to the dictionary provider.").font(.caption)
+        }
     }
 }

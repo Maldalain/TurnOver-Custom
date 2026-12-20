@@ -50,7 +50,10 @@ public enum SettingsProfiles {
     static func write(_ p: Profile) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        do { try enc.encode(p).write(to: file(p.name), options: .atomic) }
+        do {
+            let data = try enc.encode(p), url = file(p.name)
+            if (try? Data(contentsOf: url)) != data { try data.write(to: url, options: .atomic) }
+        }
         catch { Log.warning("profiles: \(p.name) not saved: \(error.localizedDescription)") }
     }
 
@@ -59,7 +62,9 @@ public enum SettingsProfiles {
     /// What settings.json should hold: with a profile on, the normal sections; the live ones go to the profile.
     static func forSaving(_ live: Config) -> Config {
         guard let name = activeName, let normal else { return live }
-        if var p = all().first(where: { $0.name == name }) { p.settings = Sections(of: live); write(p) }
+        if let data = try? Data(contentsOf: file(name)), var p = try? JSONDecoder().decode(Profile.self, from: data), p.name == name {
+            p.settings = Sections(of: live); write(p)
+        }
         var out = live
         normal.apply(to: &out)
         return out
