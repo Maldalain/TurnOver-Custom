@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: turnover-v12.2-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   release:

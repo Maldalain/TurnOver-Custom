@@ -1,7 +1,7 @@
 {
   "baseline_commit": "56e7071c0ab971d5cc12c616a693d315d3d3be88",
   "baseline_workflow_sha256": "b72d16c98d01facb77ea41843890bc1c3ee355bca519b72158f494fd2e2973fe",
-  "patch_sha256": "3d548cc4c603ede15dcfa70f419c5c364a117cc0d2ae53e55e726b31294ba569",
+  "patch_sha256": "7fe2ae274c7e28571383a528f23be92aa15b1f717f5842fea781bdfba69d0c93",
   "files": {
     "AGENTS.md": "0dc73626d73ac970227f4ddb01567003d8f1c27965ae50388f0b7dcdcb123899",
     "CHANGELOG.md": "ffdb1ec6e0677ed91b8e77213b319b0d87e5227b6ccb1fe3ddad0ad5e2d9dd27",
@@ -30,7 +30,7 @@
     "Sources/TurnOverSettings/GeneralSettingsViews.swift": "19d59b7bbc7d10030fd1600060eef973379315431a7242657573cd49e9a49a18",
     "Sources/TurnOverSettings/SettingsCatalog.swift": "2a2505f9d4d779a35d994896d8e094d6f6c76ba509b0f4d44908120c78abc25c",
     "Sources/TurnOverSettings/main.swift": "69661d11e861cf2c9dac0f1eb056d6e59bac68424dd462e6d6db6a08931f530c",
-    "Sources/TurnOverTests/BrailleLayoutIntegrationTests.swift": "6a614454aa37e1e4ae6ba45d2e377bca300485aff0bc171fef55c31a48fb909d",
+    "Sources/TurnOverTests/BrailleLayoutIntegrationTests.swift": "b211f93ab2a954f93edefa3d3ec704980b6b82f1bfe7a083a144382fb75b2a4f",
     "Sources/TurnOverTests/BrailleStateTests.swift": "6d73117f4bb8bbe45f1a9579a75e121a9c7068314653ca80eabc56539372817b",
     "Sources/TurnOverTests/PureTests.swift": "d4b61280cfa30523349a249355a4fb6c4edf7a6482d36dd71364eb784ecdc987",
     "Sources/TurnOverTests/main.swift": "916d4beda7a0828bf9cb3e405d77f1a4d8e6e3332e23ff092fe0010c1d0f21e3",
