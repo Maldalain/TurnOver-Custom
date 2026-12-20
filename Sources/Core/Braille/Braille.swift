@@ -464,7 +464,7 @@ public enum Braille {
             while cells.count <= c { cells.append(0) }
             cells[c] |= cursorDots
         }
-        let start = min(windowStart, max(0, cells.count - 1))
+        let start = min(windowStart, cells.count)
         // The cursor cell past the last character (the end of a line) belongs to the last window.
         var end = windowEnd(start)
         if let c = cursorCell, c == Self.cells.count, end == Self.cells.count { end += 1 }

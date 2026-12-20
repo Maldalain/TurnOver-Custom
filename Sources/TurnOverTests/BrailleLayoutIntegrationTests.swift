@@ -47,6 +47,33 @@ func brailleLayoutIntegrationTests() {
         config.braille.splitContextCells = 0; Braille.attach(display)
         expect(display.frames.last?.count, 14, "None returns the whole display to text")
     }
+    test("braille cursor: blinking past a full line never repeats its last character") {
+        guard Braille.display == nil else { return Harness.fail("tests never replace a connected display") }
+        let saved = config, modal = Braille.modalLine, key = Braille.modalKey
+        let display = LayoutDisplay()
+        defer { Braille.detach(display); Braille.modalLine = modal; Braille.modalKey = key; config = saved }
+        config.braille.deviceSettings = [:]
+        config.braille.table = "turnover-layout-test-no-translator"
+        config.braille.autoOutputLanguage = false
+        config.braille.contractedOutput = false
+        config.braille.statusCellPosition = BrailleStatusPosition.none
+        config.braille.splitContextCells = 0
+        config.braille.showCursor = true
+        config.braille.blinkCursor = true
+        config.braille.blinkRateMs = 200
+        config.braille.cursorShape = "78"
+        config.braille.wordWrap = false
+        Braille.modalLine = { ("abcdefghijklmn", 14) }
+        Braille.modalKey = nil
+        Braille.attach(display)
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline, !display.frames.contains(Array(repeating: UInt8(0), count: 14)) {
+            _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.02))
+        }
+        check(display.frames.contains([0xC0] + Array(repeating: 0, count: 13)), "cursor is shown in its own end-of-line cell")
+        check(display.frames.contains(Array(repeating: 0, count: 14)), "the off phase is blank")
+        check(display.frames.allSatisfy { $0.count == 14 && $0.dropFirst().allSatisfy { $0 == 0 } && ($0[0] == 0 || $0[0] == 0xC0) }, "neither blink phase repeats the last text character")
+    }
     test("braille settings: legacy display preferences and new status locations survive round trips") {
         let old = Data(#"{"deviceSettings":{"Focus:40":{"table":"old","inputTable":"input","linkTables":false,"autoScrollSeconds":4,"statusCells":true}}}"#.utf8)
         var settings = try JSONDecoder().decode(Config.Braille.self, from: old)

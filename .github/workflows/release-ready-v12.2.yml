@@ -1,0 +1,69 @@
+name: Build ready TurnOver v12.2 RC1 for Apple Silicon
+
+on:
+  push:
+    branches: [release/ready-v12.2-rc1]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: turnover-ready-v12.2
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Stop the superseded package job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, urllib.error
+          req = urllib.request.Request('https://api.github.com/repos/Maldalain/TurnOver-Custom/actions/runs/50639097992/cancel', data=b'', method='POST', headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  print('Superseded package job cancellation requested:', r.status)
+          except urllib.error.HTTPError as e:
+              if e.code not in (409, 422): raise
+              print('Superseded job is already finishing; checking the new source independently.')
+          PY
+      - uses: actions/checkout@v5
+      - name: Build Apple Silicon app and run complete checks
+        run: |
+          test "$(uname -m)" = arm64
+          bash build.sh --no-install
+        env:
+          TURNOVER_BUILD: ${{ runner.temp }}/turnover-build
+          TURNOVER_IDENTITY: "-"
+          TURNOVER_DEVELOPER: "1"
+          TURNOVER_UNIVERSAL: "0"
+      - name: Verify and package the app
+        env:
+          BUILD_ROOT: ${{ runner.temp }}/turnover-build
+          APP_ZIP: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1-AppleSilicon.zip
+        run: |
+          set -euo pipefail
+          APP="$BUILD_ROOT/TurnOver Developer.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")" = 12.2
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist")" = 122.1
+          lipo "$APP/Contents/MacOS/turnover" -verify_arch arm64
+          codesign --verify --deep --strict "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$APP_ZIP"
+          unzip -t "$APP_ZIP" > "$RUNNER_TEMP/archive-check.txt"
+          shasum -a 256 "$APP_ZIP"
+      - name: Keep downloadable app artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: TurnOver-Developer-v12.2-rc1-AppleSilicon
+          path: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1-AppleSilicon.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish tested release candidate
+        run: python3 Tools/release/publish-v12.2.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_ZIP: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1-AppleSilicon.zip
