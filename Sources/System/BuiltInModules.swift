@@ -22,6 +22,8 @@ public enum BuiltInModules {
         h.register(ClaudeAppModule.self, for: ClaudeTranscript.bundleID)
         h.register(AppStoreAppModule.self, for: AppStoreAppModule.bundleID)
         h.register(ExcelAppModule.self, for: ExcelAppModule.bundleID)
+        h.register(PowerPointAppModule.self, for: PowerPointAppModule.bundleID)
+        h.register(PowerPointAppModule.self, for: "com.microsoft.PowerPoint")
         h.register(PreviewAppModule.self, for: PreviewAppModule.bundleID)
         h.register(KindleAppModule.self, for: KindleAppModule.bundleID)
         h.register(CalendarAppModule.self, for: CalendarAppModule.bundleID)

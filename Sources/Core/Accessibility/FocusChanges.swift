@@ -62,9 +62,12 @@ extension AXHandler {
         let newsBefore = lastBrowserFocusNewsAt
         if !verifiedHidden { lastBrowserFocusNewsAt = Date() }
         let module = AppModuleHandler.shared.appModule(for: pid)
-        var target = module.redirectFocus(element) ?? element
+        // A native Open/Save sheet is not part of the underlying web or document model.
+        let modalControl = Self.modalInFront(pid: pid) && Self.isNativeDialogControl(element)
+        var target = modalControl ? element : (module.redirectFocus(element) ?? element)
         for (name, rule) in focusRules {
             if verifiedHidden, Self.hiddenSkippedRules.contains(name) { continue }
+            if modalControl, Self.dialogSkippedRules.contains(name) { continue }
             switch rule(target, pid, element) {
             // SHORTCOMINGS rule 3 (27 Nov 2026): in a process that holds a web page, a focus a rule set aside is said in the
             // log, by rule and role, as many rules do not say it themselves. Seven silent Tabs on a page left nothing to
@@ -87,6 +90,23 @@ extension AXHandler {
             }
         }
         present(target, pid: pid)
+    }
+
+    // Do not bypass background, ownership, security or duplicate-event checks.
+    private static let dialogSkippedRules: Set<String> = ["set aside after a settings Tab", "untitled window", "stand-in for a text field", "empty web area, no key pressed", "field still has the keys", "nameless container", "window while a control has the keys", "window already presented"]
+    static var focusIsNativeDialog: Bool {
+        let objects = [API.focusObject].compactMap { $0 } + API.focusAncestors
+        return objects.contains { $0.axRole == "AXSheet" || ["AXDialog","AXSystemDialog"].contains($0.axSubrole ?? "") }
+    }
+    package static func isNativeDialogControl(_ element: AXUIElement) -> Bool {
+        var current: AXUIElement? = element
+        for _ in 0..<12 {
+            guard let item = current else { break }
+            if item.role == "AXWebArea" { return false }
+            if item.role == "AXSheet" || ["AXDialog", "AXSystemDialog"].contains(item.string(kAXSubroleAttribute) ?? "") { return true }
+            current = item.element(kAXParentAttribute)
+        }
+        return false
     }
 
     // MARK: The rules

@@ -95,6 +95,16 @@ final class TurnOverApp {
                                               Speech.speakMessage(String(localized: "TurnOver's releases page is open in your browser", comment: "Spoken message"))
                                           }, hint: "Every build on GitHub, newest first, to go back to one if the newest breaks something: download it, replace the app, and skip the newer one in Updates"),
             MenuItem("Uninstall TurnOver", .submenu { Uninstaller.menuItems() })]
+        if Edition.isDevBuild {
+            TurnOverMenu.shared.aboutItems = [
+                MenuItem("Read the guide", .action { TurnOverGuide.open() }),
+                MenuItem("Custom builds on GitHub", .action {
+                    if let url = URL(string:"https://github.com/Maldalain/TurnOver-Custom/actions/workflows/editor-tools.yml") { NSWorkspace.shared.open(url) }
+                }),
+                MenuItem("Undo the VoiceOver settings copy", .action { Speech.speakMessage(VoiceOverSettings.undo()) }),
+                MenuItem("Uninstall TurnOver", .submenu { Uninstaller.menuItems() })
+            ]
+        }
         TurnOverMenu.shared.readsApp = { [weak self] b in self?.lead.shouldLead(b) ?? false }
         TurnOverMenu.shared.switchReader = { [weak self] in
             self?.inputActivation.readerSelected()

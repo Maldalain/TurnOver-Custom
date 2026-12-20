@@ -79,6 +79,7 @@ let coreSources: [String] = [
     "Apps/Pages/PagesAppModule.swift",
     "Apps/Panes/PanesAppModule.swift",
     "Apps/Photos/PhotosAppModule.swift",
+    "Apps/PowerPoint/PowerPointAppModule.swift",
     "Apps/Preview/PreviewAppModule.swift",
     "Apps/Preview/PreviewAnnotations.swift",
     "Apps/Reminders/RemindersAppModule.swift",
@@ -291,6 +292,7 @@ let package = Package(
                 "Apps/Photos/STATUS.md",
                 "Apps/Podcasts/Experiments",
                 "Apps/Podcasts/STATUS.md",
+                "Apps/PowerPoint/STATUS.md",
                 "Apps/Preview/Experiments",
                 "Apps/Preview/STATUS.md",
                 "Apps/QuickTime/Experiments",
@@ -359,6 +361,8 @@ let package = Package(
                 .linkedFramework("AppKit"),
                 .linkedFramework("IOKit"),
                 .linkedFramework("Vision"),
+                .linkedFramework("CoreWLAN"),
+                .linkedFramework("NaturalLanguage"),
                 // Weak: the on-device model is macOS 26 and later; TurnOver runs from macOS 14 (image descriptions).
                 .unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"]),
             ]

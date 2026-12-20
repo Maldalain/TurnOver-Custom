@@ -155,7 +155,7 @@ final class ExcelCell: TurnOverObject {
             let d = e.string(kAXDescriptionAttribute) ?? ""
             if address.isEmpty, d.range(of: #"^[A-Z]{1,3}[0-9]+$"#, options: .regularExpression) != nil { address = d }
             if d.localizedCaseInsensitiveContains("formula") || (e.string(kAXHelpAttribute) ?? "").localizedCaseInsensitiveContains("formula") { formula = true }
-            queue += e.elements(kAXChildrenAttribute)
+            if seen + queue.count < 12 { queue += e.elements(kAXChildrenAttribute).prefix(12 - seen - queue.count) }
         }
         if address.isEmpty { address = Self.address(of: element) ?? "" }
         return (content, address, formula)
