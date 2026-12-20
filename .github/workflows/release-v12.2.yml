@@ -1,0 +1,67 @@
+name: Build and release TurnOver v12.2 RC1
+
+on:
+  push:
+    branches: [release/v12.2-rc1]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: turnover-v12.2-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+      - name: Reconstruct and verify release sources
+        run: python3 Tools/release/prepare-v12.2.py
+      - name: Report build tools
+        run: |
+          xcodebuild -version
+          swift --version
+          sw_vers
+      - name: Build universal app and run complete checks
+        run: bash build.sh --no-install
+        env:
+          TURNOVER_BUILD: ${{ runner.temp }}/turnover-build
+          TURNOVER_IDENTITY: "-"
+          TURNOVER_DEVELOPER: "1"
+          TURNOVER_UNIVERSAL: "1"
+      - name: Save the complete tested source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Sources Resources Package.swift Helpers AGENTS.md CHANGELOG.md docs/releases
+          git diff --cached --quiet || git commit -s -m "TurnOver v12.2 RC1 complete tested source (issue 1)"
+          git push origin "HEAD:refs/heads/custom/v12.2-rc1-${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Verify and package the app
+        env:
+          BUILD_ROOT: ${{ runner.temp }}/turnover-build
+          APP_ZIP: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1.zip
+        run: |
+          set -euo pipefail
+          APP="$BUILD_ROOT/TurnOver Developer.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")" = 12.2
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist")" = 122.1
+          lipo -verify_arch arm64 x86_64 "$APP/Contents/MacOS/turnover"
+          codesign --verify --deep --strict "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$APP_ZIP"
+          unzip -t "$APP_ZIP" > "$RUNNER_TEMP/archive-check.txt"
+          shasum -a 256 "$APP_ZIP"
+      - name: Keep downloadable app artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: TurnOver-Developer-v12.2-rc1
+          path: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish tested release candidate
+        run: python3 Tools/release/publish-v12.2.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_ZIP: ${{ runner.temp }}/TurnOver-Developer-v12.2-rc1.zip
