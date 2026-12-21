@@ -1,4 +1,4 @@
-name: Build Nibras 2026.1 RC1 (Apple Silicon)
+name: Build Nibras 2026.1 RC1 corrected (Apple Silicon)
 
 on:
   workflow_dispatch:
@@ -3732,9 +3732,31 @@ jobs:
           else
             echo "nibras-2026.1-rc1 context differs; cumulative source hashes must match"
           fi
+          python3 - <<'PYCODE'
+          import base64, gzip, pathlib, hashlib
+          payload = '''
+          H4sIAAAAAAACA5VSy27bMBC86ysWPInQw60PTRAgsJs0pwJ2gCS3XihyFbOlSYKPJkaQf+9KstvUKApHF4rk7nBmdpTue2iaR51AzO5cDhLj7D4Hu/6J4R5j
+          irNbZ7Tcjf9tfNJ9gu7UyqJpmtNxi6qq3oG9XELz8fysPoNqWpbLAg6f3KD8UW7R5lY6m4S2sWSrO8K2qu0QfckZr4GlDYI0Qm9RgRE7DBBwrAadIoisdGeo
+          IiPjE/jrtCQiUjJnEYT3FzDA9NkY6hYKQw3X7uZZxwSO7M3WYIyQSA+94mwN3uTH4Q1njy/7nnF4KZq/ddwonbSzLU7rSmwRLi+BHSxipMSKQcPvE15Up2Gs
+          dBdE/IOw3/NjLw/92kqTFcbbvQbCKMuHiOEL9iKbYTxJWCWCal33HWUqexe+4u4C2F42KRRxAVfOGQ6LBaSQcZjFP1whW9UEOzo0nmwnl475XTscHG+fXDbq
+          Ctf2Pczk1HzMrBcmjtT+N04o8dljoAhRzkwN83NYywTzD/NP/C1NemwIC2gLBy9j9t6FhOqz9xFe9kqoqO0opwbfZLcd4/ptvBwGxWEjKKAwFYJWxP21+AU9
+          iI2IzwMAAA==
+          '''
+          raw = gzip.decompress(base64.b64decode(payload))
+          assert hashlib.sha256(raw).hexdigest() == '3dc4bf7b5348121325084dc923e9686f45bb3c062d541d946a0acf31ac35cf2b'
+          pathlib.Path('/tmp/nibras-rc1-name-test-fix.patch').write_bytes(raw)
+          PYCODE
+          if git apply --check /tmp/nibras-rc1-name-test-fix.patch; then
+            git apply /tmp/nibras-rc1-name-test-fix.patch
+          elif git apply --reverse --check /tmp/nibras-rc1-name-test-fix.patch; then
+            echo "Nibras naming test already updated"
+          else
+            echo "Nibras naming test context differs; cumulative source hashes must match"
+          fi
           python3 - <<'PYVERIFY'
           import hashlib, pathlib
           expected = {
+              'Sources/TurnOverTests/PolicyTests.swift': '4e9be0b649e8b0c8f443782ae85eee485f7616ecb7e578adf2175867a062bca8',
               'AGENTS.md': '0dc73626d73ac970227f4ddb01567003d8f1c27965ae50388f0b7dcdcb123899',
               'CHANGELOG.md': 'ffdb1ec6e0677ed91b8e77213b319b0d87e5227b6ccb1fe3ddad0ad5e2d9dd27',
               'Helpers/trackpad-gestures/Sources/trackpad-gestures/Recogniser.swift': '8b377cc7b74c6a19cdcdce7f11248d63a9c7db15c702993cb93d0ba94237f0ee',
@@ -3887,13 +3909,13 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = 2026.1
           lipo -verify_arch arm64 "$app/Contents/MacOS/turnover"
           codesign --verify --deep --strict "$app"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "${{ runner.temp }}/Nibras-2026.1-rc1-AppleSilicon.zip"
-          unzip -tq "${{ runner.temp }}/Nibras-2026.1-rc1-AppleSilicon.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "${{ runner.temp }}/Nibras-2026.1-rc1-fixed-AppleSilicon.zip"
+          unzip -tq "${{ runner.temp }}/Nibras-2026.1-rc1-fixed-AppleSilicon.zip"
       - name: Upload downloadable Nibras app
         uses: actions/upload-artifact@v6
         with:
-          name: Nibras-2026.1-rc1-AppleSilicon
-          path: ${{ runner.temp }}/Nibras-2026.1-rc1-AppleSilicon.zip
+          name: Nibras-2026.1-rc1-fixed-AppleSilicon
+          path: ${{ runner.temp }}/Nibras-2026.1-rc1-fixed-AppleSilicon.zip
           if-no-files-found: error
           retention-days: 14
       - name: Save the tested source to a new branch
@@ -3901,5 +3923,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Sources Resources build.sh Package.swift Helpers/trackpad-gestures Tools AGENTS.md CHANGELOG.md
-          if ! git diff --cached --quiet; then git commit -s -m "Nibras 2026.1 release candidate 1"; fi
-          git push origin "HEAD:refs/heads/custom/nibras-2026.1-rc1-${{ github.run_id }}-${{ github.run_attempt }}"
+          if ! git diff --cached --quiet; then git commit -s -m "Nibras 2026.1 release candidate 1 naming test fix"; fi
+          git push origin "HEAD:refs/heads/custom/nibras-2026.1-rc1-fixed-${{ github.run_id }}-${{ github.run_attempt }}"
