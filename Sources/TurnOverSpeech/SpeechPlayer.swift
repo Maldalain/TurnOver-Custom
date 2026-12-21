@@ -65,15 +65,22 @@ public final class SpeechPlayer: @unchecked Sendable {
     private let player = AVAudioPlayerNode()
     private let toneNode = AVAudioPlayerNode()
     private let queue = DispatchQueue(label: "turnover.speech", qos: .userInteractive)
-    private var synth = AVSpeechSynthesizer()   // the speech queue's; replaced when it stops giving sound (freshSynth)
-    /// Every call into a synthesizer runs on that synthesizer's own queue, never on the speech queue: its write and its
-    /// stop could both stick for good (19 Oct 2026, say all and arrows: "synthesizer stop", then "synthesizer write"),
-    /// and the speech queue, then the main thread, stuck with them. A stuck synthesizer and its queue are left behind.
-    private var synthQueue = DispatchQueue(label: "turnover.synth")
+    /// Pool membership is the speech queue's (exclusive setup before publication in init). A slot's write and stop
+    /// run on its own queue; that queue can hang without allowing an unbounded number of replacement synthesizers.
+    private var synthPool = SpeechRendererPoolState()
+    private var synthSlots: [SynthSlot] = []
+    /// The provider object is used only by its named queue after setup. The speech queue retains the slot and only
+    /// reuses it after stop's completion hops back there; teardown also schedules onto the slot queue.
+    private final class SynthSlot: @unchecked Sendable {
+        let synth = AVSpeechSynthesizer()
+        let queue = DispatchQueue(label: "turnover.synth")
+    }
     private let finishWatch = FinishWatch()
     private let format: AVAudioFormat
     private var converters: [String: AVAudioConverter] = [:]
     private var generation: UInt64 = 0
+    // Invalidate queued requests before the playback queue reaches the cancel block.
+    private let requestEpoch = OSAllocatedUnfairLock<UInt64>(initialState: 0)
 
     // Set on the main thread, read on the speech queue as each utterance is made: kept behind a lock (a voice name
     // is a heap string; a torn read could crash, E6 audit, 4 Oct 2026).
@@ -130,6 +137,17 @@ public final class SpeechPlayer: @unchecked Sendable {
     /// the voice's identifier; the owner picks a voice that works.
     public var onVoiceSilent: ((String) -> Void)?
     private var silentRuns = 0
+    private var renderRetry: (() -> Void)?   // speech queue; replay one silent request without completing it twice
+    private var _onRenderingRecovery: (@Sendable (SpeechRenderToken) -> Void)?
+    public var onRenderingRecovery: (@Sendable (SpeechRenderToken) -> Void)? {
+        get { settingsLock.lock(); defer { settingsLock.unlock() }; return _onRenderingRecovery }
+        set { settingsLock.lock(); _onRenderingRecovery = newValue; settingsLock.unlock() }
+    }
+    private var _renderingRecoveryAllowed: (@Sendable () -> Bool)?
+    public var renderingRecoveryAllowed: (@Sendable () -> Bool)? {
+        get { settingsLock.lock(); defer { settingsLock.unlock() }; return _renderingRecoveryAllowed }
+        set { settingsLock.lock(); _renderingRecoveryAllowed = newValue; settingsLock.unlock() }
+    }
     /// Called on the speech queue until the owner claims or invalidates this failure. The owner checks its current
     /// player, reader choice and wake grace on main before handing back. This does not measure physical audibility.
     private var _onOutputUnavailable: (@Sendable (SpeechPlayer, SpeechOutputFailure) -> Void)?
@@ -192,7 +210,7 @@ public final class SpeechPlayer: @unchecked Sendable {
         }
         watchQueue()
         watchOutput()
-        synth.delegate = finishWatch
+        _ = acquireSynth()
         finishWatch.finished = { [weak self] u in
             guard let self else { return }
             nonisolated(unsafe) let u = u   // handed to the speech queue; the synthesizer is done with it
@@ -342,42 +360,46 @@ public final class SpeechPlayer: @unchecked Sendable {
         beginOutputWarmup()
     }
 
-    /// A new synthesizer in place of the one in use. Switching to AirPods, the Mac's synthesizer spoke once more and
+    /// A reset renderer in place of the one in use. Switching to AirPods, the Mac's synthesizer spoke once more and
     /// then gave no sound at all, and later held up the speech queue (a tester, ; headphones here too, 19 Oct
     /// 2026: TurnOver's own engine was running; the synthesizer's writes simply never answered). A fresh one is a new
     /// connection to the Mac's speech service. The old one is stopped off this queue, in case that call is what sticks.
     /// Whatever was being said is cut, as a cancel would (not when called from a cancel or the end of an utterance).
     private func freshSynth(because reason: String, cut: Bool = true) {
         guard !isRetired else { return }
-        let old = synth, oldQueue = synthQueue
-        synth = AVSpeechSynthesizer()
-        synth.delegate = finishWatch
-        synthQueue = DispatchQueue(label: "turnover.synth")
-        idleSynths.removeAll()   // a fresh start: the idle ones may share whatever went wrong
-        nonisolated(unsafe) let stale = old
-        oldQueue.async { stale.delegate = nil; stale.stopSpeaking(at: .immediate) }
-        onOutputChange?("speech: a fresh synthesizer (\(reason))")
+        retireSynth(force: true)
+        onOutputChange?("speech: reset the synthesizer (\(reason))")
         if cut { cancelOnQueue() }
     }
 
     /// Stopping the synthesizer is done off this queue, on one that's then put aside: its stop call sometimes never
     /// returned (a tester, build 20, 19 Oct 2026: say all, then an arrow; five times in a few hours, each with this
     /// queue and then the main thread stuck, and TurnOver restarted by the watch: "synthesizer stop" was the last call).
-    /// A synthesizer that was speaking is swapped for an idle one at once, and stopped elsewhere; it rejoins the idle
-    /// ones when its stop returns, and is simply left behind if it never does. Nothing here waits on it.
-    private var idleSynths: [(AVSpeechSynthesizer, DispatchQueue)] = []
-    private func retireSynth() {
+    /// A synthesizer rejoins the pool only when stop returns. With four blocked slots, requests wait for a slot
+    /// within their first-audio allowance; they cannot create more connections while arrows are held.
+    private func acquireSynth() -> SynthSlot? {
+        guard let id = synthPool.acquire() else { return nil }
+        if id == synthSlots.count {
+            let slot = SynthSlot()
+            slot.synth.delegate = finishWatch
+            synthSlots.append(slot)
+        }
+        return synthSlots[id]
+    }
+
+    private func retireSynth(force: Bool = false) {
         guard !isRetired else { return }
-        guard current != nil || rendering else { return }
-        let old = synth, oldQueue = synthQueue
-        if let (s, q) = idleSynths.popLast() { synth = s; synthQueue = q }
-        else { synth = AVSpeechSynthesizer(); synth.delegate = finishWatch; synthQueue = DispatchQueue(label: "turnover.synth") }
-        nonisolated(unsafe) let stopping = old
-        oldQueue.async { [weak self] in
-            stopping.stopSpeaking(at: .immediate)
+        guard force || current?.state.providerSlotID != nil else { return }
+        guard let id = synthPool.retireActive() else { return }
+        current?.state.token.invalidate()
+        let slot = synthSlots[id]
+        slot.queue.async { [weak self] in
+            var exception: NSString?
+            let stopped = TOCatch({ slot.synth.stopSpeaking(at: .immediate) }, &exception)
             self?.queue.async { [weak self] in
-                guard let self, self.idleSynths.count < 2, stopping !== self.synth else { return }
-                self.idleSynths.append((stopping, oldQueue))
+                guard let self, !self.isRetired else { return }
+                if stopped { self.synthPool.finishedStopping(id) }
+                else { self.onOutputChange?("speech recovery: provider stop raised an exception; slot \(id) remains quarantined") }
             }
         }
     }
@@ -394,21 +416,45 @@ public final class SpeechPlayer: @unchecked Sendable {
     private func synthFinished(_ u: AVSpeechUtterance) {
         guard !isRetired else { return }
         guard let c = current, c.utterance === u else { return }
+        // An empty provider completion is not evidence of speech. Keep the request for its bounded retry instead
+        // of marking it spoken and starting another write on the same stalled provider connection.
+        if c.state.hasWords, c.state.scheduled == 0 { return }
         endRender(c.state, gen: c.gen)
     }
 
     private func endRender(_ state: UtteranceState, gen: UInt64) {
-        guard !isRetired, !state.renderFinished else { return }
+        guard !isRetired, gen == generation, state.token.isActive, !state.renderFinished else { return }
         state.renderFinished = true
+        state.token.invalidate()
         if state.hasWords, gen == generation {
             if state.scheduled == 0 {
                 silentRuns += 1
                 if silentRuns >= 2 { silentRuns = 0; freshSynth(because: "two requests gave no sound", cut: false); onVoiceSilent?(state.voice) }
             } else { silentRuns = 0 }
         }
-        if current?.state === state { current = nil }
+        if current?.state === state { current = nil; renderRetry = nil }
+        if gen == generation { scheduleReadingPause(state, generation: gen) }
         finishIfDone(state)
         if gen == generation { renderNext() }
+    }
+
+    /// Silence is queued in the same audio stream before the next sentence. It follows pause, resume and cancel
+    /// naturally and never sleeps either the speech queue or main (Read All pause settings, 21 Dec 2026).
+    private func scheduleReadingPause(_ state: UtteranceState, generation gen: UInt64) {
+        let frames = ReadAllPauseTiming.frames(milliseconds: state.pauseAfterMilliseconds, sampleRate: format.sampleRate)
+        guard state.scheduled > 0, frames > 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames), let data = buffer.floatChannelData else { return }
+        buffer.frameLength = frames
+        for channel in 0..<Int(format.channelCount) { data[channel].initialize(repeating: 0, count: Int(frames)) }
+        state.scheduled += 1
+        doing("schedule Read All pause")
+        player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            self?.queue.async { [weak self] in
+                guard let self, !self.isRetired, gen == self.generation else { return }
+                state.played += 1
+                self.finishIfDone(state)
+            }
+        }
     }
 
     /// A short tone, mixed with speech rather than queued behind it (NVDA: tones.beep). 5 ms fades.
@@ -437,6 +483,8 @@ public final class SpeechPlayer: @unchecked Sendable {
             }
             doing("tone buffer")
             if AudioOutput.muted { return }   // tests are silent (AudioOutput)
+            ensureRunning(reason: "notification tone")
+            guard engine.isRunning else { return }
             toneNode.scheduleBuffer(buf, completionHandler: nil)
             play(toneNode)
         }
@@ -456,6 +504,8 @@ public final class SpeechPlayer: @unchecked Sendable {
                 data[i] = a * Float(sin(2 * Double.pi * frequency * Double(i) / format.sampleRate))
             }
             if AudioOutput.muted { return }   // tests are silent (AudioOutput)
+            ensureRunning(reason: "notification tone")
+            guard engine.isRunning else { return }
             toneNode.scheduleBuffer(buf, completionHandler: nil)
             play(toneNode)
         }
@@ -467,18 +517,25 @@ public final class SpeechPlayer: @unchecked Sendable {
     public func speak(_ text: String, interrupt: Bool = true, requestedAt: UInt64 = mach_absolute_time(), voice: String? = nil, rate rateOverride: Float? = nil,
                       pitch: Float? = nil, source: String? = nil,
                       onStart: (@Sendable () -> Void)? = nil,
-                      completion asked: (@Sendable (_ finished: Bool) -> Void)? = nil) {
+                      completion asked: (@Sendable (_ finished: Bool) -> Void)? = nil,
+                      pauseAfterMilliseconds: Int = 0) {
         if interrupt { outputHealth.cancel() }
-        let id = unheard.note(UnheardRequest(text: text, voice: voice, rate: rateOverride, pitch: pitch, source: source), interrupt: interrupt)
+        let epoch = requestEpoch.withLock { value in
+            if interrupt { value &+= 1 }; return value
+        }
+        let id = unheard.note(UnheardRequest(text: text, voice: voice, rate: rateOverride, pitch: pitch, source: source, pauseAfterMilliseconds: ReadAllPauseTiming.milliseconds(pauseAfterMilliseconds)), interrupt: interrupt)
         let list = unheard
         let completion: @Sendable (Bool) -> Void = { finished in list.done(id); asked?(finished) }
         queue.async { [self] in
-            guard !isRetired else { completion(false); return }
+            guard !isRetired, requestEpoch.withLock({ $0 }) == epoch else { completion(false); return }
             let go = { [self] in
                 if interrupt { cancelOnQueue() }
                 // One utterance renders at a time, in order: a second write while the first was rendering played their
                 // buffers interleaved (a typed word and its punctuation queued together).
-                let job = { [self] in render(text, requestedAt: requestedAt, voice: voice, rate: rateOverride, pitch: pitch, source: source, onStart: onStart, completion: completion) }
+                let job = { [self] in
+                    guard !isRetired, requestEpoch.withLock({ $0 }) == epoch else { completion(false); return }
+                    render(text, requestedAt: requestedAt, voice: voice, rate: rateOverride, pitch: pitch, source: source, onStart: onStart, completion: completion, pauseAfterMilliseconds: pauseAfterMilliseconds)
+                }
                 if rendering { waiting.append((job, completion, source)) } else { job() }
             }
             if holdWhileOutputStarts(go, speech: (completion, source, interrupt)) { return }
@@ -562,6 +619,7 @@ public final class SpeechPlayer: @unchecked Sendable {
     /// called from main and the list is read by the watchdog's thread.
     package struct UnheardRequest: Sendable {
         package let text: String, voice: String?, rate: Float?, pitch: Float?, source: String?
+        package var pauseAfterMilliseconds = 0
     }
     package final class UnheardList: Sendable {
         private let state = OSAllocatedUnfairLock<(next: UInt64, items: [(id: UInt64, request: UnheardRequest)])>(initialState: (0, []))
@@ -588,7 +646,7 @@ public final class SpeechPlayer: @unchecked Sendable {
         guard !carried.isEmpty else { return }
         onOutputChange?("speech: \(carried.count) request(s) the stuck player never said, said by the fresh one")
         for (n, r) in carried.enumerated() {
-            speak(r.text, interrupt: n == 0, voice: r.voice, rate: r.rate, pitch: r.pitch, source: r.source)
+            speak(r.text, interrupt: n == 0, voice: r.voice, rate: r.rate, pitch: r.pitch, source: r.source, pauseAfterMilliseconds: r.pauseAfterMilliseconds)
         }
     }
 
@@ -610,17 +668,17 @@ public final class SpeechPlayer: @unchecked Sendable {
     /// Start the next utterance waiting to render (queue).
     private func renderNext() {
         rendering = false
-        guard !isRetired, !waiting.isEmpty else { return }
-        waiting.removeFirst().job()
+        while !isRetired, !rendering, !waiting.isEmpty { waiting.removeFirst().job() }
     }
 
-    private func render(_ text: String, requestedAt: UInt64, voice: String?, rate rateOverride: Float? = nil, pitch: Float? = nil, source: String? = nil, onStart: (@Sendable () -> Void)?, completion: (@Sendable (Bool) -> Void)?) {
+    private func render(_ text: String, requestedAt: UInt64, voice: String?, rate rateOverride: Float? = nil, pitch: Float? = nil, source: String? = nil, onStart: (@Sendable () -> Void)?, completion: (@Sendable (Bool) -> Void)?, pauseAfterMilliseconds: Int = 0, recoveryAttempt: Bool = false) {
         guard !isRetired else { completion?(false); return }   // never starts a write
         do {
             let state = UtteranceState(completion: completion)
             state.source = source
+            state.pauseAfterMilliseconds = ReadAllPauseTiming.milliseconds(pauseAfterMilliseconds)
             state.hasWords = text.contains { $0.isLetter || $0.isNumber }
-            state.outputIncident = outputHealth.request(hasWords: state.hasWords, now: Self.outputClock)
+            state.characterCount = text.utf16.count
             ensureRunning(reason: "before a render")   // an utterance with no cancel before it waited on a stopped engine (the code review, 17 Oct 2026)
             rendering = true
             // Only a cancel moves the generation on. Moving it for every utterance dropped the buffers of one still
@@ -634,15 +692,26 @@ public final class SpeechPlayer: @unchecked Sendable {
             let utterance = AVSpeechUtterance(string: text)
             utterance.voice = voice.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? AVSpeechSynthesisVoice(identifier: voiceIdentifier) ?? AVSpeechSynthesisVoice(language: nil) ?? AVSpeechSynthesisVoice(language: "en-GB")   // (language nil: the system language's voice; a Spanish tester heard English: code review, 16 Oct 2026)
             let wanted = voice ?? voiceIdentifier
+            state.startupTimeout = SpeechRenderPolicy.startupTimeout(voice: wanted, characters: text.utf16.count, retry: recoveryAttempt)
+            state.recoveryAttempt = recoveryAttempt
+            state.requestEpoch = requestEpoch.withLock { $0 }
+            state.outputIncident = outputHealth.request(hasWords: state.hasWords, now: Self.outputClock, renderingTimeout: state.startupTimeout)
+            queue.asyncAfter(deadline: .now() + state.startupTimeout + 0.5) { [weak self] in
+                guard let self, !self.isRetired, state.token.isActive, self.current?.state === state,
+                      state.scheduled == 0, !self.outputHealth.isWaiting, !self.isPaused else { return }
+                self.finishUnrenderedWithoutOwner()   // intentional quiet / standalone clients still complete finitely
+            }
+            let epoch = state.requestEpoch
+            renderRetry = { [weak self] in
+                guard let self, !self.isRetired, self.requestEpoch.withLock({ $0 }) == epoch else { completion?(false); return }
+                self.render(text, requestedAt: requestedAt, voice: voice, rate: rateOverride, pitch: pitch, source: source,
+                    onStart: onStart, completion: completion, pauseAfterMilliseconds: pauseAfterMilliseconds, recoveryAttempt: true)
+            }
             // An external voice's silence is its own: counted as the Mac voice's, two slow starts of the natural voice
             // could swap the Mac voice for Reed (a review, 2 Nov 2026).
             state.voice = wanted.hasPrefix("external:") ? wanted : utterance.voice?.identifier ?? ""
-            // A voice that never answers would hold every utterance behind it: after 3 s with nothing, it is done. Not
-            // an external voice: it has its own wait, then the Mac voice says it (this ended it first, unsaid).
-            queue.asyncAfter(deadline: .now() + 3) { [weak self] in
-                guard let self, !self.isRetired, state.buffers == 0, !state.renderFinished, !wanted.hasPrefix("external:") else { return }
-                self.endRender(state, gen: gen)
-            }
+            // One first-audio deadline is shared with the output monitor. A separate shorter renderer timer used
+            // to finish a slow neural request while its provider was still preparing audio (21 Dec 2026).
             utterance.rate = rateOverride ?? rate
             let base = self.pitch
             if let pitch { utterance.pitchMultiplier = max(0.5, min(2, pitch * base)) }   // a capital letter, raised (NVDA)
@@ -656,11 +725,12 @@ public final class SpeechPlayer: @unchecked Sendable {
                     self.queue.async {
                         guard !self.isRetired, gen == self.generation, state.buffers == 0, !state.renderFinished else { return }
                         self.onExternalFallback?()
+                        state.token.invalidate()
                         state.renderFinished = true
                         self.pending.removeAll { $0 === state }; self.noteBusy()
                         self.rendering = false
                         let mac = self.fallbackVoiceIdentifier.isEmpty ? nil : self.fallbackVoiceIdentifier
-                        self.render(text, requestedAt: requestedAt, voice: mac ?? AVSpeechSynthesisVoice(language: nil)?.identifier ?? "com.apple.voice.compact.en-GB.Daniel", rate: rateOverride, pitch: pitch, source: source, onStart: onStart, completion: completion)
+                        self.render(text, requestedAt: requestedAt, voice: mac ?? AVSpeechSynthesisVoice(language: nil)?.identifier ?? "com.apple.voice.compact.en-GB.Daniel", rate: rateOverride, pitch: pitch, source: source, onStart: onStart, completion: completion, pauseAfterMilliseconds: pauseAfterMilliseconds, recoveryAttempt: recoveryAttempt)
                     }
                 }
                 doing("external voice render")
@@ -681,36 +751,62 @@ public final class SpeechPlayer: @unchecked Sendable {
                 }
                 return
             }
-            let started = Flag(), onQueue = synthQueue
-            nonisolated(unsafe) let writer = synth
-            nonisolated(unsafe) let toWrite = utterance
-            queue.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-                guard let self, !self.isRetired, !started.isSet, gen == self.generation, self.synth === writer else { return }
-                self.onOutputChange?("speech: a synthesizer didn't start writing in 1.5 s; left behind")
-                self.freshSynth(because: "a write didn't start", cut: false)
-                self.endRender(state, gen: gen)
+            let delay = SpeechRenderPolicy.coalescingDelay(voice: wanted)
+            // Twenty-five milliseconds coalesces bursts of neural-voice navigation. Queued Read All sentences keep
+            // their FIFO order; a cancel invalidates the epoch before a provider is asked to do obsolete work.
+            nonisolated(unsafe) let prepared = utterance   // immutable after setup; handed to the provider's queue
+            queue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.startAppleRender(prepared, state: state, gen: gen, epoch: epoch, timing: timing, onStart: onStart)
             }
-            onQueue.async { [weak self] in started.set(); if self?.isRetired == true { return }   // a write queued before retiring is not started
-                self?.audioCalls.withLock { $0 += 1 }; writer.write(toWrite) { [weak self] buffer in
-                guard let self, !self.isRetired, let pcm = buffer as? AVAudioPCMBuffer else { return }   // retired: the buffer is dropped
+        }
+    }
+
+    private func startAppleRender(_ utterance: AVSpeechUtterance, state: UtteranceState, gen: UInt64, epoch: UInt64, timing: TimingBox, onStart: (@Sendable () -> Void)?) {
+        guard !isRetired, gen == generation, state.token.isActive, requestEpoch.withLock({ $0 }) == epoch else { return }
+        guard let slot = acquireSynth() else {
+            if !state.reportedPoolLimit {
+                state.reportedPoolLimit = true
+                onOutputChange?("speech recovery: renderer limit reached; waiting for a stopped slot, voice=\(state.voice)")
+            }
+            nonisolated(unsafe) let waitingUtterance = utterance   // immutable; only transferred after a slot is free
+            queue.asyncAfter(deadline: .now() + 0.025) { [weak self] in
+                self?.startAppleRender(waitingUtterance, state: state, gen: gen, epoch: epoch, timing: timing, onStart: onStart)
+            }
+            return
+        }
+        nonisolated(unsafe) let writer = slot.synth   // provider use is serialized on slot.queue
+        nonisolated(unsafe) let toWrite = utterance   // immutable after setup; same queue owns the write
+        let diagnosticVoice = state.voice
+        state.providerSlotID = synthPool.activeID
+        slot.queue.async { [weak self] in
+                guard let self, !self.isRetired, state.token.isActive, self.requestEpoch.withLock({ $0 }) == epoch else { return }
+                self.audioCalls.withLock { $0 += 1 }
+                var exception: NSString?
+                let wrote = TOCatch({ writer.write(toWrite) { [weak self] buffer in
+                guard let self, !self.isRetired, state.token.isActive, self.requestEpoch.withLock({ $0 }) == epoch,
+                      let pcm = buffer as? AVAudioPCMBuffer else { return }
                 self.queue.async {
-                    guard !self.isRetired, gen == self.generation else { return }
+                    guard !self.isRetired, gen == self.generation, state.token.isActive,
+                          self.requestEpoch.withLock({ $0 }) == epoch else { return }
                     state.buffers += 1
                     if pcm.frameLength == 0 {
                         // An empty buffer ends a part, not always the utterance: the delegate says when it is done.
                         // Should a voice never say, nothing more arriving within 2 s ends it.
                         let seen = state.buffers
-                        self.queue.asyncAfter(deadline: .now() + 2) {
-                            guard !self.isRetired, state.buffers == seen else { return }
+                        let gap = SpeechRenderPolicy.isNeuralProvider(state.voice) ? 4.0 : 2.0
+                        self.queue.asyncAfter(deadline: .now() + gap) {
+                            guard !self.isRetired, gen == self.generation, state.token.isActive, state.buffers == seen,
+                                  state.scheduled > 0 || !state.hasWords else { return }
                             self.endRender(state, gen: gen)
                         }
                         return
                     }
                     guard let out = self.convert(pcm), out.frameLength > 0 else { return }
                     self.applyVolume(out)
-                    self.outputHealth.scheduledFrames(for: state.outputIncident, sampleTime: self.outputSampleTime())
+                    self.outputHealth.scheduledFrames(for: state.outputIncident, sampleTime: self.outputSampleTime(), now: Self.outputClock)
                     if timing.value.firstBufferAt == nil {
                         timing.value.firstBufferAt = mach_absolute_time()
+                        self.noteRecoveredAudio(state, timing: timing.value)
                         self.onFirstAudio?(timing.value)
                     }
                     state.scheduled += 1
@@ -738,7 +834,8 @@ public final class SpeechPlayer: @unchecked Sendable {
                         }
                     }
                 }
-            } }
+            } }, &exception)
+            if !wrote { self.onOutputChange?("speech recovery: provider write raised an exception, voice=\(diagnosticVoice)") }
         }
     }
 
@@ -747,15 +844,16 @@ public final class SpeechPlayer: @unchecked Sendable {
     /// An external voice's buffer, on its way through the same steps as the Mac voice's: converted, volume, scheduled.
     private func deliver(_ pcm: AVAudioPCMBuffer, state: UtteranceState, gen: UInt64, timing: TimingBox, onStart: (@Sendable () -> Void)?) {
         queue.async {
-            guard !self.isRetired, gen == self.generation, !state.renderFinished || state.buffers > 0 else { return }
+            guard !self.isRetired, gen == self.generation, state.token.isActive else { return }
             state.buffers += 1
             guard pcm.frameLength > 0, let out = self.convert(pcm), out.frameLength > 0 else { return }
             if state.eq == nil { state.eq = SpeechEQ(self.eq, sampleRate: out.format.sampleRate) }
             state.eq?.run(out)
             self.applyVolume(out)
-            self.outputHealth.scheduledFrames(for: state.outputIncident, sampleTime: self.outputSampleTime())
+            self.outputHealth.scheduledFrames(for: state.outputIncident, sampleTime: self.outputSampleTime(), now: Self.outputClock)
             if timing.value.firstBufferAt == nil {
                 timing.value.firstBufferAt = mach_absolute_time()
+                self.noteRecoveredAudio(state, timing: timing.value)
                 self.onFirstAudio?(timing.value)
             }
             state.scheduled += 1
@@ -796,7 +894,7 @@ public final class SpeechPlayer: @unchecked Sendable {
         final class Answer: @unchecked Sendable { var value: Double? }
         let answer = Answer(), done = DispatchSemaphore(value: 0)
         queue.async { [self] in answer.value = progressOnQueue(); done.signal() }
-        return done.wait(timeout: .now() + 0.2) == .success ? answer.value : nil
+        return done.wait(timeout: .now() + 0.025) == .success ? answer.value : nil
     }
     private func progressOnQueue() -> Double? {
         guard !isRetired else { return nil }
@@ -820,6 +918,14 @@ public final class SpeechPlayer: @unchecked Sendable {
         var done = false
         var voice = ""
         var hasWords = false
+        var characterCount = 0
+        let token = SpeechRenderToken()
+        var startupTimeout: TimeInterval = 4
+        var recoveryAttempt = false
+        var requestEpoch: UInt64 = 0
+        var providerSlotID: Int?
+        var reportedPoolLimit = false
+        var pauseAfterMilliseconds = 0
         var source: String?
         var outputIncident: SpeechOutputIncident?
         /// The EQ as the utterance's first buffer came, its filters carried from buffer to buffer.
@@ -832,6 +938,12 @@ public final class SpeechPlayer: @unchecked Sendable {
         init(completion: (@Sendable (Bool) -> Void)?) { self.completion = completion }
     }
     private var pending: [UtteranceState] = []
+
+    private func noteRecoveredAudio(_ state: UtteranceState, timing: SpeechTiming) {
+        state.token.noteAudio()
+        guard state.recoveryAttempt else { return }
+        onOutputChange?("speech recovery: audio resumed voice=\(state.voice) characters=\(state.characterCount) request-to-audio-ms=\(Int(timing.requestToFirstBufferMs ?? 0))")
+    }
 
     private func finishIfDone(_ state: UtteranceState) {
         guard !isRetired, !state.done, state.renderFinished, state.played >= state.scheduled else { return }
@@ -858,7 +970,7 @@ public final class SpeechPlayer: @unchecked Sendable {
             let go = { [self] in
                 outputHealth.setPaused(false)
                 for state in pending where !state.done {
-                    state.outputIncident = outputHealth.request(hasWords: state.hasWords, now: Self.outputClock)
+                    state.outputIncident = outputHealth.request(hasWords: state.hasWords, now: Self.outputClock, renderingTimeout: state.startupTimeout)
                     if state.frames > 0 { outputHealth.scheduledFrames(for: state.outputIncident, sampleTime: outputSampleTime()) }
                 }
                 ensureRunning(reason: "resuming"); play(player); busyLock.lock(); paused = false; busyLock.unlock()
@@ -870,6 +982,7 @@ public final class SpeechPlayer: @unchecked Sendable {
 
     /// Stop now. Sub-buffer: the player node drops what it holds.
     public func cancel() {
+        requestEpoch.withLock { $0 &+= 1 }
         outputHealth.cancel()
         unheard.clear()
         queue.async { [self] in if !isRetired, dropHeldSpeech(source: nil) { return }; cancelOnQueue() }
@@ -979,6 +1092,7 @@ public final class SpeechPlayer: @unchecked Sendable {
         outputHealth.cancel()
         if let w = warmup { warmup = nil; for item in w.held { item.speech?.completion(false) } }
         generation &+= 1
+        renderRetry = nil
         current = nil
         let dropped = waiting
         waiting.removeAll()
@@ -986,13 +1100,15 @@ public final class SpeechPlayer: @unchecked Sendable {
         for item in dropped { item.completion?(false) }
         let cancelled = pending
         pending.removeAll(); noteBusy()
-        for s in cancelled where !s.done { s.done = true; s.completion?(false) }
+        for s in cancelled where !s.done { s.token.invalidate(); s.done = true; s.completion?(false) }
         externalCancel?(); externalCancel = nil
-        // Delegate cleared first, then stopped, each on the synthesizer's own queue. The references stay (here and in
-        // the idle list), so the objects live as long as the player does.
-        for (s, q) in [(synth, synthQueue)] + idleSynths {
-            nonisolated(unsafe) let s = s
-            q.async { s.delegate = nil; s.stopSpeaking(at: .immediate) }
+        // Delegate cleared first, then stopped, each on the synthesizer's own queue. The retained bounded slot
+        // array keeps provider objects alive through delayed callbacks and blocked stops.
+        for slot in synthSlots {
+            slot.queue.async {
+                var exception: NSString?
+                _ = TOCatch({ slot.synth.delegate = nil; slot.synth.stopSpeaking(at: .immediate) }, &exception)
+            }
         }
         var reason: NSString?
         for (name, stop) in [("player", { [player] in player.stop() }), ("tone node", { [toneNode] in toneNode.stop() }), ("engine", { [engine] in engine.stop() })] as [(String, () -> Void)] {
@@ -1010,6 +1126,8 @@ public final class SpeechPlayer: @unchecked Sendable {
         p.volume = volume; p.pitch = pitch; p.eq = eq; p.fallbackVoiceIdentifier = fallbackVoiceIdentifier
         p.onFirstAudio = onFirstAudio; p.onVoiceSilent = onVoiceSilent; p.onOutputChange = onOutputChange
         p.onOutputUnavailable = onOutputUnavailable
+        p.onRenderingRecovery = onRenderingRecovery
+        p.renderingRecoveryAllowed = renderingRecoveryAllowed
         p.onQueueStuck = onQueueStuck; p.externalRenderer = externalRenderer
         if let uid = chosenUID { p.outputDeviceUID = uid }
         return p
@@ -1100,19 +1218,54 @@ public final class SpeechPlayer: @unchecked Sendable {
         return player.playerTime(forNodeTime: time)?.sampleTime
     }
 
-    /// Kept independent of the renderer's shorter finish/timeout paths: an empty completed utterance must still
-    /// reach the four-second deadline. A stuck queue is handled separately by watchQueue.
+    /// First audio and output health share one bounded deadline. A silent renderer gets one reset and replay;
+    /// a second failure or a playback failure is delivered to the owner for VoiceOver handover.
     private func watchOutput() {
         queue.asyncAfter(deadline: .now() + 0.25) { [weak self] in
             guard let self, !self.isRetired else { return }   // a retired player's health check ends here
             if self.outputHealth.isWaiting {
                 let queued = self.pending.contains { !$0.done && $0.scheduled > $0.played }
                 if let failure = self.outputHealth.poll(now: Self.outputClock, sampleTime: self.outputSampleTime(), hasQueuedAudio: queued) {
-                    self.onOutputUnavailable?(self, failure)
+                    if failure.stage == .rendering, self.renderingRecoveryAllowed?() != false, self.recoverSilentRenderer() {
+                        // The same incident owns the single recovery allowance; a new queued sentence cannot reset it.
+                    } else if let callback = self.onOutputUnavailable {
+                        callback(self, failure)
+                    } else if failure.stage == .rendering {
+                        self.finishUnrenderedWithoutOwner()
+                    }
                 }
             }
             self.watchOutput()
         }
+    }
+
+    private func recoverSilentRenderer() -> Bool {
+        guard let c = current, c.gen == generation, c.state.token.isActive, c.state.scheduled == 0,
+              !c.state.recoveryAttempt, c.state.requestEpoch == requestEpoch.withLock({ $0 }), let replay = renderRetry else { return false }
+        let allowance = SpeechRenderPolicy.startupTimeout(voice: c.state.voice, characters: 0, retry: true)
+        guard outputHealth.retryRendering(now: Self.outputClock, timeout: allowance) else { return false }
+        c.state.token.invalidate()
+        c.state.renderFinished = true; c.state.done = true
+        pending.removeAll { $0 === c.state }; noteBusy()
+        freshSynth(because: "no first audio; single recovery attempt", cut: false)
+        externalCancel?(); externalCancel = nil
+        current = nil; rendering = false; renderRetry = nil
+        onOutputChange?("speech recovery: replay=1 voice=\(c.state.voice) characters=\(c.state.characterCount) first-audio allowance=\(Int(allowance))s provider-buffers=\(c.state.buffers)")
+        replay()
+        if let recovering = current?.state, recovering.recoveryAttempt { onRenderingRecovery?(recovering.token) }
+        return true
+    }
+
+    /// Standalone player clients may have no application owner. Finish them as interrupted after their one retry,
+    /// rather than leave every subsequent request waiting. The reader app installs a VoiceOver handover callback.
+    private func finishUnrenderedWithoutOwner() {
+        guard let c = current, c.state.scheduled == 0 else { outputHealth.cancel(); return }
+        c.state.token.invalidate(); c.state.renderFinished = true; c.state.done = true
+        freshSynth(because: "rendering failed after recovery", cut: false)
+        pending.removeAll { $0 === c.state }; noteBusy()
+        current = nil; renderRetry = nil; outputHealth.cancel()
+        c.state.completion?(false)
+        renderNext()
     }
 
     private func cancelOnQueue() {
@@ -1121,6 +1274,7 @@ public final class SpeechPlayer: @unchecked Sendable {
         if isRetired {
             // Bookkeeping and completions only: no engine, node or synthesizer call, no voice-silent report.
             generation &+= 1
+            renderRetry = nil
             current = nil
             let dropped = waiting
             waiting.removeAll()
@@ -1128,20 +1282,18 @@ public final class SpeechPlayer: @unchecked Sendable {
             for item in dropped { item.completion?(false) }
             let cancelled = pending
             pending.removeAll(); noteBusy()
-            for s in cancelled where !s.done { s.done = true; s.completion?(false) }
+            for s in cancelled where !s.done { s.token.invalidate(); s.done = true; s.completion?(false) }
             return
         }
         ensureRunning(reason: "before a cancel")
         let t0 = DispatchTime.now().uptimeNanoseconds
         defer { lastCancelMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000 }
-        // A run with words that produced no buffer in a third of a second before being cut counts as silent: a user
-        // hearing nothing presses keys, and each key cancelled the count (the code review, 17 Oct 2026).
-        if let c = current, c.state.hasWords, c.state.scheduled == 0, let at = c.state.startedAt, Date().timeIntervalSince(at) > 0.33 {
-            silentRuns += 1
-            if silentRuns >= 2 { silentRuns = 0; freshSynth(because: "two requests gave no sound", cut: false); onVoiceSilent?(c.state.voice) }
-        }
+        // Navigation cancellation is deliberate, not a failed utterance. Counting slow interrupted neural requests
+        // as silence repeatedly replaced their synthesizers while the user was holding an arrow (21 Dec 2026).
+        for state in pending { state.token.invalidate() }
         retireSynth()   // while `current` still says whether something was being rendered
         generation &+= 1
+        renderRetry = nil
         current = nil
         let dropped = waiting
         waiting.removeAll()

@@ -43,6 +43,8 @@ public final class AXHandler {
     var lastWebAreaFocus = Date.distantPast
     var webAreaFocusSkipped = 0
     var running = false
+    let panelFocusRead = AXWalkRunner<AXUIElement?>()
+    var panelFocusRequest = UUID()
 
     static let notifications = [
         kAXFocusedUIElementChangedNotification, kAXFocusedWindowChangedNotification, kAXSelectedTextChangedNotification,
@@ -124,13 +126,17 @@ public final class AXHandler {
         // is observed when it starts, or Spotlight went unread until TurnOver restarted (code review, 21 Oct 2026).
         workspaceTokens.append(nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] n in
             guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  Self.systemUIAgents.contains(app.bundleIdentifier ?? "") else { return }
+                  Self.systemUIAgents.contains(app.bundleIdentifier ?? "") || app.bundleIdentifier == FilePanel.serviceBundle else { return }
             // A moment for the new process to answer accessibility questions before its notifications are asked for.
             let pid = app.processIdentifier, bundle = app.bundleIdentifier
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
                 guard let self, self.running else { return }   // stopped meanwhile: no observer left behind
                 // Notification Centre relaunched: its banners come from the new process (issue 80: the old id was kept,
                 // so banners went unread until VO-O).
+                if bundle == FilePanel.serviceBundle {
+                    self.recoverFilePanelFocus()
+                    return
+                }
                 if bundle == "com.apple.notificationcenterui" { self.notificationCentrePid = pid }
                 self.observe(pid)
             }
@@ -141,7 +147,13 @@ public final class AXHandler {
         }
         if let front = NSWorkspace.shared.frontmostApplication { appActivated(front) }
         SystemPrompts.shared.start()
-        if !watchingSpotlightEscape { watchingSpotlightEscape = true; InputManager.passThroughWatchers.append { [weak self] g in self?.spotlightEscape(g) } }
+        if !watchingSpotlightEscape { watchingSpotlightEscape = true; InputManager.passThroughWatchers.append { [weak self] g in
+            self?.spotlightEscape(g)
+            if ["tab","escape","upArrow","downArrow","leftArrow","rightArrow","enter"].contains(g.keyName),
+               AXHandler.focusIsNativeDialog || ["tab","enter"].contains(g.keyName) {
+                self?.recoverFilePanelFocus()
+            }
+        } }
     }
     /// Processes that take the keyboard without becoming the active application. On macOS 27 Spotlight's panel is
     /// drawn by "Siri AI" (com.apple.campo): unwatched, Command Space said nothing and the letters typed went to
@@ -174,6 +186,8 @@ public final class AXHandler {
     public func stop() {
         guard running else { return }
         running = false
+        panelFocusRead.cancel()
+        panelFocusRequest = UUID()
         workspaceTokens.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         workspaceTokens.removeAll()
         for (_, obs) in observers { removeSource(obs) }

@@ -224,8 +224,9 @@ case "try":
     }
     let consents = PluginTry.currentConsents()
     if let why = PluginTry.refusal(bundle: bundle, steps: steps, consents: consents) { fail("Not tried: \(why).") }
-    // Either copy: the published TurnOver, or TurnOver Developer beside it (issue 248).
-    guard NSWorkspace.shared.runningApplications.contains(where: { [ActiveReader.published, ActiveReader.developer].contains($0.bundleIdentifier ?? "") }) else { fail("TurnOver isn't running.") }
+    // Only Nibras owns this tool's control socket and consent domain.
+    guard ActiveReader.nibrasIsRunning(NSWorkspace.shared.runningApplications
+        .filter { !$0.isTerminated }.compactMap { $0.bundleIdentifier }) else { fail("Nibras isn't running.") }
     let id = UUID().uuidString
     let result = PluginTry.resultsFolder.appendingPathComponent("\(id).json")
     // Through TurnOver's control channel, which takes only programs signed by TurnOver's developer.

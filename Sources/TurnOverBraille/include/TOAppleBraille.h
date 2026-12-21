@@ -7,6 +7,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// Focus VariBraille command, only for the five documented firmness levels; nil rejects other values.
+FOUNDATION_EXPORT NSData *_Nullable TOFocusFirmnessPacket(NSInteger percent);
+
 /// Releasing a display is distinct from asking for it: a driver may still be inside a poll, write or unload.
 typedef NS_ENUM(NSInteger, TOBrailleReleaseState) {
     TOBrailleReleaseStateOpen,
@@ -35,6 +38,9 @@ typedef NS_ENUM(NSInteger, TOBrailleReleaseState) {
 @property (readonly) BOOL isLoaded;
 /// Connected over Bluetooth.
 @property (readonly) BOOL isBluetooth;
+/// Experimental: send a Focus VariBraille command on the owning braille thread. Sent means transport success,
+/// not a device acknowledgement. No connection is opened, no firmware is changed, and nothing runs automatically.
+- (void)applyFocusFirmnessPercent:(NSInteger)percent completion:(void (^)(BOOL sent, NSString *detail))completion;
 /// Cells as ISO 11548-1 bytes (dot n is bit n-1).
 - (BOOL)writeCells:(NSData *)cells;
 /// The same without waiting: written on the braille thread, frames sent faster than the display takes them give way

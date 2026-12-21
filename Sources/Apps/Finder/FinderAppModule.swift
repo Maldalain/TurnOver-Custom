@@ -435,6 +435,7 @@ package final class FinderAppModule: AppModule {
 /// 10 Oct 2026: they were "graphic"). The kind is the Mac's own (Get Info's Kind): folder, alias, volume, PDF document.
 final class FinderItem: TurnOverObject {
     override var role: Role { .listItem }
+    override var name: String { FilePanelDetector.fileName(element) ?? super.name }
     override var roleText: String? { kind }
     private lazy var kind: String? = {
         var url = Self.fileURL(of: element)

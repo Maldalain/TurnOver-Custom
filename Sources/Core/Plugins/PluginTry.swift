@@ -23,7 +23,7 @@ public enum PluginTry {
     nonisolated public static let maxKeys = 30
     /// TurnOver's own settings domain, read and written directly: the plugin tool lives inside TurnOver.app and
     /// shares its bundle identifier, and the Mac refuses a suite named after your own bundle (tried 14 Oct 2026).
-    nonisolated static let domainName = "com.turnover.reader"
+    nonisolated static let domainName = "com.nibras.reader"
     nonisolated public static func currentConsents() -> [String: Date] {
         CFPreferencesAppSynchronize(domainName as CFString)
         return (CFPreferencesCopyAppValue(consentKey as CFString, domainName as CFString) as? [String: Date]) ?? [:]

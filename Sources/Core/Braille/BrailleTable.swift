@@ -27,6 +27,7 @@ public enum BrailleTable {
 
     static func cell(for u: UInt16) -> UInt8 {
         switch u {
+        case 0x2800...0x28FF: return UInt8(u - 0x2800)
         case 0x20...0x3F: return cells[Int(u) - 0x20]
         case 0x40...0x5F: return cells[Int(u) - 0x20] | dot7
         case 0x60...0x7E: return cells[Int(u) - 0x40]

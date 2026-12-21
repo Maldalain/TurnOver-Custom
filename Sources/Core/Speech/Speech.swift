@@ -54,6 +54,7 @@ public enum Speech {
 
     /// Stop now (NVDA: cancelSpeech). Every gesture does this before its script runs.
     public static func cancel(explicit: Bool = false) {
+        PersonalUtilities.cancelLive()
         ModeAnnouncement.cancelled(explicit: explicit)
         player?.cancel()
     }
@@ -99,14 +100,14 @@ public enum Speech {
     /// Put before a capital letter said on its own, so that it is said at a raised pitch (NVDA's capital pitch change).
     public static let capitalMark = "\u{F8F2}"
 
-    static func enqueue(_ text: String, language: String? = nil, onStart: (@Sendable () -> Void)? = nil, completion: (@Sendable (Bool) -> Void)? = nil) {
+    static func enqueue(_ text: String, language: String? = nil, onStart: (@Sendable () -> Void)? = nil, completion: (@Sendable (Bool) -> Void)? = nil, pauseAfterMilliseconds: Int = 0) {
         if text.contains(capitalMark) {
             // Raised only when the capital is the whole utterance; inside longer speech ("word A") the mark just goes.
             let plain = text.replacingOccurrences(of: capitalMark, with: "")
             if text.hasPrefix(capitalMark), !plain.contains(capitalMark), cleaned(plain).count <= 6 {
                 pitchNext = capitalPitch(pending: pitchNext, percent: config.speech.capitalPitch)
             }
-            return enqueue(plain, language: language, onStart: onStart, completion: completion)
+            return enqueue(plain, language: language, onStart: onStart, completion: completion, pauseAfterMilliseconds: pauseAfterMilliseconds)
         }
         if text.contains("\u{F8F0}") {
             // In another language's voice: TurnOver's words in the reader's voice, the text in the language's.
@@ -122,24 +123,24 @@ public enum Speech {
                 }
                 if !cur.trimmingCharacters(in: .whitespaces).isEmpty { parts.append((cur, inUI)) }
                 for (i, (t, isUI)) in parts.enumerated() {
-                    enqueue(t, language: isUI ? nil : language, onStart: i == 0 ? onStart : nil, completion: i == parts.count - 1 ? completion : nil)
+                    enqueue(t, language: isUI ? nil : language, onStart: i == 0 ? onStart : nil, completion: i == parts.count - 1 ? completion : nil, pauseAfterMilliseconds: i == parts.count - 1 ? pauseAfterMilliseconds : 0)
                 }
                 if parts.isEmpty { completion?(true) }
                 return
             }
-            return enqueue(text.replacingOccurrences(of: "\u{F8F0}", with: "").replacingOccurrences(of: "\u{F8F1}", with: ""), language: language, onStart: onStart, completion: completion)
+            return enqueue(text.replacingOccurrences(of: "\u{F8F0}", with: "").replacingOccurrences(of: "\u{F8F1}", with: ""), language: language, onStart: onStart, completion: completion, pauseAfterMilliseconds: pauseAfterMilliseconds)
         }
         // Unmarked text with no language given (a Word table cell, an object's name, a chat row): a piece in another
         // script goes to that language's voice, the rest stays in the reader's. Arabic cells in Word were silent
         // under an English voice (a tester, 12 Oct 2026). Only where letters beyond Latin appear.
-        if language == nil || Languages.voice(for: language) == nil, !splittingLanguages, config.speech.autoLanguageSwitching,
-           text.unicodeScalars.contains(where: { $0.value > 0x024F && CharacterSet.letters.contains($0) }) {
-            let pieces = Languages.splitByLanguage(text)
-            if pieces.contains(where: { $0.language != nil }) {
+        if !splittingLanguages, config.speech.autoLanguageSwitching, Languages.needsLanguageSplit(text, marked: language) {
+            let pieces = Languages.splitByLanguage(text, marked: language)
+            if !pieces.isEmpty && (pieces.count > 1 || (pieces[0].language != language)) &&
+                (language == nil || ["ar", "en"].contains(Languages.base(language ?? ""))) {
                 splittingLanguages = true
                 defer { splittingLanguages = false }
                 for (i, piece) in pieces.enumerated() {
-                    enqueue(piece.text, language: piece.language ?? language, onStart: i == 0 ? onStart : nil, completion: i == pieces.count - 1 ? completion : nil)
+                    enqueue(piece.text, language: piece.language, onStart: i == 0 ? onStart : nil, completion: i == pieces.count - 1 ? completion : nil, pauseAfterMilliseconds: i == pieces.count - 1 ? pauseAfterMilliseconds : 0)
                 }
                 return
             }
@@ -192,11 +193,56 @@ public enum Speech {
         // a capital said higher keeps the Mac voice (Kokoro has no pitch).
         // Private speech (a copied password, a two-factor code, what is typed) only to a helper signed by TurnOver's own
         // developer: otherwise the Mac's own voice says it.
-        let kokoro: String? = voice == nil && pitch == nil && (!privateNext || KokoroVoice.helperTrusted.value) && KokoroVoice.wanted(reading: readingNow) ? "external:" + KokoroVoice.voice : nil
+        let kokoro: String? = s.utf8.count <= 12_000 && !s.unicodeScalars.contains(where: { $0.value > 0x024F && CharacterSet.letters.contains($0) }) && voice == nil && pitch == nil && (!privateNext || KokoroVoice.helperTrusted.value) && KokoroVoice.wanted(reading: readingNow) ? "external:" + KokoroVoice.voice : nil
         // No player (the plugin tool and the tests start no speech): nothing to say it with (a plugin list crashed
         // here, 13 Oct 2026).
         guard player != nil else { finished(false); return }
-        player.speak(s, interrupt: false, voice: kokoro ?? voice, rate: voice == nil ? nil : Languages.rate(for: language), pitch: pitch, source: sourceNext, onStart: onStart, completion: finished)
+        let spoken = privateNext ? s : applyPronunciations(s, entries: config.speech.pronunciationEntries)
+        if let kokoro, spoken.utf8.count > 600, spoken.utf8.count <= 12_000, !privateNext {
+            let parts = naturalChunks(spoken, limit: 600)
+            for (index, part) in parts.enumerated() {
+                player.speak(part, interrupt: false, voice: kokoro, rate: nil, pitch: nil, source: sourceNext,
+                    onStart: index == 0 ? onStart : nil, completion: index == parts.count - 1 ? finished : nil,
+                    pauseAfterMilliseconds: index == parts.count - 1 ? pauseAfterMilliseconds : 0)
+            }
+            return
+        }
+        let safeVoice = spoken.utf8.count > 1200 ? voice : (kokoro ?? voice)
+        player.speak(spoken, interrupt: false, voice: safeVoice, rate: voice == nil ? nil : Languages.rate(for: language), pitch: pitch, source: sourceNext, onStart: onStart, completion: finished, pauseAfterMilliseconds: pauseAfterMilliseconds)
+    }
+    nonisolated package static func naturalChunks(_ text: String, limit: Int = 1200) -> [String] {
+        var parts: [String] = [], current = "", bytes = 0
+        for word in text.split(whereSeparator: { $0.isWhitespace }) {
+            let n = word.utf8.count
+            if n > limit { // pathological token: use bounded character chunks
+                if !current.isEmpty { parts.append(current); current = ""; bytes = 0 }
+                for character in word {
+                    let k = String(character).utf8.count
+                    if bytes + k > limit, !current.isEmpty { parts.append(current); current = ""; bytes = 0 }
+                    current.append(character); bytes += k
+                }
+            } else {
+                if bytes + n + 1 > limit, !current.isEmpty { parts.append(current); current = ""; bytes = 0 }
+                if !current.isEmpty { current += " "; bytes += 1 }
+                current += String(word); bytes += n
+                if bytes >= 600, let last = word.last, ".!?;".contains(last) { parts.append(current); current = ""; bytes = 0 }
+            }
+        }
+        if !current.isEmpty { parts.append(current) }
+        return parts
+    }
+    nonisolated private static let pronunciationCache = Locked<PronunciationRules?>(nil)
+    nonisolated package static func applyPronunciations(_ text: String, entries: [String: String]) -> String {
+        guard !entries.isEmpty else { return text }
+        pronunciationCache.lock.lock()
+        let rules: PronunciationRules
+        if let cached = pronunciationCache.unsafeValue, cached.entries == entries { rules = cached }
+        else {
+            rules = PronunciationRules(entries: entries)
+            pronunciationCache.unsafeValue = rules
+        }
+        pronunciationCache.lock.unlock()
+        return rules.applying(to: text)
     }
     private static var pitchNext: Float?
     /// The log line for an utterance with its own pitch: lowered (a deleted character or word), raised (a capital), or just changed.
@@ -572,7 +618,8 @@ public enum Speech {
             // Never "unknown": it tells nothing ("Download details, unknown, 722 MB of 787 MB" in an installer,
             // 18 Oct 2026).
             // (The app's own words are checked for "unknown"; TurnOver's by the role, as they may be translated.)
-            if let words = obj.roleText { if words.lowercased() != "unknown" { parts.append(words) } }
+            if role == .link, WebTextInfo.linkVisited(obj.element) == true { parts.append(WebTextInfo.linkRoleSpeech(obj.element)) }
+            else if let words = obj.roleText { if words.lowercased() != "unknown" { parts.append(words) } }
             else if role != .unknown { parts.append(role.displayString) }
         }
         let reportsText = obj.hasNavigableText && reason != .focusEntered && reason != .mouse
@@ -638,10 +685,51 @@ public enum Speech {
     // MARK: - Text
 
     /// Speak a range (NVDA: speakTextInfo). A character unit is spelled; a blank range says "blank".
+    private static var lastEditorRead: (range: TextInfo, source: String, selection: Bookmark)?
+
+    public static func clearLastEditorRead() { lastEditorRead = nil }
+
+    public static func selectLastEditorRead() {
+        guard let saved = lastEditorRead, let editor = API.focusObject as? EditableText,
+              !editor.isInWebContent, editor.role != .passwordEdit, (editor.axRole == "AXTextArea" || editor.role == .document),
+              editor.isSameElement(as: saved.range.obj),
+              let current = try? editor.makeTextInfo(.selection), current.bookmark == saved.selection,
+              saved.range.end <= current.storyLength(),
+              current.textRange(saved.range.start, saved.range.end) == saved.source else {
+            Speech.speakMessage("No recent text to select in this editor"); return
+        }
+        let target = current.copy()
+        target.start = saved.range.start; target.end = saved.range.end
+        target.updateSelection()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            guard API.focusObject?.isSameElement(as: editor) == true,
+                  let selected = try? editor.makeTextInfo(.selection), selected.bookmark == target.bookmark else {
+                Speech.speakMessage("The editor did not confirm the selection"); return
+            }
+            Braille.focusOrCaretMoved()
+            Speech.speakMessage("Selected, \(saved.source)")
+        }
+    }
+
     public static func speakTextInfo(_ info: TextInfo, unit: TextUnit? = nil, reason: OutputReason, onStart: (@Sendable () -> Void)? = nil, completion: (@Sendable (Bool) -> Void)? = nil) {
+        if reason == .caret || reason == .query {
+            if let editor = info.obj as? EditableText, !editor.isInWebContent, editor.role != .passwordEdit, (editor.axRole == "AXTextArea" || editor.role == .document),
+               API.focusObject?.isSameElement(as: editor) == true, !info.isCollapsed,
+               let selection = try? editor.makeTextInfo(.selection) {
+                lastEditorRead = (info.copy(), info.text, selection.bookmark)
+            } else { lastEditorRead = nil }
+        }
         lastRaw = info.text; rawPending = true
         let language = unit == .character ? Languages.forCharacter(info.text, marked: info.language(at: info.start)) : info.language()
         let speech = textInfoSpeech(info, unit: unit, reason: reason)
+        if reason != .sayAll, unit != .character, !info.text.isEmpty,
+           PersonalUtilities.translateLive(lastRaw, deliver: { [raw = lastRaw] translated, target in
+               let spoken = speech.range(of: raw).map { speech.replacingCharacters(in: $0, with: translated) } ?? translated
+               enqueue(spoken, language:target, onStart:onStart, completion:completion)
+           }) { return }
+        if config.general.formatVoicePitch, let f = info.formatField(), unit != .character, reason != .sayAll {
+            if f.bold { pitchNext = 0.85 } else if f.italic { pitchNext = 1.15 }
+        }
         // A character in another language: "spelling error" in the interface's voice, the letter in its own (the
         // Arabic voice said the English words; a tester, 12 Oct 2026).
         if unit == .character, language != nil, !characterPrefix.isEmpty, speech.hasPrefix(characterPrefix + " ") {
@@ -690,6 +778,8 @@ public enum Speech {
         let spellingError = String(localized: "spelling error", comment: "Said before a misspelled word")
         var text = info.text
         var prefix: [String] = []
+        info.pendingListPrefix.removeAll()
+        info.pendingListSuffix.removeAll()
         if unit != .character {
             let fields = info.controlFieldSpeech()
             prefix.append(contentsOf: fields.prefix)
@@ -704,12 +794,13 @@ public enum Speech {
         if unit == .character, reason != .sayAll {
             let now = format?.misspelled ?? false
             wasInMisspelling = inMisspelling
-            if !now, wasInMisspelling, config.documentFormatting.spellingErrors == .speech { prefix.append(String(localized: "out of spelling error", comment: "Moving by character out of a misspelled word")) }
+            if !Proofreading.enabled, !now, wasInMisspelling, config.documentFormatting.spellingErrors == .speech { prefix.append(String(localized: "out of spelling error", comment: "Moving by character out of a misspelled word")) }
             inMisspelling = now
         } else if reason != .sayAll {
             inMisspelling = false
         }
-        if let f = format, !f.isEmpty {
+        if reason != .sayAll, Proofreading.enabled { prefix.append(contentsOf: Proofreading.announcements(info, field:format, unit:unit)) }
+        if !Proofreading.enabled, let f = format, !f.isEmpty {
             // NVDA reports formatting changes as the caret moves when configured; by default only spelling errors and headings.
             if f.misspelled, unit != .character || !wasInMisspelling {
                 switch config.documentFormatting.spellingErrors {
@@ -736,7 +827,7 @@ public enum Speech {
             return (prefix + [Symbols.spelled(text, locale: characterLocale(info, text))]).joined(separator: " ")
         }
         // A misspelled word inside the line, not only at its start: "spelling error" before it, as NVDA says it.
-        if reason != .sayAll, unit == .line || unit == .paragraph || unit == .sentence, config.documentFormatting.spellingErrors != .off {
+        if !Proofreading.enabled, reason != .sayAll, unit == .line || unit == .paragraph || unit == .sentence, config.documentFormatting.spellingErrors != .off {
             let ranges = info.misspelledRanges()
             if !ranges.isEmpty {
                 // By offset, last to first ("cat" after "concatenate" was marked in the wrong place: code review, 16 Oct 2026).
@@ -775,6 +866,9 @@ public enum Speech {
             }
             if !words.isEmpty { text = text.trimmingCharacters(in: .whitespaces) + words.map { partMark + $0 }.joined() }
         }
+        func withListContext(_ content: String) -> String {
+            ([ui(info.pendingListPrefix.joined(separator: ", ")), content, ui(info.pendingListSuffix.joined(separator: ", "))]).filter { !$0.isEmpty }.joined(separator: partMark)
+        }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             // NVDA: a line of only whitespace is "blank"; a lone space or tab is named.
@@ -785,15 +879,18 @@ public enum Speech {
             let isField = ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(info.obj.element.role)
             if text.count == 1, let c = text.first, c != "\r", c != "\n", c != "\u{2029}", c != "\u{a0}",
                !wholeValueIsWhitespace(lineText: text, storyLength: info.storyLength(), isField: isField) { return (prefix + [Symbols.name(of: c)]).joined(separator: " ") }
-            onlyBlank = prefix.isEmpty
-            return (prefix + [Phrases.blank]).joined(separator: " ")
+            onlyBlank = prefix.isEmpty && info.pendingListPrefix.isEmpty && info.pendingListSuffix.isEmpty
+            if !config.general.announceBlankLines, unit == .line || unit == .paragraph, !isField || info.storyLength() > 1 {
+                return withListContext(prefix.joined(separator: " "))
+            }
+            return withListContext((prefix + [Phrases.blank]).joined(separator: " "))
         }
         let letterLocale = trimmed.count == 1 ? characterLocale(info, trimmed) : nil
         // VoiceOver's order: the words, then what they are, innermost first ("AppleVis, heading level 1").
         if config.documentFormatting.rolesAfterText, !prefix.isEmpty {
-            return ([processed(trimmed, locale: letterLocale)] + [ui(prefix.reversed().joined(separator: ", "))]).filter { !$0.isEmpty }.joined(separator: ", ")
+            return withListContext(([processed(trimmed, locale: letterLocale)] + [ui(prefix.reversed().joined(separator: ", "))]).filter { !$0.isEmpty }.joined(separator: ", "))
         }
-        return ([ui(prefix.joined(separator: " "))] + [processed(trimmed, locale: letterLocale)]).filter { !$0.isEmpty }.joined(separator: " ")
+        return withListContext(([ui(prefix.joined(separator: " "))] + [processed(trimmed, locale: letterLocale)]).filter { !$0.isEmpty }.joined(separator: " "))
     }
 
     // MARK: - Typing

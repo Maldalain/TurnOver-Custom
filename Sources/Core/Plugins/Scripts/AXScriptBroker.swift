@@ -147,7 +147,7 @@ package final class AXScriptBroker: ScriptBroker {
     /// compared without regard to case, against the bundle identifier of the app that really owns the item.
     nonisolated package static func isForbiddenApp(_ bundle: String) -> Bool {
         let b = bundle.lowercased()
-        return b == "com.turnover" || b.hasPrefix("com.turnover.") || PluginPolicy.scriptForbiddenApps.keys.contains { $0.lowercased() == b }
+        return b == "com.turnover" || b.hasPrefix("com.turnover.") || b == "com.nibras" || b.hasPrefix("com.nibras.") || PluginPolicy.scriptForbiddenApps.keys.contains { $0.lowercased() == b }
     }
 
     /// Whether this plugin may deal with the process: one of its named apps, decided as ProfilesPlugin decides which

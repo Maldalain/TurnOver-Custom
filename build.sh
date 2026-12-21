@@ -4,7 +4,7 @@
 # with the Apple Development identity (so the Accessibility grant survives
 # rebuilds), install it to /Applications and relaunch it.
 #
-# Read the newest file in ~/Library/Application Support/TurnOver/logs/ afterwards.
+# Read the newest file in ~/Library/Application Support/Nibras/logs/ afterwards.
 #
 # Builds outside the project directory: extended attributes on files in the
 # source folder (from a synced folder, for one) make codesign refuse bundles.
@@ -29,7 +29,7 @@ BUNDLEID="com.turnover.reader"; FEEDURL="https://doll-eye.github.io/turnover-upd
 DEVELOPER="${TURNOVER_DEVELOPER:-auto}"
 if [ "$DEVELOPER" = auto ]; then case "$IDENTITY" in *"(AV65T28PQ7)"*) DEVELOPER=0 ;; *) DEVELOPER=1 ;; esac; fi
 if [ "$DEVELOPER" = 1 ]; then
-  APPNAME="TurnOver Developer"; BUNDLEID="com.turnover.reader.developer"; FEEDURL=""
+  APPNAME="Nibras"; BUNDLEID="com.nibras.reader"; FEEDURL=""
   echo "build.sh: building TurnOver Developer, to sit beside the published TurnOver (TURNOVER_DEVELOPER=0 builds TurnOver itself)"
 fi
 APP="$BUILD/$APPNAME.app"
@@ -284,8 +284,8 @@ if [ "$TURNOVER_STRIP" = 1 ]; then
   strip -x "$APP/Contents/Frameworks/libTurnOverCore.dylib" || { echo "STOP: strip failed on the core library"; exit 1; }   # keeps what the programs link against
   echo "Stripped: $(nm "$APP/Contents/MacOS/turnover" 2>/dev/null | wc -l | tr -d ' ') names left in turnover; unstripped copies in ~/Library/Developer/TurnOver/symbols"
 fi
-sign --force --sign "$IDENTITY" --identifier com.turnover.key "$KEYAPP"
-sign --force --sign "$IDENTITY" --identifier com.turnover.settings "$SETAPP"
+sign --force --sign "$IDENTITY" --identifier com.nibras.key "$KEYAPP"
+sign --force --sign "$IDENTITY" --identifier com.nibras.settings "$SETAPP"
 # Sparkle inside out, as its documentation sets out (a published build is signed again for distribution).
 SPK="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
 for f in "$SPK/XPCServices/Installer.xpc" "$SPK/XPCServices/Downloader.xpc" "$SPK/Autoupdate" "$SPK/Updater.app" "$APP/Contents/Frameworks/Sparkle.framework"; do
@@ -316,7 +316,7 @@ fi
 
 if [ "$1" != "--no-install" ]; then
   # A restart, not a quit: TurnOver leaves VoiceOver as it is (it turns VoiceOver on when it really goes).
-  mkdir -p "$HOME/Library/Application Support/TurnOver" && touch "$HOME/Library/Application Support/TurnOver/restarting"
+  mkdir -p "$HOME/Library/Application Support/Nibras" && touch "$HOME/Library/Application Support/Nibras/restarting"
   # Never replace a working TurnOver with a broken bundle: on 8 Oct 2026 an install left no executable, and no screen
   # reader at all until VoiceOver was started by hand.
   if [ ! -x "$APP/Contents/MacOS/turnover" ] || ! codesign --verify "$APP" >/dev/null 2>&1; then
@@ -329,7 +329,7 @@ if [ "$1" != "--no-install" ]; then
   # against files no longer there) and it shows TurnOver as off until reopened (issue 77; again on 25 Oct 2026).
   pkill -x turnover-settings 2>/dev/null || true
   # Not for a developer build beside the published TurnOver: the published copy's helper answers the key for both.
-  if [ "$DEVELOPER" != 1 ] || [ ! -d "/Applications/TurnOver.app" ]; then pkill -f "com.turnover.key" 2>/dev/null || true; fi
+  if [ "$DEVELOPER" != 1 ] || [ ! -d "/Applications/TurnOver.app" ]; then pkill -f "com.nibras.key" 2>/dev/null || true; fi
   pkill -x turnover 2>/dev/null || true
   sleep 0.5
   rm -rf "$INSTALL"
@@ -344,7 +344,7 @@ if [ "$1" != "--no-install" ]; then
   i=0; while [ $i -lt 10 ] && ! pgrep -x turnover >/dev/null; do sleep 0.5; i=$((i+1)); done
   if ! pgrep -x turnover >/dev/null; then echo "TurnOver did not start; starting VoiceOver"; open -a VoiceOver; fi
   sleep 2
-  LOG=$(ls -t "$HOME/Library/Application Support/TurnOver/logs/turnover-"*.log 2>/dev/null | head -1)
+  LOG=$(ls -t "$HOME/Library/Application Support/Nibras/logs/turnover-"*.log 2>/dev/null | head -1)
   echo "Installed and launched: $INSTALL"
   echo "Log: $LOG"
 fi

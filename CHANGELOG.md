@@ -2,6 +2,23 @@
 
 The newest build is first. "Reported by a tester" marks a fix for something a tester sent in. Thank you.
 
+## 12.2, build 122.1
+
+### New to try
+
+- Keep Space held while tapping successive braille dot commands. Release the dots between commands; release Space after the last command without inserting an extra space.
+- Choose Left, Right or None for braille status cells in Settings. Status cells and split context now share the same layout and routing offsets, including 14-cell displays.
+- Braille Settings groups connection, tables, typing, messages, cursor, status/context and reading controls. Saved display preferences show the tables and scrolling actually in use.
+- Settings groups its sections and moves notifications, date/time/prayers and dictionary/translation into their own pages. Find settings is one search field; Command-F focuses it without adding a button among the page controls.
+- Focus displays have an experimental dot-firmness control with five levels and an explicit Apply button. It uses the connected display transport, reports send errors, and never applies itself at startup. A successful send does not prove the physical effect; that requires testing on the display.
+
+### Fixed
+
+- Settings Tab navigation follows the accessibility tree so sidebar controls do not appear between unrelated page controls when the page scrolls.
+- Pronunciation expressions compile when the dictionary changes, instead of for every phrase; sentence-boundary and proofreading expressions are reused. Sound-set folders are not scanned after every Settings change.
+- Arabic combining marks stay inside a word expanded at the braille cursor. Unicode braille characters are preserved; invalid translation maps fall back to computer braille rather than routing to an invented position.
+- Proofreading correctly detects tabs and missing spaces after Arabic or English punctuation, and reports the same kind of issue again when moving to another line or paragraph.
+
 ## 2.0, build 25.3
 
 ### New to try

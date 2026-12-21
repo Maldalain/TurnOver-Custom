@@ -4,7 +4,7 @@
 import Foundation
 
 nonisolated public enum AppPaths {
-    public static let name = "TurnOver"
+    public static let name = "Nibras"
     /// The app's name before 3 Oct 2026, spelled out so no renaming of the source can turn it into `name` again (it
     /// did once: the folder was then "migrated" into itself and its logs deleted at every start).
     static let oldName = String(["B", "o", "s", "u", "n"])
@@ -13,7 +13,21 @@ nonisolated public enum AppPaths {
     public static let support: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let new = base.appendingPathComponent(name, isDirectory: true)
-        migrate(from: base.appendingPathComponent(oldName, isDirectory: true), to: new)
+        // Import a copy, never remove or mutate the former reader's data or trust records.
+        let fm = FileManager.default
+        let marker = new.appendingPathComponent(".migration-completed")
+        if !fm.fileExists(atPath: marker.path) {
+            try? fm.createDirectory(at: new, withIntermediateDirectories: true)
+            let previous = base.appendingPathComponent("TurnOver", isDirectory: true)
+            for name in ["settings.json", "profiles", "personal-bookmarks.json", "positions.json", "Sound Sets"] {
+                let source = previous.appendingPathComponent(name)
+                let target = new.appendingPathComponent(name)
+                if !fm.fileExists(atPath: target.path), fm.fileExists(atPath: source.path) {
+                    try? fm.copyItem(at: source, to: target)
+                }
+            }
+            try? Data().write(to: marker)
+        }
         try? FileManager.default.createDirectory(at: new, withIntermediateDirectories: true)
         return new
     }()
@@ -22,7 +36,7 @@ nonisolated public enum AppPaths {
     public static let pluginBriefs: URL = {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let new = home.appendingPathComponent("\(name) Plugins", isDirectory: true)
-        migrate(from: home.appendingPathComponent("\(oldName) Plugins", isDirectory: true), to: new)
+
         return new
     }()
 

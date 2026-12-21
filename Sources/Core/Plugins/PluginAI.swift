@@ -178,6 +178,40 @@ public enum PluginAI: String, CaseIterable {
         NSWorkspace.shared.open(g)
     }
 
+    /// Accept a local archive by path, including paths copied from Finder. No executable package is loaded directly.
+    static func installAddonPackage() {
+        LineInput.ask("Path to TurnOver add-on package, including .turnover-addon or .zip") { raw in
+            guard let raw else { return }
+            installAddonPath(raw)
+        }
+    }
+    static func installCopiedAddon() {
+        if let file = NSPasteboard.general.string(forType: .fileURL), let url = URL(string: file), url.isFileURL {
+            installAddonPath(url.path)
+        } else if let path = NSPasteboard.general.string(forType: .string) { installAddonPath(path) }
+        else { Speech.speakMessage("Copy the add-on file or its path in Finder first") }
+    }
+    private static func installAddonPath(_ raw: String) {
+            let path = (raw.trimmingCharacters(in: .whitespacesAndNewlines) as NSString).expandingTildeInPath
+            let url = URL(fileURLWithPath: path)
+            guard ["turnover-addon","zip"].contains(url.pathExtension.lowercased()) else { Speech.speakMessage("Choose a TurnOver add-on archive"); return }
+            DispatchQueue.global(qos: .utility).async {
+                do {
+                    let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                    guard size > 0, size <= PluginArchive.maxExpandedBytes else {
+                        throw NSError(domain: "TurnOver", code: 12, userInfo: [NSLocalizedDescriptionKey: "Invalid add-on archive size"])
+                    }
+                    let result = try PluginArchive.unpack(Data(contentsOf: url))
+                    DispatchQueue.main.async {
+                        defer { try? FileManager.default.removeItem(at: result.tmp) }
+                        install(folder: result.folder)
+                    }
+                } catch {
+                    let message = error.localizedDescription
+                    DispatchQueue.main.async { Speech.speakMessage("Could not install add-on: " + message) }
+                }
+            }
+    }
     private static var pendingInstall: (String, Date)?
     public static func installFromClipboard() {
         guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else { Speech.speakMessage(String(localized: "The clipboard has no text", comment: "Spoken message")); return }
