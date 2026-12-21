@@ -12,7 +12,7 @@ import TurnOverControl
 import TurnOverObjC
 
 // The reader this helper belongs to: TOReaderID in its Info.plist (build.sh writes it), else TurnOver's bundle id.
-let ownReaderID = (Bundle.main.object(forInfoDictionaryKey: "TOReaderID") as? String) ?? ActiveReader.published
+let ownReaderID = (Bundle.main.object(forInfoDictionaryKey: "TOReaderID") as? String) ?? ActiveReader.nibras
 
 /// The reader the key starts and stops: the copy last started, when a developer build sits beside the published
 /// TurnOver and that copy is still installed (issue 248, 7 Nov 2026); otherwise the one this helper is inside.
@@ -23,7 +23,7 @@ var readerID: String {
 }
 
 // One copy only.
-if NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "com.turnover.key").count > 1 { exit(0) }
+if NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "com.nibras.key").count > 1 { exit(0) }
 
 /// TurnOver.app: this helper lives in TurnOver.app/Contents/Library/LoginItems/TurnOver Key.app.
 /// TurnOver itself: the copy this helper is inside, if it still exists; else wherever macOS knows TurnOver to be.
@@ -35,7 +35,7 @@ func readerApp() -> URL {
     let inside = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     if inside.pathExtension == "app", FileManager.default.fileExists(atPath: inside.appendingPathComponent("Contents/MacOS").path) { return inside }
     if let found = NSWorkspace.shared.urlForApplication(withBundleIdentifier: readerID) { return found }
-    return URL(fileURLWithPath: "/Applications/TurnOver.app")
+    return URL(fileURLWithPath: "/Applications/Nibras.app")
 }
 
 /// A soft two-note bell, as TurnOver's own: rising as it starts, falling as it goes (VoiceOver may be talking).
@@ -76,7 +76,7 @@ final class Voice {
     func say(_ text: String) {
         let u = AVSpeechUtterance(string: text)
         let settings = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("TurnOver/settings.json")
+            .appendingPathComponent("Nibras/settings.json")
         if let data = try? Data(contentsOf: settings),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let speech = json["speech"] as? [String: Any] {
             if let id = speech["voice"] as? String, let v = AVSpeechSynthesisVoice(identifier: id) { u.voice = v }
@@ -234,7 +234,7 @@ final class Key {
             let coexist = (CFPreferencesCopyAppValue("coexist" as CFString, readerID as CFString) as? Bool) ?? false
             if coexist {
                 DispatchQueue.global(qos: .userInitiated).async {
-                    let answered = ControlClient.send(["op": "toggle"], folder: "TurnOver", waitFor: 1.0).answer?["op"] as? String == "ack"
+                    let answered = ControlClient.send(["op": "toggle"], folder: "Nibras", waitFor: 1.0).answer?["op"] as? String == "ack"
                     DispatchQueue.main.async { MainActor.assumeIsolated {
                         if answered { self.note("TurnOver toggled by Command+Control+Period (still running)"); return }
                         self.quitReader(app)
@@ -253,7 +253,7 @@ final class Key {
     }
     /// TurnOver's record of the Activity it put into VoiceOver's settings in builds before 18 Oct 2026, still there.
     private func oldActivityInstalled() -> Bool {
-        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/TurnOver/voiceover-activity.json")
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Nibras/voiceover-activity.json")
         return (try? String(contentsOf: url, encoding: .utf8))?.contains("\"installed\":true") ?? false
     }
     private var quitPending = false
@@ -307,7 +307,7 @@ final class Key {
 // One helper only. macOS starts it as a login item while TurnOver may also start it; two answered the shortcut
 // together and would both restart TurnOver (a tester account, 5 Oct 2026). The later one leaves.
 let me = ProcessInfo.processInfo.processIdentifier
-let others = NSRunningApplication.runningApplications(withBundleIdentifier: "com.turnover.key").filter { $0.processIdentifier != me }
+let others = NSRunningApplication.runningApplications(withBundleIdentifier: "com.nibras.key").filter { $0.processIdentifier != me }
 if let other = others.first, (other.launchDate ?? .distantPast) <= Date() {
     exit(0)
 }

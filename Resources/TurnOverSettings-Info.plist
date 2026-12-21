@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>TurnOver Settings</string>
+	<string>Nibras Settings Centre</string>
 	<key>CFBundleExecutable</key>
 	<string>turnover-settings</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.turnover.settings</string>
+	<string>com.nibras.settings</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>TurnOver Settings</string>
+	<string>Nibras Settings Centre</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

@@ -46,6 +46,11 @@ extension AXHandler {
         AXHealth.heardFrom(pid: element.pid)   // a sign of life: what was silent in the app is looked at again now
         guard running else { return }
         let pid = element.pid
+        // Open/Save helpers may stay alive after their owner goes into the background.
+        if NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == FilePanel.serviceBundle,
+           !FilePanelDetector.servesFront(pid) { return }
+        // Recover a hosted panel also when its parent app, not its helper, reports the opening.
+        if [kAXWindowCreatedNotification,kAXSheetCreatedNotification].contains(name) { recoverFilePanelFocus() }
         // A banner from Notification Centre (a message, a calendar alert): read as it appears, as VoiceOver and NVDA do
         // (a tester, 6 Oct 2026). The banner is a group of subrole AXNotificationCenterAlert, with title, subtitle and
         // body texts, in a "Notification Center" window (measured 8 Oct 2026).

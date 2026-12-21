@@ -19,6 +19,7 @@ public enum PluginPolicy {
         "com.apple.Terminal": "Terminal", "com.googlecode.iterm2": "iTerm", "dev.warp.Warp-Stable": "Warp",
         "net.kovidgoyal.kitty": "kitty", "com.github.wez.wezterm": "WezTerm", "com.mitchellh.ghostty": "Ghostty",
         "com.turnover.reader": "TurnOver", "com.turnover.reader.developer": "TurnOver Developer",
+        "com.nibras.reader": "Nibras", "com.nibras.settings": "Nibras Settings Centre", "com.nibras.key": "Nibras Key",
         "com.apple.Safari": "Safari", "com.google.Chrome": "Chrome", "org.mozilla.firefox": "Firefox",
         "com.microsoft.edgemac": "Edge", "com.brave.Browser": "Brave", "company.thebrowser.Browser": "Arc",
         "com.operasoftware.Opera": "Opera", "com.vivaldi.Vivaldi": "Vivaldi",
@@ -162,7 +163,7 @@ public enum PluginPolicy {
         let acting = Set(m.abilities ?? []).intersection(closedAppRefusedAbilities).sorted()
         for app in m.apps {
             if let what = scriptForbiddenApps[app] { out.append("a script may not work in \(what) (\(app))") }
-            else if app == "com.turnover" || app.hasPrefix("com.turnover.") { out.append("a script may not work in TurnOver itself (\(app))") }
+            else if app == "com.turnover" || app.hasPrefix("com.turnover.") || app == "com.nibras" || app.hasPrefix("com.nibras.") { out.append("a script may not work in TurnOver itself (\(app))") }
             else if app == PluginManifest.everyApp {}   // everywhere: judged against the app really in front, when it asks
             else if isClosedApp(app), !acting.isEmpty {
                 out.append("a script may only read and speak in \(closedApps[app] ?? app) (\(app)): take \(acting.joined(separator: ", ")) out of abilities, or leave that app out")

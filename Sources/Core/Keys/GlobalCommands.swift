@@ -61,13 +61,15 @@ public final class GlobalCommands: ScriptableObject {
             PluginMaker.open()
         }.isAvailable = { Edition.includesPlugins }
         script("dateTime", String(localized: "Reports the time. Pressed twice, reports the date", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+f12"], category: sys) { _ in   // NVDA+F12; TurnOver Shift T (a tester's preference) removed, 12 Oct 2026
-            let f = DateFormatter()
-            if ScriptHandler.lastScriptRepeatCount > 0 { f.dateStyle = .full; f.timeStyle = .none } else { f.dateStyle = .none; f.timeStyle = .short }
+            if ScriptHandler.lastScriptRepeatCount > 0 { PersonalUtilities.reportDate(); return }
+            let f = DateFormatter(); f.dateStyle = .none; f.timeStyle = .short
             Speech.speakMessage(f.string(from: Date()))
         }
         script("describeImage", String(localized: "Describes the picture under TurnOver's cursor: what it shows and any text in it; anywhere else, what the window looks like", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: sys) { _ in
             ImageDescriber.describeCurrent()
         }
+        script("imageFollowUp", "Ask a question about the last described image", gestures: [], category: sys) { _ in ImageDescriber.askFollowUp() }
+        script("imageClearCapture", "Clear the last captured image from memory", gestures: [], category: sys) { _ in ImageDescriber.clearCapture() }
         // Windows style: Enter presses the focused button, as on a PC ("in windows mode enter should do things",
         // Reminders' Add Reminder, 10 Oct 2026). On the Mac, Return is kept for a window's default button.
         script("pressFocusedWithEnter", String(localized: "Windows style: Enter presses the focused button or link", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:enter", "kb:numpadEnter"], category: sys) { g in
@@ -166,6 +168,12 @@ public final class GlobalCommands: ScriptableObject {
         script("toggleKeyboardStyle", String(localized: "Switch keyboard style; goes round VoiceOver keys, NVDA keys and JAWS keys", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: sys) { _ in
             GlobalCommands.toggleKeyboardStyle()
         }
+        script("toggleVerboseLogging", "Toggle detailed diagnostic logging", gestures: [], category: sys) { _ in
+            let enabled = Log.level > .io
+            UserDefaults.standard.set(enabled, forKey: "verboseLogging")
+            Log.level = enabled ? .io : .info
+            Speech.speakMessage(enabled ? "Detailed diagnostic logging on" : "Detailed diagnostic logging off")
+        }
         // "That was wrong" (6 Oct 2026): one key at the moment something goes wrong; the marks go in the next report.
         script("markProblem", String(localized: "Mark a problem; marks this moment as something TurnOver got wrong, for your next feedback report", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: sys) { _ in
             // Only ever marks: a second press no longer sends a report (it carries recent speech, and a key pressed
@@ -179,7 +187,7 @@ public final class GlobalCommands: ScriptableObject {
             Speech.speakMessage(hinted ? String(localized: "marked", comment: "A moment marked for feedback")
                 : String(localized: "Marked. Carry on; when you're ready, send your marked moments from the TurnOver menu, Send feedback, or forget them there.", comment: "The first moment marked for feedback"))
         }
-        script("toggleInputHelp", String(localized: "Turns input help on or off: every key says what it does", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+1"], category: sys, bypassInputHelp: true) { _ in
+        script("toggleInputHelp", String(localized: "Turns input help on or off: every key says what it does", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+1", "kb:turnover+control+1"], category: sys, bypassInputHelp: true) { _ in
             InputManager.toggleInputHelp()
         }
         script("toggleSpeakTypedCharacters", String(localized: "Cycles speaking of typed characters: off, only in edit controls, always", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+2"], category: speechCat) { _ in
@@ -331,7 +339,7 @@ public final class GlobalCommands: ScriptableObject {
         script("nvdaReportFormatting", String(localized: "Reports the formatting at the caret (NVDA+F)", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+f"], category: text) { g in
             (ScriptHandler.findScript(named: "reportFormatting") ?? GlobalCommands.shared.script(named: "reportFormatting"))?.handler(g)
         }.isAvailable = { config.general.windowsKeys }
-        script("reportFormatting", String(localized: "Formatting; reports the formatting at the caret, or of the selection's first character; pressed twice, the detail: colour, background, alignment (on VO-T, in VoiceOverKeys)", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: text) { _ in
+        script("reportFormatting", String(localized: "Formatting: once basic, twice moderate, three times comprehensive paragraph and selection information", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: text) { _ in
             // With text selected, the caret sits at the selection's end (the next line, after Shift Down), so the
             // formatting read was the wrong line's (a tester, 8 Oct 2026): the first selected character's instead.
             guard let obj = API.caretObject else { Speech.speakMessage(String(localized: "no text", comment: "No text at the cursor")); return }
@@ -340,15 +348,132 @@ public final class GlobalCommands: ScriptableObject {
             if let selection, !selection.isCollapsed { info = selection } else { info = try? obj.makeTextInfo(.caret) }
             guard let info, let f = info.formatField() else { Speech.speakMessage(String(localized: "no formatting", comment: "No formatting information here")); return }
             let detail = ScriptHandler.lastScriptRepeatCount > 0
-            let formatting = detail ? f.detailedDescription : f.fullDescription
+            let comprehensive = ScriptHandler.lastScriptRepeatCount >= 2
+            var formatting = detail ? f.detailedDescription : f.fullDescription
+            if !detail, let a = f.alignment { formatting += ", " + TextFormat.aligned(a) }
+            if detail, let editor = obj as? EditableText, !editor.isInWebContent,
+               let native = info as? AXTextInfo, !native.isCollapsed {
+                let runs = native.selectedFormattingDescriptions()
+                if let runs, runs.count > 1 {
+                    formatting = "Mixed formatting: " + runs.prefix(4).joined(separator: "; ") + (runs.count > 4 ? "; further variations" : "")
+                } else if let runs, let only = runs.first { formatting = only }
+                else { formatting += "; full selection formatting unavailable" }
+            }
+            if comprehensive, let editor = obj as? EditableText, !editor.isInWebContent {
+                if !f.paragraphDetail.isEmpty { formatting += "; " + f.paragraphDetail.joined(separator: ", ") }
+                let paragraph = (try? obj.makeTextInfo(.caret)) ?? info.copy(); paragraph.expand(.paragraph)
+                let body = paragraph.text
+                var words = 0, sentences = 0
+                body.enumerateSubstrings(in: body.startIndex..<body.endIndex, options: [.byWords, .substringNotRequired]) { _, _, _, _ in words += 1 }
+                body.enumerateSubstrings(in: body.startIndex..<body.endIndex, options: [.bySentences, .substringNotRequired]) { _, _, _, _ in sentences += 1 }
+                formatting += "; paragraph: \(words) words, \(body.count) characters, \(sentences) sentences"
+            }
             Speech.speakMessage(selection.map { !$0.isCollapsed } ?? false ? String(localized: "selected, \(formatting)", comment: "The selection's formatting: %@ is the formatting") : formatting)
-            if detail, f.alignment == nil {
-                obj.appModule.paragraphFormatting { words in if !words.isEmpty { Speech.speakMessage(words) } }
+            // Keep the established second-press fallback for missing alignment. On the third press,
+            // modules that explicitly offer richer paragraph details can supplement native formatting too.
+            if detail, let editor = obj as? EditableText, !editor.isInWebContent,
+               f.alignment == nil || (comprehensive && obj.appModule.supplementsDetailedParagraphFormatting) {
+                obj.appModule.paragraphFormatting { words in if !words.isEmpty, API.caretObject?.isSameElement(as: obj) == true { Speech.speakMessage(words) } }
             }
         }
-        script("reportCaretLocation", String(localized: "Reports where the caret is: the page and line where the application knows them", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+delete", "kb:turnover+shift+l"], category: text) { _ in
-            guard let obj = API.caretObject, let info = try? obj.makeTextInfo(.caret) else { Speech.speakMessage(String(localized: "no text", comment: "No text at the cursor")); return }
-            info.locationText { Speech.speakMessage($0 ?? String(localized: "location unknown", comment: "The application doesn't say where the caret is")) }
+        script("selectLastEditorRead", "Select Text at TurnOver Cursor; selects the last text read in a native text editor", gestures: ["kb:turnover+command+shift+f"], category: text) { _ in
+            Speech.selectLastEditorRead()
+        }
+        script("selectedTextStatistics", "Selected text word count; twice, detailed text statistics", gestures: [], category: "Tools") { _ in
+            let value: String
+            if let page = API.focusTreeInterceptor, !page.passThrough, let (lo, hi) = page.selectedRange {
+                value = page.text(lo, hi)
+            } else if let obj = API.caretObject, obj.role != .passwordEdit,
+                      let selected = try? obj.makeTextInfo(.selection), !selected.isCollapsed {
+                value = selected.text
+            } else { Speech.speakMessage("No text selected"); return }
+            var words = 0
+            value.enumerateSubstrings(in: value.startIndex..<value.endIndex, options: [.byWords, .substringNotRequired]) { _, _, _, _ in words += 1 }
+            if ScriptHandler.lastScriptRepeatCount == 0 { Speech.speakMessage("\(words) words"); return }
+            let paragraphs = value.components(separatedBy: .newlines).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.count
+            var sentences = 0
+            value.enumerateSubstrings(in: value.startIndex..<value.endIndex, options: [.bySentences, .substringNotRequired]) { _, _, _, _ in sentences += 1 }
+            Speech.speakMessage("\(words) words, \(value.count) characters, \(value.filter { !$0.isWhitespace }.count) without whitespace, \(sentences) sentences, \(paragraphs) nonempty lines")
+        }
+        script("translateSelected", "Translate selected Arabic or English text online", gestures: [], category: "Tools") { _ in PersonalUtilities.translate(clipboard: false) }
+        script("translateClipboard", "Translate Arabic or English clipboard text online", gestures: [], category: "Tools") { _ in PersonalUtilities.translate(clipboard: true) }
+        script("previousReadingLocation", "Previous reading location in current webpage", gestures: [], category: "Browse mode") { _ in
+            if let d = API.focusTreeInterceptor, !d.passThrough { d.moveThroughNavigationHistory(forward: false) }
+            else { Speech.speakMessage("Not in a web document") }
+        }
+        script("nextReadingLocation", "Next reading location in current webpage", gestures: [], category: "Browse mode") { _ in
+            if let d = API.focusTreeInterceptor, !d.passThrough { d.moveThroughNavigationHistory(forward: true) }
+            else { Speech.speakMessage("Not in a web document") }
+        }
+        for slot in 0...9 {
+            script("assignHotspot\(slot)", "Assign hotspot \(slot)", gestures:["kb:turnover+shift+\(slot)","kb:control+option+shift+\(slot)"],category:"Hotspots") { _ in PersonalBookmarks.assignSlot(slot) }.isAvailable = { config.general.macKeys }
+            script("jumpHotspot\(slot)", "Jump to hotspot \(slot)", gestures:["kb:turnover+\(slot)","kb:control+option+\(slot)"],category:"Hotspots") { _ in PersonalBookmarks.goSlot(slot) }.isAvailable = { config.general.macKeys }
+        }
+        script("hotspotManager","Manage document hotspots",gestures:[],category:"Hotspots") { _ in PersonalBookmarks.manager() }
+        script("toggleLiveTranslation","Toggle live text translation",gestures:[],category:"Tools") { _ in PersonalUtilities.toggleLive() }
+        script("toggleProofreading","Toggle proofreading mode",gestures:[],category:"Text") { _ in Proofreading.toggle() }
+        script("nextPrayer","Announce next prayer and remaining time",gestures:[],category:sys) { _ in PrayerTimes.report(all:false) }
+        script("todayPrayers","Announce today's prayer times",gestures:[],category:sys) { _ in PrayerTimes.report(all:true) }
+        for (name, description, kind, forward) in [
+            ("navigateNextVisitedLink", "Next visited link", "VisitedLink", true),
+            ("navigatePreviousVisitedLink", "Previous visited link", "VisitedLink", false),
+            ("navigateNextUnvisitedLink", "Next unvisited link", "UnvisitedLink", true),
+            ("navigatePreviousUnvisitedLink", "Previous unvisited link", "UnvisitedLink", false)
+        ] {
+            script(name, description, gestures: [], category: "Quick navigation") { _ in
+                guard let document = API.focusTreeInterceptor,
+                      let q = BrowseModeDocument.quickNav.first(where: { $0.name == kind }) else {
+                    Speech.speakMessage("Not in a web document"); return
+                }
+                document.quickNav(q, forward: forward)
+            }
+        }
+        script("reportDate", "Announce the date", gestures: [], category: sys) { _ in PersonalUtilities.reportDate() }
+        script("reportWiFi", "Announce Wi-Fi status", gestures: [], category: sys) { _ in PersonalUtilities.reportWiFi() }
+        script("toggleWiFi", "Toggle Wi-Fi", gestures: [], category: sys) { _ in PersonalUtilities.toggleWiFi() }
+        script("toggleBluetooth", "Toggle Bluetooth silently", gestures: [], category: sys) { _ in PersonalUtilities.toggleBluetooth() }
+        script("markSelectionStart", "Mark start of text selection", gestures: [], category: text) { _ in PersonalUtilities.markSelectionStart() }
+        script("markSelectionEnd", "Select text from marked start to current cursor", gestures: [], category: text) { _ in PersonalUtilities.markSelectionEnd() }
+        script("saveClipboardHistory", "Save clipboard text to session history", gestures: [], category: "Tools") { _ in PersonalUtilities.captureClipboard() }
+        script("clipboardHistory", "Open session clipboard history", gestures: [], category: "Tools") { _ in PersonalUtilities.showClipboardHistory() }
+        script("formattingAudit", "Audit accessible paragraph formatting from cursor", gestures: [], category: text) { _ in PersonalUtilities.formattingAudit() }
+        script("performanceDiagnostics", "Report recent command processing times", gestures: [], category: "Tools") { _ in ScriptHandler.reportPerformance() }
+        script("advancedWebSearch", "Advanced web text search and results list", gestures: [], category: "Browse mode") { _ in PersonalUtilities.advancedWebSearch() }
+        script("dictionaryLookup", "Dictionary definition of selected or current word", gestures: [], category: "Dictionary") { _ in DictionaryLayer.perform("d") }
+        script("dictionaryLayer", "Open dictionary command layer", gestures: ["kb:turnover+shift+d"], category: "Dictionary") { _ in DictionaryLayer.activate() }.isAvailable = { config.general.macKeys }
+        script("dictionaryLayerWindows", "Open dictionary command layer in Windows keyboard styles", gestures: ["kb:turnover+control+shift+d"], category: "Dictionary") { _ in DictionaryLayer.activate() }.isAvailable = { config.general.windowsKeys }
+        for (key, label) in DictionaryLayer.commands where key != "d" {
+            script("dictionary_" + key, "Dictionary: " + label, gestures: [], category: "Dictionary") { _ in DictionaryLayer.perform(key) }
+        }
+        for (name, scope) in [("copyAccessibleTable", "table"), ("copyAccessibleRow", "row"), ("copyAccessibleColumn", "column")] {
+            script(name, "Copy accessible " + scope, gestures: [], category: "Tables") { _ in NVDATables.copyTable(scope: scope) }
+        }
+        script("cycleBrailleInputTable", "Switch favourite braille input table", gestures: [], category: "Braille") { _ in BrailleOutput.cycleFavourite(input: true) }
+        script("cycleBrailleOutputTable", "Switch favourite braille output table", gestures: [], category: "Braille") { _ in BrailleOutput.cycleFavourite(input: false) }
+        script("toggleBrailleInputContractions", "Toggle contracted braille input", gestures: [], category: "Braille") { _ in BrailleInput.flush(); config.braille.contractedInput.toggle(); config.save(); Speech.speakMessage(config.braille.contractedInput ? "Contracted input on" : "Contracted input off") }
+        script("toggleBrailleOutputContractions", "Toggle contracted braille output", gestures: [], category: "Braille") { _ in config.braille.contractedOutput.toggle(); config.save(); Braille.refreshSoon(); Speech.speakMessage(config.braille.contractedOutput ? "Contracted output on" : "Contracted output off") }
+        script("weatherChooseCity", "Weather: choose city", gestures: [], category: "Tools") { _ in SettingsBridge.open(section: "Weather") }
+        for (name, detail, label) in [("weatherCurrent", 0, "Weather: current conditions"), ("weatherHourly", 1, "Weather: next twelve hours"), ("weatherWeekly", 2, "Weather: seven day forecast")] {
+            script(name, label, gestures: [], category: "Tools") { _ in PersonalWeather.shared.report(detail) }
+        }
+        script("ocrDisplay", "OCR: recognise the main display", gestures: [], category: "Tools") { _ in ScreenRecognition.shared.recognizeScope(1) }
+        script("ocrFocused", "OCR: recognise the focused object", gestures: [], category: "Tools") { _ in ScreenRecognition.shared.recognizeScope(2) }
+        script("ocrClipboard", "OCR: recognise an image on the clipboard", gestures: [], category: "Tools") { _ in ScreenRecognition.shared.recognizeClipboard() }
+        script("ocrImportDocument", "OCR: import a PDF or image document", gestures: [], category: "Tools") { _ in ScreenRecognition.shared.importDocument() }
+        script("ocrCancelDocument", "OCR: cancel document recognition", gestures: [], category: "Tools") { _ in ScreenRecognition.shared.cancelFileRecognition() }
+        script("ocrCopiedFile", "OCR: recognise a copied image or PDF file", gestures: [], category: "Tools") { _ in ScreenRecognition.shared.recognizeCopiedFile() }
+        script("reportCaretLocation", "Cursor position: once page and line; twice physical position; three times both", gestures: ["kb:turnover+delete", "kb:turnover+shift+l"], category: text) { _ in
+            guard let obj = API.caretObject, let info = try? obj.makeTextInfo(.caret) else { Speech.speakMessage("No text"); return }
+            let count = ScriptHandler.lastScriptRepeatCount
+            let unknown = "Page and line unavailable"
+            let noPosition = "Physical position unavailable in this application"
+            if count == 0 { info.locationText { Speech.speakMessage($0 ?? unknown) } }
+            else if count == 1 { info.physicalLocationText { Speech.speakMessage($0 ?? noPosition) } }
+            else {
+                info.locationText { basic in
+                    info.physicalLocationText { position in Speech.speakMessage([basic ?? unknown, position ?? noPosition].joined(separator: ", ")) }
+                }
+            }
         }
         script("cycleSymbolLevel", String(localized: "Cycles the punctuation and symbol level", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+p"], category: speechCat) { _ in
             let all = SymbolLevel.allCases
@@ -362,7 +487,10 @@ public final class GlobalCommands: ScriptableObject {
             GlobalCommands.openShortcutsList()
         }
         script("toggleVirtualBufferPassThrough", String(localized: "Switches between browse mode and focus mode in a document", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+space"], category: "Browse mode") { _ in
-            guard let d = API.focusTreeInterceptor else { Speech.speakMessage(String(localized: "not in a document", comment: "Browse mode is only in documents")); return }
+            guard let d = API.focusTreeInterceptor else {
+                if let editor = API.focusObject as? EditableText { DocumentBrowse.toggle(editor) }
+                else { Speech.speakMessage("Not in a document") }; return
+            }
             d.disableAutoPassThrough = !d.passThrough   // NVDA: a manual switch to focus mode sticks until focus leaves
             // 14 Nov 2026: retain the familiar Quick Nav sound, with the mode words after the key's speech.
             let browse = d.passThrough
@@ -787,5 +915,73 @@ public final class GlobalCommands: ScriptableObject {
             if let code = KeyNames.code(for: p) { return KeyNames.spoken(for: code, characters: p) }
             return p
         }.joined(separator: " ")
+    }
+}
+
+
+// On demand only; no location permission, no background requests, no API key.
+@MainActor final class PersonalWeather {
+    static let shared = PersonalWeather()
+    private var cache: (key: String, time: Date, reports: [String])?
+    private var generation = 0
+    func report(_ detail: Int) {
+        let city = config.personalTools.weatherCity.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !city.isEmpty else { Speech.speakMessage("Set a weather city in Weather settings"); return }
+        let fahrenheit = config.personalTools.fahrenheit
+        let key = city + String(fahrenheit)
+        generation += 1; let id = generation
+        if let cache, cache.key == key, Date().timeIntervalSince(cache.time) < 600 { Speech.speakItem(cache.reports[detail]); return }
+        Speech.speakMessage("Getting weather")
+        Task { @MainActor in
+            do {
+                let reports = try await Self.fetch(city, fahrenheit: fahrenheit)
+                guard generation == id else { return }
+                cache = (key, Date(), reports); Speech.speakItem(reports[detail])
+            } catch {
+                guard generation == id else { return }
+                Speech.speakMessage("Weather unavailable. Check the city and internet connection.")
+            }
+        }
+    }
+    private static func json(_ host: String, _ path: String, _ params: [String: String]) async throws -> [String: Any] {
+        var c = URLComponents(); c.scheme = "https"; c.host = host; c.path = path
+        c.queryItems = params.map { URLQueryItem(name: $0.key, value: $0.value) }
+        guard let url = c.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url); request.timeoutInterval = 15
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw URLError(.badServerResponse) }
+        return obj
+    }
+    private static func fetch(_ city: String, fahrenheit: Bool) async throws -> [String] {
+        let pieces = city.split(separator: "|")
+        let name: String, lat: NSNumber, lon: NSNumber
+        if pieces.count == 3, let latitude = Double(pieces[1]), let longitude = Double(pieces[2]), (-90...90).contains(latitude), (-180...180).contains(longitude) {
+            name = String(pieces[0]); lat = NSNumber(value: latitude); lon = NSNumber(value: longitude)
+        } else {
+            let names = city.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            let geo = try await json("geocoding-api.open-meteo.com", "/v1/search", ["name": names.first ?? city, "count": "20", "language": "en"])
+            let matches = geo["results"] as? [[String: Any]] ?? []
+            let place = names.count > 1 ? matches.first { (($0["country"] as? String) ?? "").localizedCaseInsensitiveCompare(names[1]) == .orderedSame || (($0["country_code"] as? String) ?? "").localizedCaseInsensitiveCompare(names[1]) == .orderedSame } : matches.first
+            guard let place, let latitude = place["latitude"] as? NSNumber, let longitude = place["longitude"] as? NSNumber else { throw URLError(.resourceUnavailable) }
+            lat = latitude; lon = longitude
+            name = [place["name"] as? String, place["country"] as? String].compactMap { $0 }.joined(separator: ", ")
+        }
+        let forecast = try await json("api.open-meteo.com", "/v1/forecast", ["latitude": lat.stringValue, "longitude": lon.stringValue, "timezone": "auto", "temperature_unit": fahrenheit ? "fahrenheit" : "celsius", "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m", "hourly": "temperature_2m,weather_code,precipitation_probability", "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset", "forecast_days": "7"])
+        guard let now = forecast["current"] as? [String: Any], let hour = forecast["hourly"] as? [String: Any], let day = forecast["daily"] as? [String: Any] else { throw URLError(.cannotParseResponse) }
+        let unit = fahrenheit ? " Fahrenheit" : " Celsius"
+        func number(_ value: Any?) -> String { (value as? NSNumber).map { String(format: "%.0f", $0.doubleValue) } ?? "unavailable" }
+        func at(_ d: [String: Any], _ k: String, _ i: Int) -> Any? { guard let a = d[k] as? [Any], a.indices.contains(i) else { return nil }; return a[i] }
+        func condition(_ value: Any?) -> String {
+            switch (value as? NSNumber)?.intValue ?? -1 {
+            case 0: return "clear"; case 1,2: return "partly cloudy"; case 3: return "overcast"; case 45,48: return "fog"; case 51...57: return "drizzle"; case 61...67,80...82: return "rain"; case 71...77,85,86: return "snow"; case 95...99: return "thunderstorm"; default: return "conditions unavailable"
+            }
+        }
+        func daily(_ i: Int) -> String { "\(at(day, "time", i) as? String ?? "Day"), \(condition(at(day, "weather_code", i))), high \(number(at(day, "temperature_2m_max", i))) low \(number(at(day, "temperature_2m_min", i)))\(unit), precipitation chance \(number(at(day, "precipitation_probability_max", i))) percent" }
+        let current = "\(name). \(condition(now["weather_code"])), \(number(now["temperature_2m"])) degrees\(unit), feels like \(number(now["apparent_temperature"])), humidity \(number(now["relative_humidity_2m"])) percent, wind \(number(now["wind_speed_10m"])) kilometres per hour, direction \(number(now["wind_direction_10m"])) degrees. Today: \(daily(0)). Sunrise \(at(day, "sunrise", 0) as? String ?? "unavailable"), sunset \(at(day, "sunset", 0) as? String ?? "unavailable"). Source Open-Meteo."
+        let times = hour["time"] as? [String] ?? []
+        let nowTime = now["time"] as? String ?? ""
+        let hourly = times.indices.filter { times[$0] >= nowTime }.prefix(12).map { i in "\(times[i]), \(condition(at(hour,"weather_code",i))), \(number(at(hour,"temperature_2m",i))) degrees\(unit), precipitation chance \(number(at(hour,"precipitation_probability",i))) percent" }.joined(separator: "; ")
+        return [current, name + ". " + hourly + ". Source Open-Meteo.", name + ". " + (0..<7).map(daily).joined(separator: "; ") + ". Source Open-Meteo."]
     }
 }

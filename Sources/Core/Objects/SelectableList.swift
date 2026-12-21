@@ -20,6 +20,11 @@ open class SelectableList: TurnOverObject {
         // Only when the row has a check box to tick. Otherwise Space is the application's: play and pause in
         // Podcasts and Music, Quick Look in Finder (10 Oct 2026: Space did nothing in Podcasts).
         script(named: "list_toggleCheckBox")?.isAvailable = { [weak self] in self?.selectedRowCheckBox() != nil }
+        if axRole != "AXOutline", FilePanelDetector.fileContext(element) {
+            for key in ["leftArrow","rightArrow"] {
+                script("file_list_" + key, "Move to adjacent file", gestures: ["kb:" + key], category: cat) { [weak self] g in self?.moveFileSelection(g) }
+            }
+        }
         if axRole == "AXOutline" {
             script("tree_expandCollapse", String(localized: "Expands or collapses the item, and says which", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:rightArrow", "kb:leftArrow"], category: cat) { [weak self] g in self?.expandOrCollapse(g) }
         }
@@ -66,7 +71,15 @@ open class SelectableList: TurnOverObject {
         // A table or outline with no rows is empty: its children are its columns and header, not rows. Finder's list
         // view of an empty folder was "5 items", and Down arrow walked "column, 1 of 5" (21 Oct 2026).
         if ["AXOutline", "AXTable"].contains(element.role) {
-            return (element.elements(kAXChildrenAttribute).filter { $0.role == "AXRow" }, kAXSelectedRowsAttribute)
+            let children = element.elements(kAXChildrenAttribute)
+            let rows = children.filter { $0.role == "AXRow" }
+            if !rows.isEmpty || !FilePanelDetector.fileContext(element) { return (rows, kAXSelectedRowsAttribute) }
+            let icons = (children + element.elements("AXVisibleChildren")).filter { ["AXImage","AXListItem","AXCell","AXGroup"].contains($0.role) }
+            if !icons.isEmpty { return (icons, kAXSelectedChildrenAttribute) }
+            // A file list may expose a selection while its rows are being fetched.
+            let selected = element.elements(kAXSelectedChildrenAttribute)
+            if !selected.isEmpty { return (selected, kAXSelectedChildrenAttribute) }
+            return ([], kAXSelectedRowsAttribute)
         }
         let children = element.elements(kAXChildrenAttribute)
         // A collection (AppKit's NSCollectionView) holds its items in section lists: the items are the rows, not the
@@ -125,8 +138,31 @@ open class SelectableList: TurnOverObject {
         Poll.pumping(limit: 0.3) { EventHandler.isPending(.selection) || EventHandler.isPending(.gainFocus) }
     }
 
+    private var fileMoveGeneration = 0
+    private func moveFileSelection(_ g: KeyboardGesture) {
+        let before = element.elements(kAXSelectedChildrenAttribute).first ?? element.elements(kAXSelectedRowsAttribute).first
+        fileMoveGeneration += 1
+        let generation = fileMoveGeneration
+        g.send()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+            guard let self, self.fileMoveGeneration == generation,
+                  API.focusObject?.isSameElement(as: self.element) == true ||
+                  API.focusAncestors.contains(where: { $0.isSameElement(as: self.element) }) else { return }
+            if let selected = self.element.elements(kAXSelectedChildrenAttribute).first ?? self.element.elements(kAXSelectedRowsAttribute).first,
+               before?.isSame(selected) != true {
+                EventHandler.queue(Event(.selection, ObjectFactory.make(selected)))
+            } else if FilePanelDetector.servesFront(self.pid) {
+                AXHandler.shared.recoverFilePanelFocus()
+            }
+        }
+    }
+
     private func moveSelection(_ g: KeyboardGesture) {
         let key = g.keyName
+        if g.modifiers.isEmpty, ["upArrow","downArrow"].contains(key),
+           FilePanelDetector.fileContext(element), axRole == "AXGrid" || axRole == "AXList" || axRole == "AXBrowser" {
+            moveFileSelection(g); return
+        }
         let toTop = key == "home" || (key == "upArrow" && g.modifiers.contains(.option))
         let toBottom = key == "end" || (key == "downArrow" && g.modifiers.contains(.option))
         if toTop || toBottom {
@@ -155,11 +191,16 @@ open class SelectableList: TurnOverObject {
             // Finder only (17 Nov 2026): a list that is reloading has no rows for a moment, and "empty" was said just
             // before the row it came to (175 ms key, rows back about 90 ms later). Its own selection or focus event, or
             // its rows coming back, within 150 ms means it was not empty; Mail's empty Junk list keeps its quick answer.
-            if appModule.bundleIdentifier == "com.apple.finder" {
+            if FilePanelDetector.fileContext(element) {
                 switch Self.settleReload(limit: 0.15, eventPending: { EventHandler.isPending(.selection) || EventHandler.isPending(.gainFocus) }, rowsBack: { !self.rowsAndKey.0.isEmpty }) {
                 case .event: Log.io("list: Finder's list was reloading, not empty (an event came)"); return
                 case .rows: Log.io("list: Finder's list was reloading, not empty (rows came back)"); readSelection(); return
-                case .empty: break
+                case .empty:
+                    // AX failure or temporarily unavailable iCloud content is not evidence of an empty folder.
+                    if element.attributeValueCountResult(kAXRowsAttribute).value == nil ||
+                       element.attributeValueCountResult(kAXChildrenAttribute).value == nil { return }
+                    if !element.elements("AXVisibleChildren").isEmpty { readSelection(); return }
+                    break
                 }
             }
             Log.io("list: empty (\(emptyListDetail))")
@@ -181,7 +222,7 @@ open class SelectableList: TurnOverObject {
         g.send()
         if waitForSelection() { return }   // the selection event reads the row
         // An empty list: the arrow has nothing to move to; say so rather than nothing (Finder's empty folder).
-        if g.modifiers.isEmpty, ["upArrow", "downArrow"].contains(key), rowsAndKey.0.isEmpty {
+        if g.modifiers.isEmpty, ["upArrow", "downArrow"].contains(key), rowsAndKey.0.isEmpty, !FilePanelDetector.fileContext(element) {
             Log.io("list: empty (\(emptyListDetail))")
             Speech.speakMessage(String(localized: "empty", comment: "Spoken message"))
             return

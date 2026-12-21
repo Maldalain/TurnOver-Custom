@@ -26,7 +26,28 @@ extension ExcelAppModule {
     }
 
     func declareNVDAKeys() {
-        let windows: () -> Bool = { config.general.windowsKeys }
+        let windows: () -> Bool = { true } // Excel review commands are available in either keyboard style.
+        for (name,label,body) in [
+            ("excel_formula", "Report active cell formula", "return formula of active cell as text"),
+            ("excel_numberFormat", "Report active cell number format", "return number format of active cell as text"),
+            ("excel_sheet", "Report active worksheet name", "return name of active sheet"),
+            ("excel_cellAddress", "Report active cell address", "return get address of active cell"),
+            ("excel_headerRow", "Report first-row cell in current column", "return string value of cell (first column index of active cell) of row 1 of active sheet"),
+            ("excel_headerColumn", "Report first-column cell in current row", "return string value of cell 1 of row (first row index of active cell) of active sheet")
+        ] {
+            script(name,label,gestures:[],category:"Microsoft Excel") { [weak self] _ in
+                guard let self else { return }
+                let pid = self.pid
+                Self.queue.async {
+                    let result = Self.run(body)
+                    onMain {
+                        guard API.focusPid == pid else { return }
+                        Speech.speakMessage(result.flatMap { $0.isEmpty ? nil : $0 } ?? "Not available")
+                    }
+                }
+            }
+        }
+
         script("excel_note", String(localized: "Reports the cell's note; twice, shows it to read line by line (NVDA+Alt+C)", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+option+c", "kb:turnover+command+c"], category: "Microsoft Excel") { _ in
             let twice = ScriptHandler.lastScriptRepeatCount > 0
             Self.queue.async {
@@ -82,22 +103,27 @@ extension ExcelAppModule {
     /// The cell review: arrows move a cursor of TurnOver's over the sheet, reading each cell; nothing is selected.
     static func reviewCells(row: Int, column: Int) {
         Speech.speakMessage(String(localized: "cell review. Arrows read the cells; Escape stops", comment: "Spoken message"))
+        let pid = API.focusPid
         func read(_ r: Int, _ c: Int) {
+            let key = InputManager.lastKeyDownAt
             queue.async {
-                let v = run("return (string value of cell \(c) of row \(r) of active sheet)") ?? ""
-                onMain { Speech.speakMessage("\(v.isEmpty ? Phrases.blank : v), \(ExcelAppModule.address(r, c))") }
+                let v = run("return (string value of cell \(c) of row \(r) of active sheet)")
+                onMain {
+                    guard API.focusPid == pid, InputManager.lastKeyDownAt == key else { return }
+                    Speech.speakItem("\(v.map { $0.isEmpty ? Phrases.blank : $0 } ?? "Cell not available"), \(ExcelAppModule.address(r, c))")
+                }
             }
         }
         read(row, column)
         func next(_ r: Int, _ c: Int) {
             InputManager.captureNext = { g in
-                guard let g, !["escape", "space"].contains(g.keyName) || (g.keyName == "space" && !g.modifiers.contains(.turnover)) else { Speech.speakMessage(String(localized: "cell review off", comment: "Spoken message")); return }
+                guard API.focusPid == pid, let g, !["escape", "space"].contains(g.keyName) || (g.keyName == "space" && !g.modifiers.contains(.turnover)) else { Speech.speakMessage(String(localized: "cell review off", comment: "Spoken message")); return }
                 var r2 = r, c2 = c
                 switch g.keyName {
                 case "upArrow": r2 = max(1, r - 1)
-                case "downArrow": r2 = r + 1
+                case "downArrow": r2 = min(1_048_576, r + 1)
                 case "leftArrow": c2 = max(1, c - 1)
-                case "rightArrow": c2 = c + 1
+                case "rightArrow": c2 = min(16_384, c + 1)
                 default: Tones.edge(); next(r, c); return
                 }
                 if r2 == r && c2 == c { Tones.edge() } else { read(r2, c2) }

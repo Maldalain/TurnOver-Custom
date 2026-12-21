@@ -108,10 +108,38 @@ public final class BrowseModeDocument: ScriptableObject {
     public let buffer: WebBuffer
     /// The virtual caret, an offset in the document. Remembered per page address, so returning to a page
     /// (Back after a link) lands where the reading was, as a file tree keeps its selection.
+    private var navigationBack: [Int] = []
+    private var navigationForward: [Int] = []
+    private var navigationHistoryGeneration = -1
+    private var navigationHistoryRevision = -1
+    private var returningThroughHistory = false
+    private func validateNavigationHistory() {
+        if navigationHistoryGeneration != pageGeneration || navigationHistoryRevision != buffer.revision {
+            navigationBack.removeAll(); navigationForward.removeAll()
+            navigationHistoryGeneration = pageGeneration; navigationHistoryRevision = buffer.revision
+        }
+    }
+    package func moveThroughNavigationHistory(forward: Bool) {
+        validateNavigationHistory()
+        let target = forward ? navigationForward.popLast() : navigationBack.popLast()
+        guard let target, target >= 0, target < buffer.text.length else { Speech.speakMessage("No saved reading position in this page"); return }
+        if forward { navigationBack.append(position) } else { navigationForward.append(position) }
+        returningThroughHistory = true
+        position = target
+        returningThroughHistory = false
+        speakQuickNavText(at: target, link: false)
+    }
+
     public var position: Int = 0 {
         // Not while the page is empty (still arriving after Back): "the top of nothing" overwrote the place it was
         // left, so Back on MacRumors started at the top (3 Oct 2026).
         didSet {
+            validateNavigationHistory()
+            if !returningThroughHistory, abs(position - oldValue) > 80, oldValue >= 0, oldValue < buffer.text.length {
+                if navigationBack.last != oldValue { navigationBack.append(oldValue) }
+                if navigationBack.count > 100 { navigationBack.removeFirst() }
+                navigationForward.removeAll()
+            }
             positionMovedAt = Date()
             itemHeardAlone = nil   // set again by landOnItem; any other move of the position makes it stale
             // A read of the page again goes on at least this far (a long chat read on past its first part, issue 227).
@@ -291,6 +319,7 @@ public final class BrowseModeDocument: ScriptableObject {
     package var endReadWithoutGrowth: (generation: Int, length: Int)?
     var publicationWasEmpty = false
     var publicationAnchor: BrowseModeHandler.Saved?
+    var findAnchor: (term: String, offset: Int, page: Int)?
     var announceWhenReady = false
     // Opted into only by Claude's session shortcuts (14 Nov 2026): the old page must not answer the next key.
     var navigationWaiting = false
@@ -728,9 +757,16 @@ public final class BrowseModeDocument: ScriptableObject {
             Speech.speakMessage(forward ? String(localized: "wrapped to the top", comment: "Spoken message") : String(localized: "wrapped to the bottom", comment: "Spoken message"))
         }
         position = r.location
-        guard let info = makeTextInfo(.bookmark(Bookmark(start: r.location, end: r.location))) else { return true }
+        findAnchor = (s, r.location, pageGeneration)
+        guard let info = makeTextInfo(.bookmark(Bookmark(start: r.location, end: r.location))) as? BufferTextInfo else {
+            Speech.speakItem(text.substring(with: r))
+            return true
+        }
         info.expand(.line)
+        // The virtual offset is a UTF-16 offset in this exact publication, not an AX text-marker offset.
+        position = r.location
         speak(info, unit: .line)
+        Braille.refreshSoon()
         return true
     }
 
