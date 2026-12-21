@@ -5,6 +5,43 @@ extension Config {
     public struct General: Codable {
         /// Registered with the system as a login item (NVDA: "Start NVDA after I sign in").
         public var openAtLogin = false
+        public var startupVersion: String = "legacy"
+        public var announceBlankLines: Bool = true
+        public var chargerNotifications: Bool = false
+        public var chargerConnected: Bool = true
+        public var chargerDisconnected: Bool = true
+        public var chargerFull: Bool = true
+        public var chargerLow: Bool = true
+        public var dateCalendar: String = "gregorian"
+        public var hijriAdjustment: Int = 0
+        public var translationConsent: Bool = false
+        public var translationTarget: String = "ar"
+        public var translationOriginal: Bool = false
+        public var dictionaryOnline: Bool = false
+        public var dictionaryTimeout: Int = 3
+        public var dictionaryActivationSound: Bool = false
+        public var dictionarySpeakExamples: Bool = false
+        public var hotspotPermanent: Bool = true
+        public var soundMaster: Bool = true
+        public var soundMode: String = ""
+        public var effectiveSoundMode: String {
+            ["all","off","custom"].contains(soundMode) ? soundMode : (soundMaster ? "custom" : "off")
+        }
+        public var soundsAreEnabled: Bool { effectiveSoundMode != "off" }
+        public var soundLevel: Int = 50
+        public var soundEvents: [String: Bool] = [:]
+        public var soundEventLevels: [String: Int] = [:]
+        public var soundEventStyles: [String: String] = [:]
+        public var formatVoicePitch: Bool = false
+        public var proofreadingEvents: [String: String] = [:]
+        public var prayerEnabled: Bool = false
+        public var prayerNotificationMode: String = "both"
+        public var prayerCity: String = ""
+        public var prayerMethod: Int = -1
+        public var prayerAsr: Int = 0
+        public var prayerAdvance: Int = 0
+        public var prayerEvents: [String: Bool] = [:]
+
         public var showInMenuBar = true
         /// Windows habits on Mac keys: Command alone opens the menus (Alt), left Option alone the Dock (the Windows
         /// key), right Option alone the context menu (the Applications key), Command+F4 quits, Control+F4 closes,
@@ -14,6 +51,13 @@ extension Config {
         /// makes the Mac feel like a Windows machine (WINDOWS-MODE.md). Switched in the TurnOver menu or with TurnOver
         /// Shift K. The whole-Mac layer is still to come (ESCALATIONS E16).
         public var keyboardStyle = "mac"
+        public var trackpadStyle = "follow"
+        public var trackpadLayer = "auto"
+        public var trackpadAssignments: [String: [String: String]] = [:]
+        public var trackpadSensitivity = "balanced"
+        public var trackpadRotor: [String] = []
+        public var trackpadPreset: String { trackpadStyle == "follow" ? (windowsKeys ? "windows" : "mac") : trackpadStyle }
+        public var trackpadWindows: Bool { trackpadStyle == "follow" ? windowsKeys : trackpadStyle == "windows" }
         /// Left over from the two modes of 15 to 18 Oct 2026 ("standard" or "experimental"): nothing sets it now, but
         /// a settings file that says "experimental" still chooses TurnOver's own sounds by default (effectiveSounds),
         /// so it is read and written as before rather than thrown away.
@@ -61,16 +105,53 @@ extension Config {
         public var sounds = ""
         /// Whose sounds play ("voiceover" or "turnover"): the choice, or until one is made what always played, VoiceOver's
         /// unless the settings file says "experimental" (Tones).
-        public var effectiveSounds: String { sounds.isEmpty ? (edition != "experimental" ? "voiceover" : "turnover") : sounds }
+        public var effectiveSounds: String { sounds == "original" ? "original" : sounds.isEmpty ? (edition != "experimental" ? "voiceover" : "turnover") : sounds }
         public init() {}
-        enum Keys: String, CodingKey { case openAtLogin, showInMenuBar, windowsKeys, keyboardStyle, keysWhereVoiceOverReads, navigateByGroups, groupsInWindowsStyle, focusFollowsCursor, turnOverKey = "bosunKey", handOverChimes, navigationSounds, screenCurtain, edition, handOverNothing, sounds }
+        enum Keys: String, CodingKey { case openAtLogin, startupVersion, announceBlankLines, chargerNotifications, chargerConnected, chargerDisconnected, chargerFull, chargerLow, dateCalendar, hijriAdjustment, translationConsent, translationTarget, translationOriginal, dictionaryOnline, dictionaryTimeout, dictionaryActivationSound, dictionarySpeakExamples, hotspotPermanent, soundMaster, soundMode, soundLevel, soundEvents, soundEventLevels, soundEventStyles, formatVoicePitch, proofreadingEvents, prayerEnabled, prayerNotificationMode, prayerCity, prayerMethod, prayerAsr, prayerAdvance, prayerEvents, showInMenuBar, windowsKeys, keyboardStyle, trackpadStyle, trackpadLayer, trackpadAssignments, trackpadSensitivity, trackpadRotor, keysWhereVoiceOverReads, navigateByGroups, groupsInWindowsStyle, focusFollowsCursor, turnOverKey = "bosunKey", handOverChimes, navigationSounds, screenCurtain, edition, handOverNothing, sounds }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             openAtLogin = (try? c.decodeIfPresent(Bool.self, forKey: .openAtLogin)) ?? false
+            startupVersion = (try? c.decodeIfPresent(String.self, forKey: .startupVersion)) ?? "legacy"
+            announceBlankLines = (try? c.decodeIfPresent(Bool.self, forKey: .announceBlankLines)) ?? true
+            chargerNotifications = (try? c.decodeIfPresent(Bool.self, forKey: .chargerNotifications)) ?? false
+            chargerConnected = (try? c.decodeIfPresent(Bool.self, forKey: .chargerConnected)) ?? true
+            chargerDisconnected = (try? c.decodeIfPresent(Bool.self, forKey: .chargerDisconnected)) ?? true
+            chargerFull = (try? c.decodeIfPresent(Bool.self, forKey: .chargerFull)) ?? true
+            chargerLow = (try? c.decodeIfPresent(Bool.self, forKey: .chargerLow)) ?? true
+            dateCalendar = (try? c.decodeIfPresent(String.self, forKey: .dateCalendar)) ?? "gregorian"
+            hijriAdjustment = (try? c.decodeIfPresent(Int.self, forKey: .hijriAdjustment)) ?? 0
+            translationConsent = (try? c.decodeIfPresent(Bool.self, forKey: .translationConsent)) ?? false
+            translationTarget = (try? c.decodeIfPresent(String.self, forKey: .translationTarget)) ?? "ar"
+            translationOriginal = (try? c.decodeIfPresent(Bool.self, forKey: .translationOriginal)) ?? false
+            dictionaryOnline = (try? c.decodeIfPresent(Bool.self, forKey: .dictionaryOnline)) ?? false
+            dictionaryTimeout = (try? c.decodeIfPresent(Int.self, forKey: .dictionaryTimeout)) ?? 3
+            dictionaryActivationSound = (try? c.decodeIfPresent(Bool.self, forKey: .dictionaryActivationSound)) ?? false
+            dictionarySpeakExamples = (try? c.decodeIfPresent(Bool.self, forKey: .dictionarySpeakExamples)) ?? false
+            hotspotPermanent = (try? c.decodeIfPresent(Bool.self, forKey: .hotspotPermanent)) ?? true
+            soundMaster = (try? c.decodeIfPresent(Bool.self, forKey: .soundMaster)) ?? true
+            soundLevel = (try? c.decodeIfPresent(Int.self, forKey: .soundLevel)) ?? 50
+            soundMode = (try? c.decodeIfPresent(String.self, forKey: .soundMode)) ?? ""
+            soundEvents = (try? c.decodeIfPresent([String: Bool].self, forKey: .soundEvents)) ?? [:]
+            soundEventLevels = (try? c.decodeIfPresent([String: Int].self, forKey: .soundEventLevels)) ?? [:]
+            soundEventStyles = (try? c.decodeIfPresent([String: String].self, forKey: .soundEventStyles)) ?? [:]
+            formatVoicePitch = (try? c.decodeIfPresent(Bool.self, forKey: .formatVoicePitch)) ?? false
+            proofreadingEvents = (try? c.decodeIfPresent([String: String].self, forKey: .proofreadingEvents)) ?? [:]
+            prayerNotificationMode = (try? c.decodeIfPresent(String.self, forKey: .prayerNotificationMode)) ?? "both"
+            prayerEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .prayerEnabled)) ?? false
+            prayerCity = (try? c.decodeIfPresent(String.self, forKey: .prayerCity)) ?? ""
+            prayerMethod = (try? c.decodeIfPresent(Int.self, forKey: .prayerMethod)) ?? -1
+            prayerAsr = (try? c.decodeIfPresent(Int.self, forKey: .prayerAsr)) ?? 0
+            prayerAdvance = (try? c.decodeIfPresent(Int.self, forKey: .prayerAdvance)) ?? 0
+            prayerEvents = (try? c.decodeIfPresent([String: Bool].self, forKey: .prayerEvents)) ?? [:]
             showInMenuBar = (try? c.decodeIfPresent(Bool.self, forKey: .showInMenuBar)) ?? true
             let oldWindows = (try? c.decodeIfPresent(Bool.self, forKey: .windowsKeys)) ?? true
             _ = oldWindows
             keyboardStyle = (try? c.decodeIfPresent(String.self, forKey: .keyboardStyle)).flatMap { KeyboardStyle(rawValue: $0)?.rawValue } ?? "mac"
+            trackpadStyle = (try? c.decodeIfPresent(String.self, forKey: .trackpadStyle)).flatMap { ["follow", "mac", "windows", "text", "enhanced", "custom"].contains($0) ? $0 : nil } ?? "follow"
+            trackpadLayer = (try? c.decodeIfPresent(String.self, forKey: .trackpadLayer)) ?? "auto"
+            trackpadAssignments = (try? c.decodeIfPresent([String: [String: String]].self, forKey: .trackpadAssignments)) ?? [:]
+            trackpadSensitivity = (try? c.decodeIfPresent(String.self, forKey: .trackpadSensitivity)).flatMap { ["precise", "balanced", "fast"].contains($0) ? $0 : nil } ?? "balanced"
+            trackpadRotor = (try? c.decodeIfPresent([String].self, forKey: .trackpadRotor)) ?? []
             edition = (try? c.decodeIfPresent(String.self, forKey: .edition)) == "experimental" ? "experimental" : "standard"
             handOverNothing = (try? c.decodeIfPresent(Bool.self, forKey: .handOverNothing)) ?? false
             keysWhereVoiceOverReads = (try? c.decodeIfPresent(Bool.self, forKey: .keysWhereVoiceOverReads)) ?? true
@@ -86,7 +167,45 @@ extension Config {
         public func encode(to encoder: Encoder) throws {
             var c = encoder.container(keyedBy: Keys.self)
             try c.encode(openAtLogin, forKey: .openAtLogin)
+            try c.encode(startupVersion, forKey: .startupVersion)
+            try c.encode(announceBlankLines, forKey: .announceBlankLines)
+            try c.encode(chargerNotifications, forKey: .chargerNotifications)
+            try c.encode(chargerConnected, forKey: .chargerConnected)
+            try c.encode(chargerDisconnected, forKey: .chargerDisconnected)
+            try c.encode(chargerFull, forKey: .chargerFull)
+            try c.encode(chargerLow, forKey: .chargerLow)
+            try c.encode(dateCalendar, forKey: .dateCalendar)
+            try c.encode(hijriAdjustment, forKey: .hijriAdjustment)
+            try c.encode(translationConsent, forKey: .translationConsent)
+            try c.encode(translationTarget, forKey: .translationTarget)
+            try c.encode(translationOriginal, forKey: .translationOriginal)
+            try c.encode(dictionaryOnline, forKey: .dictionaryOnline)
+            try c.encode(dictionaryTimeout, forKey: .dictionaryTimeout)
+            try c.encode(dictionaryActivationSound, forKey: .dictionaryActivationSound)
+            try c.encode(dictionarySpeakExamples, forKey: .dictionarySpeakExamples)
+            try c.encode(hotspotPermanent, forKey: .hotspotPermanent)
+            try c.encode(soundMaster, forKey: .soundMaster)
+            try c.encode(soundMode, forKey: .soundMode)
+            try c.encode(soundLevel, forKey: .soundLevel)
+            try c.encode(soundEvents, forKey: .soundEvents)
+            try c.encode(soundEventLevels, forKey: .soundEventLevels)
+            try c.encode(soundEventStyles, forKey: .soundEventStyles)
+            try c.encode(formatVoicePitch, forKey: .formatVoicePitch)
+            try c.encode(proofreadingEvents, forKey: .proofreadingEvents)
+            try c.encode(prayerEnabled, forKey: .prayerEnabled)
+            try c.encode(prayerNotificationMode, forKey: .prayerNotificationMode)
+            try c.encode(prayerCity, forKey: .prayerCity)
+            try c.encode(prayerMethod, forKey: .prayerMethod)
+            try c.encode(prayerAsr, forKey: .prayerAsr)
+            try c.encode(prayerAdvance, forKey: .prayerAdvance)
+            try c.encode(prayerEvents, forKey: .prayerEvents)
+
             try c.encode(showInMenuBar, forKey: .showInMenuBar)
+            try c.encode(trackpadStyle, forKey: .trackpadStyle)
+            try c.encode(trackpadLayer, forKey: .trackpadLayer)
+            try c.encode(trackpadAssignments, forKey: .trackpadAssignments)
+            try c.encode(trackpadSensitivity, forKey: .trackpadSensitivity)
+            try c.encode(trackpadRotor, forKey: .trackpadRotor)
             try c.encode(keyboardStyle, forKey: .keyboardStyle); try c.encode(edition, forKey: .edition); try c.encode(handOverNothing, forKey: .handOverNothing)
             try c.encode(keysWhereVoiceOverReads, forKey: .keysWhereVoiceOverReads)
             try c.encode(groupsInWindowsStyle, forKey: .groupsInWindowsStyle)

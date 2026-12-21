@@ -316,9 +316,9 @@ final class LeadWatcher {
         if suspended { return false }
         // A direct app: TurnOver's key tap sends its keys, so TurnOver leads (and says nothing there).
         if config.applications.directApps.contains(bundle) { return InputAccess.granted }
-        if bundle == Bundle.main.bundleIdentifier { return false }
+        if bundle == Bundle.main.bundleIdentifier { return ScreenRecognition.shared.choosingDocument && InputAccess.granted }
         // TurnOver's own Settings window is always TurnOver's to read (18 Oct 2026).
-        if bundle == "com.turnover.settings" { return !suspended }
+        if bundle == "com.nibras.settings" { return !suspended }
         // VoiceOver Utility is VoiceOver's own: TurnOver taking it muted VoiceOver for every app sharing its mute
         // (18 Oct 2026).
         if bundle == "com.apple.VoiceOverUtility" { return !HandOver.voiceOverReading && Coexist.on }

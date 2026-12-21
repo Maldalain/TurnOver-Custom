@@ -20,7 +20,7 @@ extension BrowseModeDocument {
 
     static let quickNavRoles: [String: Set<String>] = [
         "Heading": ["AXHeading"], "Heading1": ["AXHeading"], "Heading2": ["AXHeading"], "Heading3": ["AXHeading"], "Heading4": ["AXHeading"], "Heading5": ["AXHeading"], "Heading6": ["AXHeading"],
-        "Link": ["AXLink"], "Button": ["AXButton", "AXMenuButton", "AXPopUpButton"], "Edit": ["AXTextField", "AXTextArea"], "FormField": ["AXTextField", "AXTextArea", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXComboBox", "AXSlider"],
+        "Link": ["AXLink"], "VisitedLink": ["AXVisitedLink"], "UnvisitedLink": ["AXUnvisitedLink"], "Button": ["AXButton", "AXMenuButton", "AXPopUpButton"], "Edit": ["AXTextField", "AXTextArea"], "FormField": ["AXTextField", "AXTextArea", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXComboBox", "AXSlider"],
         "List": ["AXList"], "Table": ["AXTable"], "CheckBox": ["AXCheckBox"], "RadioButton": ["AXRadioButton"], "ComboBox": ["AXPopUpButton", "AXComboBox"], "Graphic": ["AXImage"],
         "Landmark": ["AXLandmark"], "BlockQuote": ["AXBlockQuote"],
         "Heading7": ["AXHeading"], "Heading8": ["AXHeading"], "Heading9": ["AXHeading"],
@@ -43,7 +43,8 @@ extension BrowseModeDocument {
         refreshIfNavigated()
         clearSelection()
         guard ensureContent({ [weak self] in self?.quickNav(q, forward: forward, afterRefresh: afterRefresh) }) else { waitingForResult = true; return }
-        refreshBufferIfNeeded(stale: 20)
+        let isVisitSearch = q.name == "VisitedLink" || q.name == "UnvisitedLink"
+        refreshBufferIfNeeded(stale: isVisitSearch ? 3 : 20)
         /// Search the buffer by role (headings, buttons, links…): no WebKit to ask, or WebKit's answer is unusable.
         /// Nothing further this way: from the other end of the page (wrapping on), or "no next heading".
         func wrapOrStop() {
@@ -160,6 +161,10 @@ extension BrowseModeDocument {
         }
         // Kinds WebKit's search has no key for (list items, separators, embedded objects, annotations, headings 7 to 9).
         // A page that is not answering: its own search would not answer either. The copy has the headings.
+        // If this browser supplies AXVisited, the published tree can find links in both directions without
+        // relying on incomplete search-predicate implementations (notably Chromium).
+        if (isVisitSearch || ["List", "ListItem", "Heading", "Link", "Table", "Button"].contains(q.name)), let roles = Self.quickNavRoles[q.name],
+           buffer.find(from: position, forward: forward, roles: roles) != nil { bufferSearch(); return }
         if pageSilent { bufferSearch(); return }
         if !hasWebKitSearch || q.searchKey.isEmpty { bufferSearch(); return }
         let startEl = (try? rootObject.makeTextInfo(.caret) as? BufferTextInfo)?.element(at: position) ?? webArea
@@ -201,6 +206,7 @@ extension BrowseModeDocument {
         guard let at = found else { Log.io("browse mode: WebKit's \(target.role) is not in the buffer; searching the buffer"); bufferSearch(); return }
         // WebKit handed back the element already under the caret (on a page still loading, or the first heading
         // going back): the buffer decides, so the answer is the next one or "no previous heading", never the same.
+        if isVisitSearch, (forward ? at <= position : at >= position) { bufferSearch(); return }
         if at == position { Log.io("browse mode: WebKit's answer is where the caret is; searching the buffer"); bufferSearch(); return }
         let r = (at, at)
         position = r.0

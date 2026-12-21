@@ -55,6 +55,7 @@ public struct Config: Codable {
         public var languageVoices: [String: String] = [:]
         /// A speech rate for each other language (0.1 to 1, as `rate`), when it should differ (a tester).
         public var languageRates: [String: Float] = [:]
+        public var pronunciationEntries: [String: String] = [:]
         /// Where speech plays (VoiceOver Utility's Sound, NVDA's output device): a CoreAudio device UID, or empty
         /// for the Mac's default output, followed as it changes. A chosen device that is absent (headphones off)
         /// falls back to the default until it returns.
@@ -93,7 +94,7 @@ public struct Config: Codable {
         }
         public init() {}
         // Each field falls back to its default, so a setting added later never resets the voice and rate.
-        enum Keys: String, CodingKey { case voice, rate, symbolLevel, sayCapForCapitals, volume, autoLanguageSwitching, languageVoices, languageRates, outputDevice, capitalPitch, deletedPitch, ducking, pitch, rotorVoices, bass, middle, treble, voiceTunings }
+        enum Keys: String, CodingKey { case voice, rate, symbolLevel, sayCapForCapitals, volume, autoLanguageSwitching, languageVoices, languageRates, pronunciationEntries, outputDevice, capitalPitch, deletedPitch, ducking, pitch, rotorVoices, bass, middle, treble, voiceTunings }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             voice = (try? c.decodeIfPresent(String.self, forKey: .voice)) ?? voice
@@ -104,6 +105,7 @@ public struct Config: Codable {
             autoLanguageSwitching = (try? c.decodeIfPresent(Bool.self, forKey: .autoLanguageSwitching)) ?? autoLanguageSwitching
             languageVoices = (try? c.decodeIfPresent([String: String].self, forKey: .languageVoices)) ?? languageVoices
             languageRates = (try? c.decodeIfPresent([String: Float].self, forKey: .languageRates)) ?? languageRates
+            pronunciationEntries = (try? c.decodeIfPresent([String: String].self, forKey: .pronunciationEntries)) ?? [:]
             outputDevice = (try? c.decodeIfPresent(String.self, forKey: .outputDevice)) ?? outputDevice
             capitalPitch = (try? c.decodeIfPresent(Int.self, forKey: .capitalPitch)) ?? capitalPitch
             deletedPitch = (try? c.decodeIfPresent(Int.self, forKey: .deletedPitch)) ?? deletedPitch
@@ -120,6 +122,7 @@ public struct Config: Codable {
             try c.encode(voice, forKey: .voice); try c.encode(rate, forKey: .rate); try c.encode(symbolLevel, forKey: .symbolLevel)
             try c.encode(sayCapForCapitals, forKey: .sayCapForCapitals); try c.encode(volume, forKey: .volume)
             try c.encode(autoLanguageSwitching, forKey: .autoLanguageSwitching); try c.encode(languageVoices, forKey: .languageVoices)
+            try c.encode(pronunciationEntries, forKey: .pronunciationEntries)
             try c.encode(languageRates, forKey: .languageRates); try c.encode(outputDevice, forKey: .outputDevice)
             try c.encode(capitalPitch, forKey: .capitalPitch); try c.encode(deletedPitch, forKey: .deletedPitch); try c.encode(ducking, forKey: .ducking); try c.encode(pitch, forKey: .pitch)
             try c.encode(rotorVoices, forKey: .rotorVoices)
@@ -193,6 +196,7 @@ public struct Config: Codable {
         public var maxLineLength = 100
         /// NVDA's "Automatic say all on page load" (on by default in NVDA): a new page is read from where it starts.
         public var autoSayAllOnPageLoad = true
+        public var playPageLoadedSound = true
         /// Quick navigation (H, K, F…) carries on from the other end of the page, and says so (7 Oct 2026).
         public var wrapQuickNav = true
         /// NVDA's "Use screen layout": links and controls flow with the text as on screen; off, each is on a line of
@@ -207,11 +211,12 @@ public struct Config: Codable {
         /// "graphic" (a tester, AppleVis, 9 Oct 2026).
         public var imageFileNames = false
         public init() {}
-        enum Keys: String, CodingKey { case maxLineLength, autoSayAllOnPageLoad, wrapQuickNav, screenLayout, autoFocusMode, autoPassThroughOnCaretMove, imageFileNames }
+        enum Keys: String, CodingKey { case maxLineLength, autoSayAllOnPageLoad, playPageLoadedSound, wrapQuickNav, screenLayout, autoFocusMode, autoPassThroughOnCaretMove, imageFileNames }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             maxLineLength = (try? c.decodeIfPresent(Int.self, forKey: .maxLineLength)) ?? 100
             autoSayAllOnPageLoad = (try? c.decodeIfPresent(Bool.self, forKey: .autoSayAllOnPageLoad)) ?? true
+            playPageLoadedSound = (try? c.decodeIfPresent(Bool.self, forKey: .playPageLoadedSound)) ?? true
             wrapQuickNav = (try? c.decodeIfPresent(Bool.self, forKey: .wrapQuickNav)) ?? true
             screenLayout = (try? c.decodeIfPresent(Bool.self, forKey: .screenLayout)) ?? true
             autoFocusMode = (try? c.decodeIfPresent(Bool.self, forKey: .autoFocusMode)) ?? true
@@ -222,6 +227,7 @@ public struct Config: Codable {
             var c = encoder.container(keyedBy: Keys.self)
             try c.encode(maxLineLength, forKey: .maxLineLength)
             try c.encode(autoSayAllOnPageLoad, forKey: .autoSayAllOnPageLoad)
+            try c.encode(playPageLoadedSound, forKey: .playPageLoadedSound)
             try c.encode(wrapQuickNav, forKey: .wrapQuickNav)
             try c.encode(screenLayout, forKey: .screenLayout)
             try c.encode(autoFocusMode, forKey: .autoFocusMode)
@@ -236,6 +242,9 @@ public struct Config: Codable {
         /// again, the new rows said (3 Nov 2026: "or even if something on the screen changes"). Off by default,
         /// as in NVDA.
         public var autoRefresh = false
+        public var fastRecognition = false
+        public var documentLanguages = "auto"
+        public var documentEngine = "vision"
         /// NVDA's "Automatically say all on result".
         public var autoSayAll = false
         /// After Return clicks something in the result, recognise again instead of closing (28 Oct 2026: a
@@ -244,10 +253,13 @@ public struct Config: Codable {
         /// (3 Nov 2026). Stored under a new name: 22.x wrote the old one as off in every settings file (a review).
         public var refreshAfterClick = true
         public init() {}
-        enum Keys: String, CodingKey { case autoRefresh, autoSayAll, refreshAfterClick = "recogniseAgainAfterClick" }
+        enum Keys: String, CodingKey { case autoRefresh, autoSayAll, fastRecognition, documentLanguages, documentEngine, refreshAfterClick = "recogniseAgainAfterClick" }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             autoRefresh = (try? c.decodeIfPresent(Bool.self, forKey: .autoRefresh)) ?? false
+            fastRecognition = (try? c.decodeIfPresent(Bool.self, forKey: .fastRecognition)) ?? false
+            documentEngine = (try? c.decodeIfPresent(String.self, forKey: .documentEngine)) ?? "vision"
+            documentLanguages = (try? c.decodeIfPresent(String.self, forKey: .documentLanguages)) ?? "auto"
             autoSayAll = (try? c.decodeIfPresent(Bool.self, forKey: .autoSayAll)) ?? false
             refreshAfterClick = (try? c.decodeIfPresent(Bool.self, forKey: .refreshAfterClick)) ?? true
         }
@@ -255,6 +267,9 @@ public struct Config: Codable {
             var c = encoder.container(keyedBy: Keys.self)
             try c.encode(autoRefresh, forKey: .autoRefresh); try c.encode(autoSayAll, forKey: .autoSayAll)
             try c.encode(refreshAfterClick, forKey: .refreshAfterClick)
+            try c.encode(fastRecognition, forKey: .fastRecognition)
+            try c.encode(documentEngine, forKey: .documentEngine)
+            try c.encode(documentLanguages, forKey: .documentLanguages)
         }
     }
     /// The rising tide: which applications TurnOver leads in; VoiceOver has the rest (NVDA: sleep mode, inverted).
@@ -440,6 +455,7 @@ public struct Config: Codable {
         }
     }
     public struct DocumentFormatting: Codable {
+        public var caretMeasurementUnit = "cm"
         public var reportFontName = false
         public var reportFontSize = false
         public var reportFontAttributes = false
@@ -479,6 +495,7 @@ public struct Config: Codable {
             tableCellCoordinates = b(.tableCellCoordinates, d.tableCellCoordinates)
             tableHeaders = b(.tableHeaders, d.tableHeaders)
             roleOrder = (try? c.decodeIfPresent(String.self, forKey: .roleOrder)) ?? d.roleOrder
+            caretMeasurementUnit = (try? c.decodeIfPresent(String.self, forKey: .caretMeasurementUnit)).flatMap { ["cm", "in", "pt"].contains($0) ? $0 : nil } ?? "cm"
         }
         static let defaults = DocumentFormatting()
     }
@@ -486,6 +503,11 @@ public struct Config: Codable {
     public struct Braille: Codable {
         /// The output table's identifier; empty is the system's contracted table for the user's language.
         public var table = ""
+        public var inputTable = ""
+        public var linkTables = true
+        public var contractedOutput = true
+        public var favouriteTables: [String] = []
+        public var autoOutputLanguage = false
         /// The word at the cursor in uncontracted braille (NVDA: expand to computer braille at the cursor).
         public var expandAtCursor = true
         /// Typing in contracted braille: each word is translated when it ends (space, Return). Off: letter by letter.
@@ -513,16 +535,36 @@ public struct Config: Codable {
         public var tether = "auto"
         /// NVDA's braille mode (NVDA+Alt+T): "followCursors", or "speechOutput" (the display shows what is spoken).
         public var mode = "followCursors"
+        public var splitContextCells = 0
+        /// Nil preserves the enabled/disabled choice in a pre-12.2 display profile.
+        public var statusCellPosition: BrailleStatusPosition? = nil
         /// NVDA's auto scroll (NVDA+Alt+K, L, J): seconds a window stays before the next.
         public var autoScrollSeconds = 3.0
         /// Panning on to another line moves the caret there ("line"), panning moves it to the start of each display's
         /// width ("window"), or panning leaves it where it was ("off").
         public var panMovesCaret = "line"
+        public var userCommands: [String: String] = [:]
+        public var deviceCommands: [String: [String: String]] = [:]
+        public var devicePresets: [String: String] = [:]
+        public var deviceSettings: [String: DeviceSettings] = [:]
+        public struct DeviceSettings: Codable {
+            public var table: String
+            public var inputTable: String
+            public var linkTables: Bool
+            public var autoScrollSeconds: Double
+            public var statusCells: Bool
+            public var statusCellPosition: BrailleStatusPosition? = nil
+        }
         public init() {}
-        enum Keys: String, CodingKey { case table, expandAtCursor, contractedInput, inputEcho, showMessages, messageSeconds, showCursor, blinkCursor, blinkRateMs, cursorShape, wordWrap, showSelection, interruptSpeechWhileScrolling, bluetooth, tether, mode, autoScrollSeconds, panMovesCaret }
+        enum Keys: String, CodingKey { case table, inputTable, linkTables, contractedOutput, favouriteTables, autoOutputLanguage, expandAtCursor, contractedInput, inputEcho, showMessages, messageSeconds, showCursor, blinkCursor, blinkRateMs, cursorShape, wordWrap, showSelection, interruptSpeechWhileScrolling, bluetooth, tether, mode, splitContextCells, statusCellPosition, autoScrollSeconds, panMovesCaret, userCommands, deviceCommands, devicePresets, deviceSettings }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
             table = (try? c.decodeIfPresent(String.self, forKey: .table)) ?? ""
+            inputTable = (try? c.decodeIfPresent(String.self, forKey: .inputTable)) ?? ""
+            linkTables = (try? c.decodeIfPresent(Bool.self, forKey: .linkTables)) ?? true
+            contractedOutput = (try? c.decodeIfPresent(Bool.self, forKey: .contractedOutput)) ?? true
+            favouriteTables = (try? c.decodeIfPresent([String].self, forKey: .favouriteTables)) ?? []
+            autoOutputLanguage = (try? c.decodeIfPresent(Bool.self, forKey: .autoOutputLanguage)) ?? false
             expandAtCursor = (try? c.decodeIfPresent(Bool.self, forKey: .expandAtCursor)) ?? true
             contractedInput = (try? c.decodeIfPresent(Bool.self, forKey: .contractedInput)) ?? true
             inputEcho = (try? c.decodeIfPresent(String.self, forKey: .inputEcho)) ?? "words"
@@ -538,19 +580,32 @@ public struct Config: Codable {
             bluetooth = (try? c.decodeIfPresent(Bool.self, forKey: .bluetooth)) ?? false
             tether = (try? c.decodeIfPresent(String.self, forKey: .tether)) ?? "auto"
             mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? "followCursors"
+            splitContextCells = (try? c.decodeIfPresent(Int.self, forKey: .splitContextCells)) ?? 0
+            statusCellPosition = try? c.decodeIfPresent(BrailleStatusPosition.self, forKey: .statusCellPosition)
             autoScrollSeconds = (try? c.decodeIfPresent(Double.self, forKey: .autoScrollSeconds)) ?? 3.0
             panMovesCaret = (try? c.decodeIfPresent(String.self, forKey: .panMovesCaret)) ?? "line"
+            userCommands = (try? c.decodeIfPresent([String: String].self, forKey: .userCommands)) ?? [:]
+            deviceCommands = (try? c.decodeIfPresent([String: [String: String]].self, forKey: .deviceCommands)) ?? [:]
+            deviceSettings = (try? c.decodeIfPresent([String: DeviceSettings].self, forKey: .deviceSettings)) ?? [:]
+            devicePresets = (try? c.decodeIfPresent([String: String].self, forKey: .devicePresets)) ?? [:]
         }
         public func encode(to encoder: Encoder) throws {
             var c = encoder.container(keyedBy: Keys.self)
             try c.encode(table, forKey: .table); try c.encode(expandAtCursor, forKey: .expandAtCursor)
+            try c.encode(inputTable, forKey: .inputTable); try c.encode(linkTables, forKey: .linkTables)
+            try c.encode(contractedOutput, forKey: .contractedOutput); try c.encode(favouriteTables, forKey: .favouriteTables); try c.encode(autoOutputLanguage, forKey: .autoOutputLanguage)
             try c.encode(contractedInput, forKey: .contractedInput); try c.encode(inputEcho, forKey: .inputEcho)
             try c.encode(showMessages, forKey: .showMessages); try c.encode(messageSeconds, forKey: .messageSeconds)
             try c.encode(showCursor, forKey: .showCursor); try c.encode(blinkCursor, forKey: .blinkCursor); try c.encode(blinkRateMs, forKey: .blinkRateMs)
             try c.encode(cursorShape, forKey: .cursorShape); try c.encode(wordWrap, forKey: .wordWrap); try c.encode(showSelection, forKey: .showSelection)
             try c.encode(interruptSpeechWhileScrolling, forKey: .interruptSpeechWhileScrolling); try c.encode(bluetooth, forKey: .bluetooth)
-            try c.encode(tether, forKey: .tether); try c.encode(mode, forKey: .mode); try c.encode(autoScrollSeconds, forKey: .autoScrollSeconds)
+            try c.encode(tether, forKey: .tether); try c.encode(mode, forKey: .mode); try c.encode(splitContextCells, forKey: .splitContextCells); try c.encode(autoScrollSeconds, forKey: .autoScrollSeconds)
+            try c.encodeIfPresent(statusCellPosition, forKey: .statusCellPosition)
             try c.encode(panMovesCaret, forKey: .panMovesCaret)
+            try c.encode(userCommands, forKey: .userCommands)
+            try c.encode(deviceCommands, forKey: .deviceCommands)
+            try c.encode(deviceSettings, forKey: .deviceSettings)
+            try c.encode(devicePresets, forKey: .devicePresets)
         }
     }
     /// Plugins that come from outside TurnOver's own library (16 Nov 2026): NVDA's add-on store, and the credit name for a conversion.
@@ -577,6 +632,24 @@ public struct Config: Codable {
     public var applications = Applications()
     public var documentFormatting = DocumentFormatting()
     public var braille = Braille()
+    public struct PersonalTools: Codable {
+        public var weatherCity = "Amman, Jordan"
+        public var fahrenheit = false
+        public var weatherFavourites: [String] = []
+        public init() {}
+        enum Keys: String, CodingKey { case weatherCity, fahrenheit, weatherFavourites }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Keys.self)
+            weatherCity = (try? c.decodeIfPresent(String.self, forKey: .weatherCity)) ?? "Amman, Jordan"
+            fahrenheit = (try? c.decodeIfPresent(Bool.self, forKey: .fahrenheit)) ?? false
+            weatherFavourites = (try? c.decodeIfPresent([String].self, forKey: .weatherFavourites)) ?? []
+        }
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: Keys.self)
+            try c.encode(weatherCity, forKey: .weatherCity); try c.encode(fahrenheit, forKey: .fahrenheit); try c.encode(weatherFavourites, forKey: .weatherFavourites)
+        }
+    }
+    public var personalTools = PersonalTools()
     public var recognition = Recognition()
     /// Steam and CrossOver games speaking through TurnOver (Games.swift; this Mac only).
     public var games = Games()
@@ -592,7 +665,7 @@ public struct Config: Codable {
     /// A settings file written by an older TurnOver lacks the sections added since; each one falls back
     /// to its defaults instead of the whole file being thrown away (which lost the owner's rate once). Keys it has
     /// that are gone ("addons", the add-on loader's list) are ignored.
-    enum Keys: String, CodingKey { case general, speech, keyboard, editableText, presentation, virtualBuffers, applications, documentFormatting, braille, recognition, games, pluginSources, apps }
+    enum Keys: String, CodingKey { case general, speech, keyboard, editableText, presentation, virtualBuffers, applications, documentFormatting, braille, recognition, games, pluginSources, apps, personalTools }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         general = (try? c.decodeIfPresent(General.self, forKey: .general)) ?? General()
@@ -605,6 +678,7 @@ public struct Config: Codable {
         documentFormatting = (try? c.decodeIfPresent(DocumentFormatting.self, forKey: .documentFormatting)) ?? DocumentFormatting()
         braille = (try? c.decodeIfPresent(Braille.self, forKey: .braille)) ?? Braille()
         recognition = (try? c.decodeIfPresent(Recognition.self, forKey: .recognition)) ?? Recognition()
+        personalTools = (try? c.decodeIfPresent(PersonalTools.self, forKey: .personalTools)) ?? PersonalTools()
         games = (try? c.decodeIfPresent(Games.self, forKey: .games)) ?? Games()
         pluginSources = (try? c.decodeIfPresent(PluginSources.self, forKey: .pluginSources)) ?? PluginSources()
         apps = (try? c.decodeIfPresent([String: [String: String]].self, forKey: .apps)) ?? [:]
@@ -667,11 +741,12 @@ public struct Config: Codable {
         // With a settings profile on, its sections go into the profile; settings.json keeps the normal ones.
         if let data = try? encoder.encode(SettingsProfiles.forSaving(self)) {
             // What was there before each change is kept as settings-previous.json, so one bad write can be undone.
-            if let old = try? Data(contentsOf: Config.url), old != data {
-                try? old.write(to: Config.url.deletingLastPathComponent().appendingPathComponent("settings-previous.json"), options: .atomic)
+            let old = try? Data(contentsOf: Config.url)
+            if old != data {
+                if let old { try? old.write(to: Config.url.deletingLastPathComponent().appendingPathComponent("settings-previous.json"), options: .atomic) }
+                do { try data.write(to: Config.url, options: .atomic) }
+                catch { Log.warning("settings: not saved: \(error.localizedDescription)") }
             }
-            do { try data.write(to: Config.url, options: .atomic) }
-            catch { Log.warning("settings: not saved: \(error.localizedDescription)") }
             Config.keepDailyCopy(data)
         }
         if Thread.isMainThread { KeySettings.refresh() } else { DispatchQueue.main.async { KeySettings.refresh() } }

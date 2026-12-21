@@ -27,6 +27,14 @@ public enum SoundEvents {
     }
     /// Every event TurnOver can sound, in the order the read-me lists them.
     public static let all: [SoundEvent] = [
+        e("prayer-time", "Prayer time arrived"),
+        e("prayer-reminder", "Upcoming prayer reminder"),
+        e("charger-connected", "Charger connected"),
+        e("charger-disconnected", "Charger disconnected"),
+        e("battery-full", "Battery fully charged"),
+        e("battery-low", "Low battery"),
+        e("proofreading", "Proofreading issue or formatting change"),
+        e("dictionary-layer", "Dictionary command layer activated"),
         e("boundary", "The edge of a line, a list or a document was reached.", own: "edge"),
         e("activate", "An item was pressed or followed, including a mouse click.", own: "press"),
         e("focus-tick", "The focus moved to a new control.", own: "tick"),
