@@ -748,6 +748,7 @@ public enum ObjectFactory {
         case .comboBox where element.attr(kAXSelectedTextRangeAttribute) != nil: return EditableComboBox(element: element)
         case .dialog, .sheet: return Dialog(element: element)
         case .slider: return Slider(element: element)
+        case .grid where FilePanelDetector.fileContext(element): return SelectableList(element: element)
         case .table, .list, .treeView, .outline, .browser: return SelectableList(element: element)
         default: return TurnOverObject(element: element)
         }

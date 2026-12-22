@@ -28,6 +28,7 @@ public enum API {
     }
 
     public static func setFocusObject(_ obj: TurnOverObject?, ancestors: [TurnOverObject], interceptor: BrowseModeDocument? = nil) {
+        if let old = focusObject, obj?.isSameElement(as: old) != true { Speech.clearLastEditorRead() }
         FormattingFeedback.shared.cancel()
         let previous = focusTreeInterceptor
         if previous !== interceptor {

@@ -6,6 +6,7 @@
 // again (6 Oct 2026; docs/BRAILLE-PLAN.md).
 import Foundation
 import ApplicationServices
+import AppKit
 
 /// A display driver (NVDA: BrailleDisplayDriver). Calls come on the main thread.
 public protocol BrailleDisplayDriver: AnyObject {
@@ -54,7 +55,14 @@ public enum Braille {
     private static var selection: (Int, Int)?
 
     private static func layout() {
-        (cells, cellMap) = BrailleOutput.translate(text, cursor: cursor)
+        let privateText: Bool
+        switch source {
+        case .message: privateText = messagePrivate || Speech.isPrivateNow
+        case .text(let info, _): privateText = info.obj.role == .passwordEdit || Speech.typingIntoSecretField
+        case .object(let obj): privateText = obj.role == .passwordEdit
+        default: privateText = Speech.isPrivateNow
+        }
+        (cells, cellMap) = BrailleOutput.translate(text, cursor: cursor, cacheable: !privateText)
         cursorCell = cursor.map { c in
             cellMap.firstIndex(of: c) ?? cellMap.firstIndex { $0 > c } ?? cells.count
         }
@@ -79,12 +87,19 @@ public enum Braille {
     /// the last space before it instead (unless the word is longer than the display).
     private static var windows: [Int] = [0]
 
+    private static var cellLayout: BrailleCellLayout {
+        BrailleCellLayout(count: display?.cellCount ?? 40, status: BrailleCommands.statusCellPosition, context: config.braille.splitContextCells)
+    }
+    private static var statusWidth: Int { cellLayout.statusWidth }
+    private static var contextWidth: Int { cellLayout.contextWidth }
+    private static var contentWidth: Int { cellLayout.contentWidth }
     private static func windowStarts() -> [Int] {
-        let n = display?.cellCount ?? 40
+        let n = contentWidth
         var starts: [Int] = [], s = 0
-        while s < max(cells.count, 1) {
+        let length = max(cells.count, cursorCell.map { $0 + 1 } ?? 0, 1)
+        while s < length {
             starts.append(s)
-            var e = min(s + n, cells.count)
+            var e = min(s + n, length)
             if config.braille.wordWrap, e < cells.count, cells[e] & 0x3F != 0, cells[e - 1] & 0x3F != 0,
                let space = (s + 1..<e).last(where: { cells[$0] & 0x3F == 0 }) {
                 e = space + 1
@@ -98,7 +113,7 @@ public enum Braille {
     }
 
     private static func windowEnd(_ start: Int) -> Int {
-        let n = display?.cellCount ?? 40
+        let n = contentWidth
         let next = windows.first { $0 > start } ?? cells.count
         return min(next, start + n)
     }
@@ -118,15 +133,18 @@ public enum Braille {
         // takes a few seconds, and the sound says when it is ready (6 Oct 2026).
         Tones.brailleConnected()
         refresh()
+        SettingsBridge.brailleDisplayChanged()
     }
 
     public static func detach(_ driver: BrailleDisplayDriver) {
         guard display === driver else { return }
         display = nil
+        BrailleOutput.forgetOutput()
         updateBlink()
         Log.info("braille: \(driver.name) gone")
         // Lost, or let go to VoiceOver: either way the display is no longer TurnOver's.
         Tones.brailleDisconnected()
+        SettingsBridge.brailleDisplayChanged()
     }
 
     // MARK: What is shown
@@ -134,10 +152,10 @@ public enum Braille {
     /// After any script or event: look again, once things settle.
     public static func refreshSoon() {
         guard display != nil else { return }
-        pending?.cancel()
-        let w = DispatchWorkItem { refresh() }
+        guard pending == nil else { return }
+        let w = DispatchWorkItem { pending = nil; refresh() }
         pending = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03, execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.016, execute: w)
     }
 
     /// What TurnOver says by itself (messages, live regions, new output) shows for a while (NVDA: show messages and
@@ -321,6 +339,7 @@ public enum Braille {
         guard historyIndex == nil else { return }
         guard let d = display, !s.isEmpty, config.braille.showMessages != "off" else { return }
         source = .message
+        messagePrivate = Speech.isPrivateNow
         text = displayed(s); cursor = nil; windowStart = 0; selection = nil
         layout()
         let widths = Double((cells.count + d.cellCount - 1) / max(d.cellCount, 1))
@@ -438,7 +457,7 @@ public enum Braille {
 
     private static func show() {
         guard let d = display else { return }
-        let n = d.cellCount
+        let n = contentWidth
         var cells = Self.cells
         for i in selectedCells where i < cells.count { cells[i] |= 0xC0 }
         if let c = cursorCell, config.braille.showCursor, blinkOn || !config.braille.blinkCursor {
@@ -451,6 +470,14 @@ public enum Braille {
         if let c = cursorCell, c == Self.cells.count, end == Self.cells.count { end += 1 }
         var window = Array(cells[min(start, cells.count)..<min(end, cells.count)])
         while window.count < n { window.append(0) }
+        // A fixed-size frame shares its offsets with the routing path, including short displays.
+        let label = contextWidth > 0 && API.focusObject?.role != .passwordEdit ? (NSWorkspace.shared.frontmostApplication?.localizedName ?? "") : ""
+        let context = contextWidth > 0 ? BrailleTable.cells(for: label) : []
+        let status: [UInt8] = [
+            (windowStart > 0 ? 1 : 0) | (windows.contains { $0 > windowStart } ? 8 : 0),
+            (cursorCell != nil ? 64 : 0) | (!selectedCells.isEmpty ? 128 : 0)
+        ]
+        window = cellLayout.frame(content: window, context: context, status: status)
         updateBlink()
         guard window != lastWritten else { return }
         // What the display shows, for testing: the kind, and the text of this window of the line.
@@ -489,13 +516,24 @@ public enum Braille {
     }
 
     /// From the driver, on the main thread.
-    public static func handle(_ key: BrailleKey) {
+    public static func handle(_ incoming: BrailleKey) {
+        DocumentBrowse.cancelSearch()
+        var key = incoming
         guard display != nil else { return }
+        if case .key(let name) = key, BrailleCommands.capture("key:" + name) { return }
+        if case .routing(let i) = key, BrailleCommands.capture("route:" + String(i)) { return }
+        // Retain physical identity for custom assignments and presets, while menus use the driver's semantic action.
+        if case .key(let name) = incoming { key = .key(semanticName(name)) }
         let loggedKey: BrailleKey
         if case .key(let name) = key { loggedKey = .key(diagnosticKeyName(name)) } else { loggedKey = key }
         Log.io("braille key \(loggedKey)")
         // Input help (TurnOver 1): the key says what it does instead of doing it.
-        if InputManager.isInputHelpActive { Speech.cancel(); BrailleHelp.explain(BrailleHelp.describe(key)); return }
+        if InputManager.isInputHelpActive { Speech.cancel(); BrailleHelp.explain(BrailleHelp.describe(incoming)); return }
+        // Keep assignment/help identifiers physical, then translate only document routing into the reading region.
+        if case .routing(let physical) = incoming {
+            guard let cell = cellLayout.contentCell(at: physical) else { Tones.edge(); return }
+            key = .routing(cell)
+        }
         // A display key stops speech as a keyboard key does (NVDA: every gesture cancels speech first); the
         // joystick moved on while the last item was still being read (6 Oct 2026).
         // Panning keeps speech going if "Stop speech while panning" is off.
@@ -531,6 +569,7 @@ public enum Braille {
         if let mk = modalKey, modalShowing {
             switch key {
             case .routing(let i):
+                guard i < contentWidth else { Tones.edge(); return }
                 let cell = windowStart + i
                 mk("route:\(cell < cellMap.count ? cellMap[cell] : (text as NSString).length)")
             case .key(let name):
@@ -567,8 +606,12 @@ public enum Braille {
         }
         switch key {
         case .routing(let i):
+            guard i < contentWidth else { Tones.edge(); return }
+            if case .routing(let physical) = incoming, BrailleCommands.runCustom("route:" + String(physical)) { return }
             route(to: windowStart + i)
         case .key(let name):
+            if case .key(let physical) = incoming, physical != name, BrailleCommands.runCustom("key:" + physical) { return }
+            if BrailleCommands.runCustom("key:" + name) { return }
             switch keyMap[name] {
             case "scrollBack": pan(forward: false)
             case "scrollForward": pan(forward: true)
@@ -582,8 +625,20 @@ public enum Braille {
 
     /// The display's own key names, for the shortcuts list.
     static func displayKeyNames() -> [String]? {
-        if let a = display as? AppleBrailleDriver { return Array(Set(a.display.keyCommands.values)).sorted() }
+        if let a = display as? AppleBrailleDriver { return a.display.keyCommands.keys.map { "physical:" + $0.stringValue }.sorted() }
         return ["d1", "d2", "d3", "d5", "joystickUp", "joystickDown", "joystickLeft", "joystickRight", "joystickPress"]
+    }
+
+    static func semanticName(_ name: String) -> String {
+        guard let driver = display as? AppleBrailleDriver else { return name }
+        if name.hasPrefix("physical:"), let id = Int(name.dropFirst(9)) {
+            return driver.display.keyCommands[NSNumber(value: id)] ?? name
+        }
+        if name.hasPrefix("compound:") {
+            let ids = Set(name.dropFirst(9).split(separator: ".").compactMap { Int($0) })
+            return driver.display.chordCommands.first { Set($0.key.split(separator: ".").compactMap { Int($0) }) == ids }?.value ?? name
+        }
+        return name
     }
 
     /// NVDA's BAUM gestures: d2 and d5 pan, d1 and d3 go up and down a line. Unbound keys are logged by name, so the
@@ -628,14 +683,17 @@ public enum Braille {
     }
     private static func startAutoScroll() {
         autoScroll?.invalidate()
-        autoScroll = Timer.scheduledTimer(withTimeInterval: config.braille.autoScrollSeconds, repeats: true) { _ in
+        autoScroll = Timer.scheduledTimer(withTimeInterval: BrailleCommands.autoScrollSeconds, repeats: true) { _ in
             MainActor.assumeIsolated { if display != nil { pan(forward: true) } else { autoScroll?.invalidate(); autoScroll = nil } }
         }
     }
     public static func autoScrollRate(faster: Bool) {
-        config.braille.autoScrollSeconds = max(0.5, min(20, config.braille.autoScrollSeconds + (faster ? -0.5 : 0.5))); config.save()
+        let seconds = max(0.5, min(20, BrailleCommands.autoScrollSeconds + (faster ? -0.5 : 0.5)))
+        if BrailleCommands.preferences != nil { config.braille.deviceSettings[BrailleCommands.profileID]?.autoScrollSeconds = seconds }
+        else { config.braille.autoScrollSeconds = seconds }
+        config.save()
         if autoScroll != nil { startAutoScroll() }
-        Speech.speakMessage(String(localized: "\(String(format: "%.1f", config.braille.autoScrollSeconds)) seconds", comment: "Braille auto scroll's speed: %@ is seconds"))
+        Speech.speakMessage(String(localized: "\(String(format: "%.1f", BrailleCommands.autoScrollSeconds)) seconds", comment: "Braille auto scroll's speed: %@ is seconds"))
     }
 
     private static func pan(forward: Bool) {

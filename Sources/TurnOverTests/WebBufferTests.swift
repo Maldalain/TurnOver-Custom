@@ -50,6 +50,21 @@ nonisolated private func headingCollection(_ root: AXUIElement, base: Int32) -> 
 }
 
 func webBufferTests() {
+    test("personal settings: page completion sound defaults on and can be saved off") {
+        let previous = try? JSONDecoder().decode(Config.VirtualBuffers.self, from: Data("{}".utf8))
+        expect(previous?.playPageLoadedSound, true)
+        var settings = Config.VirtualBuffers(); settings.playPageLoadedSound = false
+        let encoded = try? JSONEncoder().encode(settings)
+        let decoded = encoded.flatMap { try? JSONDecoder().decode(Config.VirtualBuffers.self, from: $0) }
+        expect(decoded?.playPageLoadedSound, false)
+    }
+    test("personal tools: settings round trip") {
+        var settings = Config(); settings.personalTools.weatherCity = "Karak, Jordan"; settings.personalTools.fahrenheit = true
+        let encoded = try? JSONEncoder().encode(settings)
+        let decoded = encoded.flatMap { try? JSONDecoder().decode(Config.self, from: $0) }
+        expect(decoded?.personalTools.weatherCity, "Karak, Jordan")
+        expect(decoded?.personalTools.fahrenheit, true)
+    }
     test("web sentences: wrapped paragraphs, UTF-16 offsets and bidirectional navigation") {
         let first = "This is a deliberately long sentence " + String(repeating: "with several words ", count: 15) + "at its end."
         let second = "The second sentence is short."
@@ -72,6 +87,8 @@ func webBufferTests() {
             return copy.text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         expect(read(), first, "the whole first sentence, across soft wraps")
+        let readAll = info.copy(); readAll.expand(.readingChunk)
+        expect(readAll.text.trimmingCharacters(in: .whitespacesAndNewlines), first, "Read All also spans soft wraps for an installed voice")
         for expected in [second, third, fourth, "Final paragraph."] {
             expect(info.move(.sentence, 1), 1, "forward step")
             expect(read(), expected)
@@ -81,6 +98,16 @@ func webBufferTests() {
             expect(read(), expected)
         }
         expect(info.move(.sentence, -1), 0, "start of page")
+    }
+    test("Read All: an unpunctuated web heading keeps its own paragraph boundary") {
+        AXReplay.load(threeHeadingsPage())
+        defer { BrowseModeHandler.shared.forget(pid: 900_000); AXReplay.unload() }
+        let page = BrowseModeHandler.shared.document(root: AXReplay.root!)
+        waitForBuffer(page.buffer)
+        guard let info = page.makeTextInfo(.first) as? BufferTextInfo else { return check(false, "web heading range") }
+        info.expand(.readingChunk)
+        expect(info.text.trimmingCharacters(in: .whitespacesAndNewlines), "Heading 1")
+        expect(info.end, info.paragraphOffsets(info.end - 1).1, "the title ends a paragraph without punctuation")
     }
     test("web sentence units cover whitespace and UTF-16 offsets without gaps") {
         let paragraph = "  A smile 😀 is here.  Another sentence!  " as NSString

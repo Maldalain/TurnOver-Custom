@@ -10,6 +10,7 @@ public enum BuiltInModules {
         h.register(DockAppModule.self, for: "com.apple.dock")
         h.register(SpotlightAppModule.self, for: SpotlightAppModule.bundleID)
         h.register(TurnOverSettingsAppModule.self, for: TurnOverSettingsAppModule.bundleID)
+        h.register(TurnOverSettingsAppModule.self, for: "com.nibras.settings")
         h.register(TerminalAppModule.self, for: TerminalAppModule.bundleID)
         // iTerm2's text is Terminal's shape (a text area described "shell", the same line queries): new output wasn't
         // read and Up said nothing (parts sweep, 14 Oct 2026).
@@ -22,6 +23,8 @@ public enum BuiltInModules {
         h.register(ClaudeAppModule.self, for: ClaudeTranscript.bundleID)
         h.register(AppStoreAppModule.self, for: AppStoreAppModule.bundleID)
         h.register(ExcelAppModule.self, for: ExcelAppModule.bundleID)
+        h.register(PowerPointAppModule.self, for: PowerPointAppModule.bundleID)
+        h.register(PowerPointAppModule.self, for: "com.microsoft.PowerPoint")
         h.register(PreviewAppModule.self, for: PreviewAppModule.bundleID)
         h.register(KindleAppModule.self, for: KindleAppModule.bundleID)
         h.register(CalendarAppModule.self, for: CalendarAppModule.bundleID)

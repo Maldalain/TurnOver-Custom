@@ -5,6 +5,51 @@
 #import <dlfcn.h>
 #import <objc/runtime.h>
 
+NSData *TOFocusFirmnessPacket(NSInteger percent) {
+    if (percent != 0 && percent != 25 && percent != 50 && percent != 75 && percent != 100) return nil;
+    // Protocol reference: BRLTTY FreedomScientific/braille.c, setBrailleFirmness/writeRequest, reviewed
+    // 20 Dec 2026: FS_PKT_HVADJ (8), firmness scaled to 0..255, two zero arguments, no payload/checksum.
+    const uint8_t bytes[] = {0x08, (uint8_t)(percent * 255 / 100), 0, 0};
+    return [NSData dataWithBytes:bytes length:sizeof(bytes)];
+}
+
+@interface NSObject (TOFocusUSBTransport)
+- (int)vendor;
+- (int)product;
+- (BOOL)getInformationForPipe:(unsigned char)pipe direction:(char *)direction number:(char *)number
+                transferType:(char *)transferType maxPacketSize:(unsigned short *)size interval:(char *)interval;
+- (NSUInteger)writeData:(void *)bytes withSize:(NSUInteger)size toPipe:(unsigned char)pipe withTimeout:(double)timeout;
+@end
+
+/// The optional Focus experiment stays inside this bridge. Apple's public braille APIs expose neither
+/// firmness nor the already-open transport. Checked runtime ivars/method signatures on macOS 27.3,
+/// 20 Dec 2026; absent/changed interfaces fail without touching the device. No replacement driver or reopen.
+static id focusObjectIvar(id object, const char *name, const char *encoding) {
+    Ivar ivar = class_getInstanceVariable(object_getClass(object), name);
+    if (!ivar || strcmp(ivar_getTypeEncoding(ivar), encoding) != 0) return nil;
+    return object_getIvar(object, ivar);
+}
+
+static BOOL focusUSBSignaturesMatch(id device) {
+    NSMethodSignature *write = [device methodSignatureForSelector:@selector(writeData:withSize:toPipe:withTimeout:)];
+    NSMethodSignature *info = [device methodSignatureForSelector:@selector(getInformationForPipe:direction:number:transferType:maxPacketSize:interval:)];
+    NSMethodSignature *vendor = [device methodSignatureForSelector:@selector(vendor)];
+    NSMethodSignature *product = [device methodSignatureForSelector:@selector(product)];
+    return write.numberOfArguments == 6 && info.numberOfArguments == 8 && vendor.numberOfArguments == 2 && product.numberOfArguments == 2 &&
+        strcmp(write.methodReturnType, @encode(NSUInteger)) == 0 && strcmp(info.methodReturnType, @encode(BOOL)) == 0 &&
+        strcmp(vendor.methodReturnType, @encode(int)) == 0 && strcmp(product.methodReturnType, @encode(int)) == 0 &&
+        strcmp([write getArgumentTypeAtIndex:2], @encode(void *)) == 0 &&
+        strcmp([write getArgumentTypeAtIndex:3], @encode(NSUInteger)) == 0 &&
+        strcmp([write getArgumentTypeAtIndex:4], @encode(unsigned char)) == 0 &&
+        strcmp([write getArgumentTypeAtIndex:5], @encode(double)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:2], @encode(unsigned char)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:3], @encode(char *)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:4], @encode(char *)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:5], @encode(char *)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:6], @encode(unsigned short *)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:7], @encode(char *)) == 0;
+}
+
 /// What a driver is handed for a Bluetooth display: its address and the transport, as VoiceOver's element gives them.
 @interface TOBluetoothElement : NSObject <NSCopying>
 @property int transport;
@@ -390,6 +435,54 @@ static NSMutableString *btReport;
 
 - (BOOL)isBluetooth { return _bluetooth; }
 
+- (void)applyFocusFirmnessPercent:(NSInteger)percent completion:(void (^)(BOOL, NSString *))completion {
+    NSData *packet = TOFocusFirmnessPacket(percent);
+    if (!packet) { dispatch_async(dispatch_get_main_queue(), ^{ completion(NO, @"Choose 0, 25, 50, 75 or 100 percent."); }); return; }
+    dispatch_block_t work = ^{
+        id driver = [self beginDriverCall];
+        if (!driver) { dispatch_async(dispatch_get_main_queue(), ^{ completion(NO, @"The display is busy or disconnected. Try again."); }); return; }
+        BOOL sent = NO;
+        NSString *detail = @"This display or its current driver does not support experimental Focus firmness.";
+        @try {
+            if ([NSStringFromClass([driver class]) isEqualToString:@"SCROFreedomScientificBrailleDriver"] &&
+                [self.modelIdentifier.lowercaseString containsString:@"focus"]) {
+                NSLock *lock = focusObjectIvar(driver, "_deviceLock", "@\"NSLock\"");
+                if (![lock isKindOfClass:NSLock.class] || ![lock tryLock]) {
+                    detail = @"The Focus transport is busy or unavailable. Try again.";
+                } else {
+                    @try {
+                        if (self->_bluetooth) {
+                            IOBluetoothRFCOMMChannel *channel = focusObjectIvar(driver, "_RFCOMMChannel", "@\"IOBluetoothRFCOMMChannel\"");
+                            if ([channel isKindOfClass:IOBluetoothRFCOMMChannel.class] && channel.isOpen)
+                                sent = [channel writeSync:(void *)packet.bytes length:(UInt16)packet.length] == kIOReturnSuccess;
+                        } else {
+                            id device = focusObjectIvar(driver, "_device", "@\"SCRDUSBDevice\"");
+                            SEL write = @selector(writeData:withSize:toPipe:withTimeout:);
+                            SEL info = @selector(getInformationForPipe:direction:number:transferType:maxPacketSize:interval:);
+                            if ([NSStringFromClass([device class]) isEqualToString:@"SCRDUSBDevice"] &&
+                                [device respondsToSelector:write] && [device respondsToSelector:info] && focusUSBSignaturesMatch(device) && [device vendor] == 0x0F4E) {
+                                int product = [device product];
+                                char direction = -1, endpoint = -1, transfer = -1, interval = 0;
+                                unsigned short size = 0;
+                                if ((product == 0x0100 || product == 0x0112 || product == 0x0114) &&
+                                    [device getInformationForPipe:1 direction:&direction number:&endpoint transferType:&transfer maxPacketSize:&size interval:&interval] &&
+                                    direction == 0 && endpoint == 1 && size >= packet.length) {
+                                    sent = [device writeData:(void *)packet.bytes withSize:packet.length toPipe:1 withTimeout:0.25] == packet.length;
+                                }
+                            }
+                        }
+                        detail = sent ? @"Firmness command sent. Check the dots; device acknowledgement is unavailable." : @"The Focus firmness command could not be sent on this connection.";
+                    } @finally { [lock unlock]; }
+                }
+            }
+        } @catch (NSException *exception) { detail = @"The Focus driver interface changed. No firmness result can be confirmed."; }
+        [self endDriverCall];
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(sent, detail); });
+    };
+    if (_thread) [self performSelector:@selector(runBlock:) onThread:_thread withObject:work waitUntilDone:NO];
+    else work();
+}
+
 - (void)writeCellsAsync:(NSData *)cells completion:(void (^)(BOOL))completion {
     NSMutableData *d = [cells mutableCopy];
     if ((NSInteger)d.length < _cellCount) [d increaseLengthBy:_cellCount - d.length];
@@ -575,6 +668,7 @@ static NSMutableString *btReport;
             TOBrailleTranslator *me = [[self alloc] init];
             me->_translator = tr;
             me->_tableIdentifier = identifier;
+            if (cache.count >= 24) [cache removeObjectForKey:cache.allKeys.firstObject];
             cache[identifier] = me;
             return me;
         }

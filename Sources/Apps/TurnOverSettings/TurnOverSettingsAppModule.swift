@@ -14,7 +14,7 @@ final class TurnOverSettingsAppModule: AppModule {
         // Tab is TurnOver's in its own window. With the Mac's Keyboard navigation off, the window's own Tab reaches
         // the sidebar and one pop-up and nothing else (four AppleVis readers, 26 Oct 2026); and the generic Tab trap
         // sorted the sidebar by its middle, so Tab from it skipped every control in the top half of the pane. Here:
-        // the sidebar first, then the pane's controls in screen order, round and round, whatever macOS does with Tab.
+        // the sidebar first, then the pane's controls in accessibility tree order, round and round.
         let cat = "TurnOver Settings"
         script("settings_tab", String(localized: "The next control: the sidebar, then the section's controls in order", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:tab"], category: cat) { [weak self] g in self?.tab(g, forward: true) }
         script("settings_shiftTab", String(localized: "The previous control", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:shift+tab"], category: cat) { [weak self] g in self?.tab(g, forward: false) }
@@ -22,20 +22,20 @@ final class TurnOverSettingsAppModule: AppModule {
 
     private func tab(_ g: KeyboardGesture, forward: Bool) {
         guard let current = API.focusObject?.element, let window = SettingsPanePlugin.windowOf(current) else { g.send(); return }
-        let all = SettingsPanePlugin.controls(in: window)
-        let sidebar = all.first { $0.role == "AXOutline" }
-        var ordered = all.filter { $0.role != "AXOutline" }
-        if let sidebar { ordered.insert(sidebar, at: 0) }
+        // 20 Dec 2026: sorting the whole window by y-position interleaved the sidebar's search button
+        // with the detail pane, and scrolled controls made that button recur. Preserve each pane's tree order.
+        let ordered = SettingsPanePlugin.controls(in: window, screenOrder: false)
         guard !ordered.isEmpty else { g.send(); return }
-        // The focus inside the sidebar (a row) counts as the sidebar.
-        var here = ordered.firstIndex { $0.isSame(current) }
-        if here == nil, sidebar != nil {
-            var p: AXUIElement? = current; var hops = 0
-            while let x = p, hops < 8 { if x.role == "AXOutline" { here = 0; break }; p = x.element(kAXParentAttribute); hops += 1 }
+        var here: Int?
+        var parent: AXUIElement? = current
+        var hops = 0
+        while let element = parent, here == nil, hops < 16 {
+            here = ordered.firstIndex { $0.isSame(element) }
+            parent = element.element(kAXParentAttribute); hops += 1
         }
         let n: Int
         if let here { n = ((forward ? here + 1 : here - 1) + ordered.count) % ordered.count }
-        else { n = forward ? min(1, ordered.count - 1) : ordered.count - 1 }
+        else { n = forward ? 0 : ordered.count - 1 }
         Log.io("settings window: \(forward ? "Tab" : "Shift+Tab") to \(ordered[n].role) \(n + 1) of \(ordered.count)")
         SettingsPanePlugin.focus(ordered[n])
     }
@@ -83,8 +83,8 @@ final class SettingsLabelledObject: TurnOverObject {
             waitedForLabel = true
             var queue = [window], seen = 0
             let wanted = element.role
-            while !queue.isEmpty, seen < 600 {
-                let e = queue.removeFirst(); seen += 1
+            while seen < queue.count, seen < 600 {
+                let e = queue[seen]; seen += 1
                 if e.role == wanted, let f = Self.frame(e), f == mine,
                    let l = e.element(kAXTitleUIElementAttribute)?.string(kAXValueAttribute)?.trimmingCharacters(in: CharacterSet(charactersIn: ": \n")), !l.isEmpty, l.count <= 60 {
                     return l

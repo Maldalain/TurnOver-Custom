@@ -138,12 +138,19 @@ public final class ChatView {
     /// identifier?) rather than walked for again: the watcher asked for the title and the transcript every second,
     /// three walks of the window each (8 Oct 2026).
     private var found: [String: AXUIElement] = [:]
+    private var missingParts: [String: Date] = [:]
+    private var missingWindow: AXUIElement?
+    func invalidatePartSearches() { missingParts.removeAll() }
     /// Whether an element is the part with this id: by its match where the recipe gives one, else its identifier.
     public func isPart(_ e: AXUIElement, _ id: String) -> Bool {
         if let m = spec.partMatch[id] { return m(e) }
         return e.string(kAXIdentifierAttribute) == id
     }
     private func find(_ id: String) -> AXUIElement? {
+        // Several script predicates ask for the absent composer on each key. Share a short negative result.
+        if let at = missingParts[id], Date().timeIntervalSince(at) < 0.25 { return nil }
+        if let w = window, missingWindow?.isSame(w) != true { missingParts.removeAll(); missingWindow = w }
+        defer { if found[id] == nil { missingParts[id] = Date() } }
         if spec.partMatch[id] != nil { return findByMatch(id) }
         guard let w = window else { found = [:]; return nil }
         if let e = found[id] {

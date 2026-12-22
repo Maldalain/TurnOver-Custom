@@ -37,8 +37,9 @@ public enum InputManager {
     /// Set by the keyboard commands editor: the next key is handed here, not run (nil: Escape, cancelled).
     public static var captureNext: ((KeyboardGesture?) -> Void)? {
         get { _captureNext }
-        set { _captureNext = newValue; _capturing.value = newValue != nil }
+        set { _captureNext = newValue; captureGeneration += 1; _capturing.value = newValue != nil }
     }
+    private(set) static var captureGeneration = 0
     private static var _captureNext: ((KeyboardGesture?) -> Void)?
     nonisolated private static let _capturing = Locked(false)
     /// Something of TurnOver's waits for the next key (the layer after Command Control Comma): read on the keyboard

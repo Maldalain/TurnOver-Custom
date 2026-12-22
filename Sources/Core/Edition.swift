@@ -10,13 +10,13 @@ public enum Edition {
     /// Apps whose support is new and still settling: "experimental" in This app (18 Oct 2026).
     public static let experimentalApps: Set<String> = ["com.apple.Preview", "com.apple.iCal", "com.apple.Pages", "com.apple.Numbers", "com.apple.Keynote", "com.apple.iWork.Pages", "com.apple.iWork.Numbers", "com.apple.iWork.Keynote", "com.amazon.Lassen", "com.apple.reminders", "com.apple.AddressBook", "com.apple.iBooksX", "com.apple.calculator", "com.apple.Maps", "com.apple.FaceTime", "com.apple.freeform", "com.apple.shortcuts", "com.apple.Photos"]
     /// Said at start ("TurnOver on") and in the log.
-    public static var editionName: String { "TurnOver" }
+    public static var editionName: String { "Nibras" }
     /// A marker build.sh looks for in each slice of a universal binary, so a slice built from other sources or with
     /// other flags can't ship inside the package unnoticed (code review, 16 Oct 2026).
     public static let marker = "TURNOVER-EDITION-BETA"
     /// The guide in the bundle ("Read the guide", the layer's H).
     public static var guideName: String { "TurnOver Guide" }
-    public static let version = "2.0"   // 2.0 with build 17: Swift 6, the three sets of keys (the welcome shows again)
+    public static let version = "2026.1 RC5"   // Document navigation, contextual braille, coherent cues and responsive key handling.
     /// A build made on a developer's own Mac (build.sh marks every build it doesn't strip for release). Only these
     /// honour the developer switches that would hand what TurnOver reads to any program on the Mac (logSpeech,
     /// imageDescribeSaveCapture, testSpeech): a code review on 20 Oct 2026. A published build ignores them. (The
@@ -29,13 +29,13 @@ public enum Edition {
     public static let sponsorsURL = "https://github.com/sponsors/TurnOver-For-Mac"
     public static let kofiURL = "https://ko-fi.com/oliverkennett"
     /// Every published build, newest first, each with its notes and its zip: for going back to an earlier one.
-    public static let releasesURL = "https://github.com/TurnOver-For-Mac/turnover/releases"
+    public static let releasesURL = "https://github.com/Maldalain/TurnOver-Custom/actions/workflows/editor-tools.yml"
     /// The build number (CFBundleVersion; raised for every published build), so a report says exactly which build.
     public static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
     /// "TurnOver 1.0", or "TurnOver 1.0 (build 3)" once builds are numbered.
-    public static var fullName: String { build == version ? "TurnOver \(version)" : "TurnOver \(version) (build \(build))" }   // (feedback subjects are counted by it)
+    public static var fullName: String { build == version ? "Nibras \(version)" : "Nibras \(version) (build \(build))" }   // (feedback subjects are counted by it)
     /// TurnOver's issues on GitHub: Send feedback and app requests open its forms there, filled in.
-    public static let issuesURL = "https://github.com/TurnOver-For-Mac/turnover/issues"
+    public static let issuesURL = "https://github.com/Maldalain/TurnOver-Custom/issues"
 
     public static let supportedApps: [(bundle: String, name: String)] = [
         ("com.apple.mail", "Mail"),
@@ -59,7 +59,8 @@ public enum Edition {
     /// Apps added on one Mac only, for trying out before testers get them (TextEdit, 6 Oct 2026): the
     /// "devApps" default, a list of bundle identifiers. Testers' Macs have none.
     public static var devApps: [(bundle: String, name: String)] {
-        (UserDefaults.standard.stringArray(forKey: "devApps") ?? []).map { b in
+        let previews: Set<String> = isDevBuild ? ["com.microsoft.Excel", "com.microsoft.Powerpoint", "com.microsoft.PowerPoint"] : []
+        return Set(UserDefaults.standard.stringArray(forKey: "devApps") ?? []).union(previews).sorted().map { b in
             (b, NSWorkspace.shared.urlForApplication(withBundleIdentifier: b).map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? b)
         }
     }

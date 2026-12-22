@@ -5,6 +5,28 @@ import TurnOverCore
 import AXFixtures
 
 func braillePrivacyTests() {
+    test("braille navigation: web focus mode keeps heading, button and link letters as text") {
+        withBrailleInput { output in
+            guard let focus = API.focusObject else { return check(false, "fixture field has focus") }
+            let page = BrowseModeDocument(webArea: focus.element)
+            page.passThrough = true
+            API.setFocusObject(focus, ancestors: [], interceptor: page)
+            for dots: Set<Int> in [[1,2,5], [1,2], [1,2,3]] { BrailleInput.chord(dots: dots, space: false) }
+            BrailleInput.chord(dots: [], space: true)
+            expect(output.typed.value, ["hbl", " "], "form entry never runs the web quick-letter commands")
+        }
+    }
+    test("braille navigation: native document browse mode preserves dot typing and Return") {
+        withBrailleInput(multiline: true) { output in
+            guard let focus = API.focusObject, let toggle = focus.script(named: "documentBrowseToggle"),
+                  let key = KeyboardGesture(identifier: "kb:turnover+space") else { return check(false, "document commands are installed") }
+            toggle.handler(key); defer { toggle.handler(key) }
+            for dots: Set<Int> in [[1,2,5], [1,2], [1,2,3]] { BrailleInput.chord(dots: dots, space: false) }
+            BrailleInput.chord(dots: [8], space: false)
+            expect(output.typed.value, ["hbl"])
+            expect(output.keys.value, ["kb:enter"], "Return retains its editing action")
+        }
+    }
     test("braille privacy: mixed display-key diagnostics never contain typed dot values") {
         for name in ["dot1", "dot1+dot2+thumb2", "joystickUp+dot8", "dot3+space+thumb4"] {
             expect(Braille.diagnosticKeyName(name), "(a braille input chord)")
@@ -123,7 +145,7 @@ private final class BraillePrivacyCapture {
     let keys = Locked<[String]>([])
 }
 
-private func withBrailleInput(secure: Bool = false, _ body: (BraillePrivacyCapture) -> Void) {
+private func withBrailleInput(secure: Bool = false, multiline: Bool = false, _ body: (BraillePrivacyCapture) -> Void) {
     let savedConfig = config, savedSink = Speech.sink, savedMode = Speech.mode
     let savedFocus = API.focusObject, savedAncestors = API.focusAncestors, savedInterceptor = API.focusTreeInterceptor
     let savedTextPoster = KeyboardGesture.textPoster, savedPoster = KeyboardGesture.poster
@@ -139,7 +161,7 @@ private func withBrailleInput(secure: Bool = false, _ body: (BraillePrivacyCaptu
     config.braille.inputEcho = "words"
     BrailleInput.backTranslate = { cells, _ in
         output.translations.append(cells)
-        let letters: [UInt8: String] = [1: "a", 3: "b", 46: "x"]
+        let letters: [UInt8: String] = [1: "a", 3: "b", 46: "x", 19: "h", 7: "l"]
         return cells.map { letters[$0] ?? "?" }.joined()
     }
     Speech.sink = { _ in }
@@ -149,7 +171,7 @@ private func withBrailleInput(secure: Bool = false, _ body: (BraillePrivacyCaptu
     typed.value = []; keys.value = []; output.translations = []
 
     let fieldAttrs: [String: AXFixture.Value] = [
-        "AXRole": .string("AXTextField"), "AXSubrole": .string(secure ? "AXSecureTextField" : "AXTextField"),
+        "AXRole": .string(multiline ? "AXTextArea" : "AXTextField"), "AXSubrole": .string(secure ? "AXSecureTextField" : (multiline ? "AXTextArea" : "AXTextField")),
         "AXValue": .string(""), "AXFocused": .bool(true), "AXParent": .element(0), "AXWindow": .element(0),
     ]
     let fixture = AXFixture(app: "Braille privacy test", bundle: "test.braille.privacy", recorded: "", root: 0, application: nil, focus: 1, nodes: [

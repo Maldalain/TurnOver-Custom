@@ -89,7 +89,8 @@ public enum KokoroVoice {
         // Off until chosen, for everyone but a developer's Mac with the default (6 Nov 2026): "reading" as the default
         // would have had say all start a 172 MB download for every tester on updating.
         get {
-            ["off", "reading", "everything"].first { $0 == UserDefaults.standard.string(forKey: "kokoroMode") }
+            if Core.safeMode { return "off" }
+            return ["off", "reading", "everything"].first { $0 == UserDefaults.standard.string(forKey: "kokoroMode") }
                 ?? (UserDefaults.standard.bool(forKey: "kokoro") ? "reading" : "off")
         }
         set { UserDefaults.standard.set(newValue, forKey: "kokoroMode"); if newValue != "off" { start() } }
@@ -223,6 +224,7 @@ public enum KokoroVoice {
             Log.warning("kokoro: couldn't start the helper"); return
         }
         started.value = child
+        parse.value = Data()
         child.stdout.readabilityHandler = { h in
             let d = h.availableData
             if d.isEmpty { h.readabilityHandler = nil; return }
@@ -247,6 +249,9 @@ public enum KokoroVoice {
             }
         }
         process = child; startedAt = Date()
+        // Darwin's pipe-specific no-SIGPIPE flag protects the reader if the engine exits during a write.
+        // FileHandle will report an error and the player can fall back instead.
+        _ = fcntl(child.stdin.fileDescriptor, F_SETNOSIGPIPE, 1)
         input.value = child.stdin
         Log.info("kokoro: helper starting (pid \(child.pid)\(disclaimed ? ", without TurnOver's permissions" : "; WARNING: it may have TurnOver's permissions"))")
         Speech.player.fallbackVoiceIdentifier = config.speech.voice
@@ -292,20 +297,24 @@ public enum KokoroVoice {
     /// One utterance to the helper (any thread). Nil when it isn't ready: the speech player uses the Mac voice.
     nonisolated static let writer = DispatchQueue(label: "turnover.kokoro.write")
     nonisolated static func render(_ text: String, voice: String, rate: Float, deliver: @escaping @Sendable (AVAudioPCMBuffer?) -> Void) -> (@Sendable () -> Void)? {
-        guard ready.value else { return nil }
+        guard ready.value, text.utf8.count <= 1600, let handle = input.value else { return nil }
         let id: UInt32 = { nextID.lock.lock(); defer { nextID.lock.unlock() }; let i = nextID.unsafeValue; nextID.unsafeValue &+= 1; return i }()
         handlers.lock.lock(); handlers.unsafeValue[id] = deliver; handlers.lock.unlock()
         // The speed from the speech rate; the EQ and the volume are the speech player's, as for any voice.
         let request: [String: Any] = ["id": id, "text": text, "voice": voice, "speed": speed(forRate: rate)]
-        guard let json = try? JSONSerialization.data(withJSONObject: request) else { return nil }
-        guard let handle = input.value else { return nil }
+        guard let json = try? JSONSerialization.data(withJSONObject: request) else {
+            handlers.lock.lock(); handlers.unsafeValue[id] = nil; handlers.lock.unlock()
+            return nil
+        }
         // Written on a queue of its own, never the speech queue's: with say all handing over paragraph after paragraph
         // (and cancels), the helper's pipe filled while it was busy, the write waited, and the speech queue with it,
         // then the main thread, and TurnOver was restarted (19 Oct 2026, say all and arrows). A failed write is the
         // voice not answering: the Mac's voice says it (deliver nil).
         let pipe = handle
+        let sent = Locked(false)
         writer.async {
-            do { try pipe.write(contentsOf: json + Data([0x0A])) }
+            guard handlers.value[id] != nil else { return }
+            do { try pipe.write(contentsOf: json + Data([0x0A])); sent.value = true }
             catch {
                 handlers.lock.lock(); let h = handlers.unsafeValue.removeValue(forKey: id); handlers.lock.unlock()
                 h?(nil)
@@ -314,7 +323,7 @@ public enum KokoroVoice {
         return { @Sendable in
             handlers.lock.lock(); let h = handlers.unsafeValue.removeValue(forKey: id); handlers.lock.unlock()
             if h != nil, let c = try? JSONSerialization.data(withJSONObject: ["cancel": id]) {
-                writer.async { try? input.value?.write(contentsOf: c + Data([0x0A])) }
+                writer.async { if sent.value { try? pipe.write(contentsOf: c + Data([0x0A])) } }
             }
         }
     }
@@ -344,7 +353,7 @@ public enum KokoroVoice {
         guard !d.isEmpty else { return }
         // Always a fresh buffer counted from zero: a trimmed Data keeps its old indices, and reading it from 0 crashed
         // TurnOver three times (12 Oct 2026). A frame that doesn't add up ends the stream, never TurnOver.
-        parse.lock.lock(); parse.unsafeValue.append(d); let buf = Data(parse.unsafeValue); parse.lock.unlock()
+        parse.lock.lock(); parse.unsafeValue.append(d); let buf = Data(parse.unsafeValue)
         var consumed = 0
         var frames: [(UInt32, [Float]?)] = []
         while buf.count - consumed >= 8 {
@@ -353,11 +362,13 @@ public enum KokoroVoice {
             if n <= 0 { frames.append((id, nil)); consumed += 8; continue }
             guard n < 10_000_000 else { consumed = buf.count; break }   // garbage: drop it all
             guard buf.count - consumed >= 8 + n * 4 else { break }
-            let body = buf.subdata(in: consumed + 8..<consumed + 8 + n * 4)
-            frames.append((id, body.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }))
+            if handlers.value[id] != nil {
+                let body = buf.subdata(in: consumed + 8..<consumed + 8 + n * 4)
+                frames.append((id, body.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }))
+            }
             consumed += 8 + n * 4
         }
-        parse.lock.lock(); parse.unsafeValue = consumed >= buf.count ? Data() : Data(buf.subdata(in: consumed..<buf.count)); parse.lock.unlock()
+        parse.unsafeValue = consumed >= buf.count ? Data() : Data(buf.subdata(in: consumed..<buf.count)); parse.lock.unlock()
         for (id, samples) in frames {
             handlers.lock.lock(); let h = handlers.unsafeValue[id]; if samples == nil { handlers.unsafeValue[id] = nil }; handlers.lock.unlock()
             guard let h else { continue }

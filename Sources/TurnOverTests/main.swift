@@ -30,7 +30,12 @@ WebBuffer.fillsOn = false
 Speech.mode = .off
 Speech.sink = { _ in }
 
+// Filtered runs must not depend on an earlier pure test registering the built-in app modules.
+BuiltInModules.register()
 pureTests()
+documentNavigationTests()
+readAllPauseTests()
+speechRenderRecoveryTests()
 finderQuickLookTests()
 finderSortTests()
 listReloadTests()
@@ -71,6 +76,10 @@ webSelectionBoundsTests()
 keyboardModifierDiagnosticsTests()
 braillePrivacyTests()
 brailleWriteQueueTests()
+brailleStateTests()
+brailleCellLayoutTests()
+brailleLayoutIntegrationTests()
+pronunciationRuleTests()
 feedbackPrivacyTests()
 logRedactorTests()
 harnessSecondTryTests()

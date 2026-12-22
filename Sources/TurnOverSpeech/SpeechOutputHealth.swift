@@ -5,16 +5,20 @@ import Foundation
 public struct SpeechOutputFailure: Sendable {
     public enum Stage: Sendable { case rendering, playback }
     public let stage: Stage
+    public let waitedSeconds: TimeInterval
     private let incident: SpeechOutputIncident
+    private let deliveryVersion: UInt64
 
-    fileprivate init(stage: Stage, incident: SpeechOutputIncident) {
+    fileprivate init(stage: Stage, incident: SpeechOutputIncident, waitedSeconds: TimeInterval) {
         self.stage = stage
         self.incident = incident
+        self.deliveryVersion = incident.deliveryVersion
+        self.waitedSeconds = waitedSeconds
     }
 
     /// The main-actor owner claims only after checking its current reader choice. Cancellation or recovered output
     /// invalidates an unclaimed delivery, including one already waiting on main.
-    public func claim() -> Bool { incident.claim() }
+    public func claim() -> Bool { incident.claim(version: deliveryVersion) }
 }
 
 /// The incident is passed from the speech queue to main. Swift cannot express NSLock ownership: every read and write
@@ -22,13 +26,16 @@ public struct SpeechOutputFailure: Sendable {
 public final class SpeechOutputIncident: @unchecked Sendable {
     private let lock = NSLock()
     private var pending = true
+    private var revision: UInt64 = 0
 
     fileprivate init() {}
     fileprivate var isPending: Bool { lock.lock(); defer { lock.unlock() }; return pending }
+    fileprivate var deliveryVersion: UInt64 { lock.lock(); defer { lock.unlock() }; return revision }
     fileprivate func invalidate() { lock.lock(); pending = false; lock.unlock() }
-    fileprivate func claim() -> Bool {
+    fileprivate func postpone() { lock.lock(); revision &+= 1; lock.unlock() }
+    fileprivate func claim(version: UInt64) -> Bool {
         lock.lock(); defer { lock.unlock() }
-        guard pending else { return false }
+        guard pending, version == revision else { return false }
         pending = false
         return true
     }
@@ -45,6 +52,9 @@ public final class SpeechOutputHealth: @unchecked Sendable {
     private var paused = false
     private var incident: SpeechOutputIncident?
     private var deadline: TimeInterval = 0
+    private var began: TimeInterval = 0
+    private var renderingTimeout: TimeInterval = 4
+    private var retriedRendering = false
     private var hasFrames = false
     private var scheduledAtSample: Int64?
     private var lastSample: Int64?
@@ -76,23 +86,41 @@ public final class SpeechOutputHealth: @unchecked Sendable {
     }
 
     /// Repeated zero-frame render attempts share the first deadline, rather than keeping silence alive indefinitely.
-    public func request(hasWords: Bool, now: TimeInterval) -> SpeechOutputIncident? {
+    public func request(hasWords: Bool, now: TimeInterval, renderingTimeout requestedTimeout: TimeInterval? = nil) -> SpeechOutputIncident? {
         lock.lock(); defer { lock.unlock() }
         guard enabled, !paused, hasWords else { return nil }
         if let incident, incident.isPending { return incident }
         let next = SpeechOutputIncident()
         incident = next
-        deadline = now + timeout
+        began = now
+        renderingTimeout = requestedTimeout.map { $0.isFinite ? max(timeout, min(8, $0)) : timeout } ?? timeout
+        retriedRendering = false
+        deadline = now + renderingTimeout
         hasFrames = false
         scheduledAtSample = nil
         return next
     }
 
-    public func scheduledFrames(for request: SpeechOutputIncident?, sampleTime: Int64?) {
+    public func scheduledFrames(for request: SpeechOutputIncident?, sampleTime: Int64?, now: TimeInterval? = nil) {
         lock.lock(); defer { lock.unlock() }
         guard let request, request === incident, request.isPending else { return }
-        if !hasFrames { scheduledAtSample = sampleTime }
+        if !hasFrames {
+            scheduledAtSample = sampleTime
+            if let now { deadline = now + timeout }
+        }
         hasFrames = true
+    }
+
+    /// Exactly one recovery allowance for the same silent incident. Repeated empty completions and new queued
+    /// sentences cannot renew it; cancellation and actual playback retire the incident in the usual way.
+    public func retryRendering(now: TimeInterval, timeout retryTimeout: TimeInterval) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard enabled, !paused, let incident, incident.isPending, !hasFrames, !retriedRendering else { return false }
+        retriedRendering = true
+        incident.postpone()   // a pre-retry failure already queued elsewhere cannot hand back during recovery
+        renderingTimeout = retryTimeout.isFinite ? max(timeout, min(8, retryTimeout)) : timeout
+        deadline = now + renderingTimeout
+        return true
     }
 
     public func playbackProgress(for request: SpeechOutputIncident?) {
@@ -109,10 +137,10 @@ public final class SpeechOutputHealth: @unchecked Sendable {
         guard enabled, !paused, let incident, incident.isPending else { return nil }
         if hasQueuedAudio, let sampleTime, let previous = lastSample, sampleTime > previous {
             if hasFrames, scheduledAtSample.map({ sampleTime > $0 }) ?? true { clear(); return nil }
-            deadline = now + timeout
+            deadline = now + (hasFrames ? timeout : renderingTimeout)
         }
         guard now >= deadline else { return nil }
-        return SpeechOutputFailure(stage: hasFrames ? .playback : .rendering, incident: incident)
+        return SpeechOutputFailure(stage: hasFrames ? .playback : .rendering, incident: incident, waitedSeconds: max(0, now - began))
     }
 
     private func clear() {

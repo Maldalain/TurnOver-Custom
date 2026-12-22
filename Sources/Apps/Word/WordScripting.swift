@@ -45,6 +45,38 @@ final class WordScript {
 
     struct Landing { let moved: Bool; let level: Int?; let text: String }
 
+    /// Search ranges without moving the selection through intermediate headings or wrapping around the document.
+    func goToHeading(level: Int, forward: Bool, completion: @escaping @MainActor (Landing) -> Void) {
+        guard (1...6).contains(level) else { return }
+        queue.async {
+            let r = self.run("""
+            tell application "Microsoft Word"
+                set origin to selection start of selection
+                set cursorRange to text object of selection
+                set previousPosition to origin
+                repeat 256 times
+                    set candidate to \(forward ? "go to next" : "go to previous") cursorRange what goto a heading item
+                    set position to start of content of candidate
+                    if position \(forward ? "≤" : "≥") previousPosition then exit repeat
+                    set p to paragraph 1 of candidate
+                    set outlineName to (outline level of p) as text
+                    if outlineName ends with "\(level)" then
+                        select candidate
+                        set selection end of selection to selection start of selection
+                        return "moved|\(level)|" & (content of text object of p)
+                    end if
+                    set previousPosition to position
+                    set cursorRange to candidate
+                end repeat
+                return ""
+            end tell
+            """)
+            let parts = (r ?? "").components(separatedBy: "|")
+            let landing = Landing(moved: parts.first == "moved", level: level, text: parts.dropFirst(2).joined(separator: "|").trimmingCharacters(in: .whitespacesAndNewlines))
+            DispatchQueue.main.async { completion(landing) }
+        }
+    }
+
     /// Move the selection with `go to next/previous … what <item>`, collapse it to the start, and report where it landed.
     func goTo(item: String, forward: Bool, completion: @escaping @MainActor (Landing) -> Void) {
         queue.async {
@@ -103,6 +135,17 @@ final class WordScript {
         let page = run("tell application \"Microsoft Word\" to return get selection information selection information type (active end adjusted page number)")
         let line = run("tell application \"Microsoft Word\" to return get selection information selection information type (first character line number)")
         return (page.flatMap(Int.init), line.flatMap(Int.init))
+    }
+
+    /// Word reports document points independently of zoom; -1 is the application's unavailable sentinel.
+    func physicalSelectionInformation(_ completion: @escaping @MainActor (Double?, Double?) -> Void) {
+        let menuOpen = AXHandler.shared.isMenuOpen
+        queue.async {
+            guard !menuOpen else { DispatchQueue.main.async { completion(nil, nil) }; return }
+            let x = self.run("tell application \"Microsoft Word\" to return get selection information selection information type (horizontal position relative to page)").flatMap(Double.init)
+            let y = self.run("tell application \"Microsoft Word\" to return get selection information selection information type (vertical position relative to page)").flatMap(Double.init)
+            DispatchQueue.main.async { completion(x, y) }
+        }
     }
 
     /// The comment whose scope contains the selection, as "author: text".
@@ -230,7 +273,14 @@ final class WordScript {
             else if lw.contains("multiple"), let p = Double(pts.replacingOccurrences(of: ",", with: ".")) {
                 let lines = p / 12; space = String(localized: "line spacing \(lines == lines.rounded() ? String(Int(lines)) : String(format: "%.2g", lines)) lines", comment: "Paragraph line spacing in lines: %@ is how many")
             } else { space = "" }
-            let words = [align, space].filter { !$0.isEmpty }.joined(separator: ", ")
+            var extra: [String] = []
+            for (property, label) in [("space before", "space before"), ("space after", "space after"), ("left indent", "left indent"), ("right indent", "right indent"), ("first line indent", "first line indent")] {
+                let result = self.run("tell application \"Microsoft Word\" to return (\(property) of paragraph format of selection) as text") ?? ""
+                if !mixed(result), let value = Double(result.replacingOccurrences(of: ",", with: ".")), value.isFinite, abs(value) < 100000 {
+                    extra.append("\(label) \(value.formatted(.number.precision(.fractionLength(0...2)))) points")
+                }
+            }
+            let words = ([align, space] + extra).filter { !$0.isEmpty }.joined(separator: ", ")
             DispatchQueue.main.async { completion(words) }
         }
     }

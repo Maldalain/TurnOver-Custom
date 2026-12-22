@@ -153,7 +153,7 @@ extension VoiceOverKeysPlugin {
         }
 
         // MARK: Places: the desktop, Notification Centre, Control Centre, the parent folder, scroll bars, groups
-        add("desktop", String(localized: "Moves to the desktop (VO-Shift-D)", comment: "A command, as the key list and keyboard help say it"), ["kb:turnover+shift+d"]) { _ in Self.goToDesktop() }
+        add("desktop", String(localized: "Moves to the desktop (TurnOver-Control-Shift-D)", comment: "A command, as the key list and keyboard help say it"), ["kb:turnover+control+shift+d"]) { _ in Self.goToDesktop() }
         add("notificationCentre", String(localized: "Opens Notification Centre and goes to its first notification; again closes it (VO-O)", comment: "A command, as the key list and keyboard help say it"), ["kb:turnover+o"]) { _ in NotificationCentrePanel.toggle() }
         add("controlCentre", String(localized: "Opens or closes Control Centre (VO-Shift-O)", comment: "A command, as the key list and keyboard help say it"), ["kb:turnover+shift+o"]) { _ in _ = Self.pressMenuExtra("com.apple.menuextra.controlcenter", String(localized: "Control Centre", comment: "The Mac's Control Centre")) }
         add("parentFolder", String(localized: "Jumps back to the parent folder (VO-Command-Backslash)", comment: "A command, as the key list and keyboard help say it"), ["kb:turnover+command+\\"]) { _ in KeyboardGesture(identifier: "kb:command+upArrow")?.send() }
@@ -520,6 +520,10 @@ extension VoiceOverKeysPlugin {
 extension BrowseModeDocument {
     /// VoiceOver's find-by-kind on a page: WebKit's search key from where the reading is, then read it there.
     public func searchKey(_ key: String, spoken: String, forward: Bool) {
+        if key == "AXVisitedLinkSearchKey" || key == "AXUnvisitedLinkSearchKey",
+           let q = Self.quickNav.first(where: { $0.searchKey == key }) {
+            quickNav(q, forward: forward); return
+        }
         if deferInitialContent({ [weak self] in self?.searchKey(key, spoken: spoken, forward: forward) }) { return }
         guard ensureContent() else { return }
         // Answered from the copy held, with a fresh one asked for in the background, as quick navigation is (17 Nov 2026).

@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.hide(nil)
         }
         // Updates start at once, before (and whatever happens with) the permissions: an update may be the fix.
-        Updater.shared.start()
+        // No upstream update feed in Nibras.
         // Ask macOS (its "would like to control this Mac" alert) only when TurnOver is not already allowed.
         let trusted = AXIsProcessTrusted() || AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt" as CFString: true] as CFDictionary)   // the SDK global is mutable state to Swift 6
         Log.info("Accessibility trusted: \(trusted)")
@@ -98,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // welcomed never got it).
         let keyboardNavigationTurnedOn = turnOnKeyboardNavigation()
         // Nothing new: no version welcome due, this build's pages already seen, and nothing changed on the Mac.
-        guard !versionWelcomed || NewToTry.pagesDue || keyboardNavigationTurnedOn || HelpMakeTurnOver.due else { return }
+        guard !versionWelcomed || keyboardNavigationTurnedOn else { return }
         // VoiceOver on for the pages, or nobody reads them (a code review, 17 Oct 2026; again on 24 Oct, when CoExist
         // went). TurnOver's own launch hand-over turns it off after, by the swap setting.
         // VoiceOver's flag can stay on with VoiceOver gone (quit by script, or crashed): then it is started, since the
@@ -144,7 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pages = firstRunPages
         } else {
             pages = versionWelcomed ? [] : keysPages
-            pages += NewToTry.pagesDue || !versionWelcomed ? NewToTry.summaryPages() : []
+            // Old upstream release notes are not displayed.
             if !pages.isEmpty { pages.insert((String(localized: "Welcome to TurnOver build \(String(build))", comment: "A welcome page's title after an update: the build"),
                           String(localized: "A few short pages: what's new, and what to test.\nRead each page with the Up and Down arrows. Return goes to the next page, Escape skips the rest.\nThe details are in the TurnOver menu (Command Control Comma, then M), under What to test in build \(String(build)).", comment: "A welcome page")), at: 0) }
         }
@@ -154,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Help make TurnOver (9 Nov 2026, the owner: "a call to action to really get this open sourced"): once on this Mac,
         // the last page, after an update's pages or a new user's first welcome; its button opens TurnOver on GitHub.
-        let helpMake = HelpMakeTurnOver.due
+        let helpMake = false
         if helpMake { pages.append(HelpMakeTurnOver.page) }
         NSApp.activate(ignoringOtherApps: true)
         showPages(pages, lastLink: helpMake ? (HelpMakeTurnOver.buttonTitle, HelpMakeTurnOver.githubURL) : nil)
@@ -252,18 +252,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// as a login item, and start it now if it is not running.
     private func startKeyHelper() {
         // The copy that starts is the one in use: Command Control Period starts and stops it (issue 248, 7 Nov 2026).
-        let me = Bundle.main.bundleIdentifier ?? ActiveReader.published
+        let me = Bundle.main.bundleIdentifier ?? ActiveReader.nibras
         ActiveReader.record(me)
         // TurnOver Developer beside the published TurnOver: the published copy's helper answers the key for both, and
         // this copy's never runs (only one program can hold the key, and the published copy's would be stopped as
         // "another copy's" below). Started if it isn't running; not registered from here.
         if me == ActiveReader.developer, NSWorkspace.shared.urlForApplication(withBundleIdentifier: ActiveReader.published) != nil {
-            guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.turnover.key").isEmpty else {
+            guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.nibras.key").isEmpty else {
                 Log.info("TurnOver Key: the published TurnOver's helper answers Command Control Period for this developer build")
                 return
             }
             let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-            p.arguments = ["kickstart", "gui/\(getuid())/com.turnover.key"]
+            p.arguments = ["kickstart", "gui/\(getuid())/com.nibras.key"]
             p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
             let started = (try? p.run()) != nil
             Log.info("TurnOver Key: \(started ? "asked launchd to start" : "could not ask launchd to start") the published TurnOver's helper, for this developer build")
@@ -273,7 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // TurnOver in the wrong place. Stop it, and register and start this copy's.
         let mine = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LoginItems/TurnOver Key.app").standardizedFileURL.path
         var reregister = false
-        for h in NSRunningApplication.runningApplications(withBundleIdentifier: "com.turnover.key") {
+        for h in NSRunningApplication.runningApplications(withBundleIdentifier: "com.nibras.key") {
             guard let url = h.bundleURL?.standardizedFileURL.path, url != mine else { continue }
             Log.info("TurnOver Key: one from another copy is running (\(url)); replacing it with this copy's")
             h.terminate()
@@ -289,18 +289,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if UserDefaults.standard.string(forKey: "keyHelperBuild") != build {
             UserDefaults.standard.set(build, forKey: "keyHelperBuild")
             let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-            p.arguments = ["kickstart", "-k", "gui/\(getuid())/com.turnover.key"]
+            p.arguments = ["kickstart", "-k", "gui/\(getuid())/com.nibras.key"]
             p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
             if (try? p.run()) != nil { Log.info("TurnOver Key: started again for build \(build) (launchd)") }
         }
         let defaults = UserDefaults.standard
         if defaults.string(forKey: "keyHelperRegisteredFrom") != Bundle.main.bundlePath { reregister = true }
         if reregister {
-            let old = SMAppService.loginItem(identifier: "com.turnover.key")
+            let old = SMAppService.loginItem(identifier: "com.nibras.key")
             if old.status == .enabled || old.status == .requiresApproval { try? old.unregister() }
         }
         defaults.set(Bundle.main.bundlePath, forKey: "keyHelperRegisteredFrom")
-        let service = SMAppService.loginItem(identifier: "com.turnover.key")
+        let service = SMAppService.loginItem(identifier: "com.nibras.key")
         // Registering again while it waits for approval (or was switched off in Login Items) brings back macOS's
         // "Background Items Added" notice each time TurnOver starts: only when it was never registered.
         Log.info("TurnOver Key: login item status \(service.status.rawValue)")
@@ -310,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // macOS starts a newly registered login item itself; start it only if it is still not running a moment later.
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.turnover.key").isEmpty else { return }
+            guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.nibras.key").isEmpty else { return }
             let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LoginItems/TurnOver Key.app")
             let cfg = NSWorkspace.OpenConfiguration(); cfg.activates = false
             NSWorkspace.shared.openApplication(at: helper, configuration: cfg) { _, e in if let e { Log.error("TurnOver Key: \(e.localizedDescription)") } }

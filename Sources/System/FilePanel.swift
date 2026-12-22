@@ -107,6 +107,37 @@ enum FilePanelDetector {
     nonisolated(unsafe) private static var known: [(AXUIElement, Bool)] = []   // under `lock`
     nonisolated private static let lock = NSLock()
 
+    static func servesFront(_ pid: pid_t) -> Bool {
+        guard let app = NSRunningApplication(processIdentifier: pid) else { return false }
+        return AXHandler.servesPanel(helperBundle: app.bundleIdentifier, helperName: app.localizedName,
+                                     frontName: NSWorkspace.shared.frontmostApplication?.localizedName)
+    }
+
+    static func fileContext(_ element: AXUIElement) -> Bool {
+        if servesFront(element.pid) { return true }
+        if NSRunningApplication(processIdentifier: element.pid)?.bundleIdentifier == "com.apple.finder" { return true }
+        return false
+    }
+
+    /// Read only labels or a file URL, never recursively enumerate the folder or open the file.
+    static func fileName(_ element: AXUIElement) -> String? {
+        func text(_ e: AXUIElement, _ key: String) -> String? {
+            let s = e.string(key)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return s.isEmpty ? nil : s
+        }
+        for key in ["AXFilename", kAXTitleAttribute] {
+            if let s = text(element, key) { return s }
+        }
+        let url = element.attr("AXURL") as? URL ?? element.string("AXURL").flatMap { URL(string: $0) }
+        if let url, url.isFileURL, !url.lastPathComponent.isEmpty { return url.lastPathComponent }
+        for child in element.elements(kAXChildrenAttribute).prefix(12) where ["AXStaticText","AXTextField","AXImage"].contains(child.role) {
+            for key in ["AXFilename", kAXTitleAttribute, kAXValueAttribute, kAXDescriptionAttribute] {
+                if let s = text(child, key) { return s }
+            }
+        }
+        return text(element, kAXDescriptionAttribute) ?? text(element, kAXValueAttribute)
+    }
+
     static func isPanel(_ e: AXUIElement) -> Bool {
         lock.lock()
         let hit = known.first { $0.0.isSame(e) }
@@ -152,10 +183,20 @@ enum FilePanelDetector {
 /// Puts the panel's dialogs in the hands of FilePanelDialog.
 final class FilePanelPlugin: GlobalPlugin {
     override func objectClass(for element: AXUIElement, role: Role, subrole: String?) -> TurnOverObject.Type? {
-        guard role == .dialog || role == .sheet else { return nil }   // every other element: no question at all
-        guard FilePanelDetector.isPanel(element) else { return nil }
-        return FilePanelDialog.self
+        if role == .window, FilePanelDetector.servesFront(element.pid) { return FilePanelDialog.self }
+        if role == .dialog || role == .sheet {
+            return FilePanelDetector.isPanel(element) ? FilePanelDialog.self : nil
+        }
+        guard ["AXImage","AXGroup","AXCell"].contains(element.role), FilePanelDetector.servesFront(element.pid) else { return nil }
+        guard element.attr("AXFilename") != nil || element.attr("AXURL") != nil ||
+              (element.element(kAXParentAttribute).map { ["AXList","AXGrid","AXBrowser"].contains($0.role) } ?? false) else { return nil }
+        return FilePanelItem.self
     }
+}
+
+final class FilePanelItem: TurnOverObject {
+    override var role: Role { .listItem }
+    override var name: String { FilePanelDetector.fileName(element) ?? super.name }
 }
 
 /// The Open or Save panel: its title and folder, said once, with no walk of its file list.

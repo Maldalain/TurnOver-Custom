@@ -731,7 +731,8 @@ func fixtureTests() {
             return Harness.fail("the fixture must wrap")
         }
         info.expand(.readingChunk)
-        expect(info.end, page.buffer.lines[0].endWithBreak, "ordinary Say All still reads a line")
+        check(info.end > page.buffer.lines[0].endWithBreak, "Read All crosses soft display wraps")
+        expect(info.text.trimmingCharacters(in: .whitespacesAndNewlines), "First paragraph begins here.", "Read All ends at a sentence, not a display line")
 
         press("kb:downArrow")
         expect(page.position, page.buffer.lines[1].start, "Down still moves by line")

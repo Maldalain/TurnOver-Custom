@@ -49,6 +49,27 @@ enum SelfTest {
         g = touch(r, path, end: 0.7)
         expect(g, [.scrub], "scrub")
 
+        r = Recogniser()
+        g = touch(r, [(0, [f(1, 0.3, 0.5), f(2, 0.7, 0.5)]),
+                      (0.15, [f(1, 0.4, 0.5), f(2, 0.6, 0.5)])], end: 0.2)
+        expect(g, [.pinch(inward: true)], "pinch inward")
+        r = Recogniser()
+        g = touch(r, [(0, [f(1, 0.4, 0.5), f(2, 0.6, 0.5)]),
+                      (0.15, [f(1, 0.3, 0.5), f(2, 0.7, 0.5)])], end: 0.2)
+        expect(g, [.pinch(inward: false)], "pinch outward")
+        r = Recogniser()
+        let two = [f(1, 0.4, 0.5), f(2, 0.6, 0.5)]
+        expect(touch(r, [(0, two), (0.6, two)], end: 0.65), [.hold(fingers: 2)], "two finger hold")
+        r = Recogniser()
+        expect(r.frame([f(1, 0.3, 0.5)], at: 0), [], "swipe start")
+        expect(r.frame([f(1, 0.5, 0.5)], at: 0.08), [.flick(direction: "right", fingers: 1)], "early swipe")
+        expect(r.frame([], at: 0.15), [], "early swipe is not repeated on release")
+        expect(touch(r, [(0.2, [f(2, 0.5, 0.5)]), (0.27, [f(2, 0.3, 0.5)])], end: 0.3),
+               [.flick(direction: "left", fingers: 1)], "rapid subsequent swipe")
+        r = Recogniser()
+        let four = [f(1, 0.2, 0.5), f(2, 0.4, 0.5), f(3, 0.6, 0.5), f(4, 0.8, 0.5)]
+        expect(touch(r, [(0, four), (0.1, four.map { f($0.id, $0.x, 0.75) })], end: 0.12),
+               [.flick(direction: "up", fingers: 4)], "four-finger swipe")
         print(failed == 0 ? "trackpad-gestures self-test: all passed" : "trackpad-gestures self-test: \(failed) failed")
         return failed == 0 ? 0 : 1
     }

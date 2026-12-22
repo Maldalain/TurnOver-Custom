@@ -61,7 +61,9 @@ public enum BrailleInput {
     }
 
     public static func chord(dots: Set<Int>, space: Bool, spaceLate: Bool = false) {
+        DocumentBrowse.cancelSearch()
         Speech.cancel()   // as a typed key does
+        if space && !dots.isEmpty && !spaceLate && BrailleCommands.capture(BrailleCommands.chordID(dots)) { return }
         // Input help: the chord says what it does, except keyboard help itself (space with 1 3), which turns it off.
         if InputManager.isInputHelpActive, !(space && (dots == [1, 3] || dots == [1, 3, 7])) {
             BrailleHelp.explain(BrailleHelp.describe(dots: dots, space: space))
@@ -75,6 +77,10 @@ public enum BrailleInput {
                let g = KeyboardGesture(identifier: "kb:\(ch)") { TurnOverMenu.shared.handle(g) }
             return
         }
+        if !space, !isSecureInput, held.subtracting(.shift).isEmpty,
+           BrailleNavigation.quickLetter(dots, forward: !held.contains(.shift)) {
+            _ = takeModifiers(); return
+        }
         // A modifier held: the cell is a key to press with it (Command S), not text to type.
         if !held.isEmpty, !space, !dots.isEmpty, dots != [7], dots != [8] {
             flush()
@@ -83,7 +89,7 @@ public enum BrailleInput {
             let mods = takeModifiers()
             if let ch, let g = KeyboardGesture(identifier: "kb:\(mods)\(ch)") {
                 Log.io("braille input: modified key")
-                if let s = ScriptHandler.findScript(for: g) { ScriptHandler.executeScript(s, gesture: g) } else { g.send() }
+                if let s = ScriptHandler.findScript(for: g, allowDocumentBrowse: false) { ScriptHandler.executeScript(s, gesture: g) } else { g.send() }
             } else { Tones.edge() }
             return
         }
@@ -189,7 +195,7 @@ public enum BrailleInput {
         // silence, 7 Oct 2026).
         if word.isEmpty {
             guard let g = KeyboardGesture(identifier: "kb:backspace") else { return }
-            if let s = ScriptHandler.findScript(for: g) { ScriptHandler.executeScript(s, gesture: g) } else { g.send() }
+            if let s = ScriptHandler.findScript(for: g, allowDocumentBrowse: false) { ScriptHandler.executeScript(s, gesture: g) } else { g.send() }
             return
         }
         let cell = word.removeLast()

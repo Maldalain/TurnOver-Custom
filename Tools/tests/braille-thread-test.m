@@ -173,6 +173,9 @@ static void checkPendingPhase(NSString *phase) {
 }
 
 int main(void) { @autoreleasepool {
+    const uint8_t expected[] = {8, 127, 0, 0};
+    check([TOFocusFirmnessPacket(50) isEqualToData:[NSData dataWithBytes:expected length:4]], @"Focus 50 percent uses the documented four-byte packet");
+    check(TOFocusFirmnessPacket(-1) == nil && TOFocusFirmnessPacket(101) == nil, @"invalid firmware levels never produce a command");
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC), dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
         fputs("FAIL: braille thread test timed out\n", stderr); _exit(1);
     });
@@ -180,6 +183,14 @@ int main(void) { @autoreleasepool {
     WaitingDriver *driver = [WaitingDriver new];
     TOAppleBrailleDisplay *display = displayFor(driver);
     check(display.releaseState == TOBrailleReleaseStateOpen, @"display starts open");
+    __block BOOL firmnessAnswered = NO;
+    [display applyFocusFirmnessPercent:50 completion:^(BOOL sent, NSString *detail) {
+        check(!sent && detail.length > 0, @"unsupported drivers never claim firmness success");
+        firmnessAnswered = YES;
+    }];
+    runUntil(^BOOL { return firmnessAnswered; });
+    check(driver.writeCalls == 0, @"the firmness experiment never writes to an unrelated driver");
+
     __weak TOAppleBrailleDisplay *weakDisplay = display;
     __block BOOL wrote3 = NO, wrote5 = NO;
     [display startPollingWithHandler:^(NSArray *events, BOOL loaded) {}];

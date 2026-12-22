@@ -97,6 +97,7 @@ Run `python3 Tools/build-app-index.py` after editing app records or documentatio
 - [Maps](Maps/STATUS.md) — Effort: Module; being worked on: Unclaimed.
 - [Microsoft Edge](Edge/STATUS.md) — Effort: None; being worked on: Unclaimed.
 - [Microsoft Outlook](Outlook/STATUS.md) — Effort: not assessed; being worked on: Unclaimed.
+- [Microsoft PowerPoint](PowerPoint/STATUS.md) — Effort: Module; being worked on: Unclaimed.
 - [Music](Music/STATUS.md) — Effort: Module; being worked on: Unclaimed.
 - [Notes](Notes/STATUS.md) — Effort: Module; being worked on: Unclaimed.
 - [Numbers](Numbers/STATUS.md) — Effort: Module; being worked on: Unclaimed.
