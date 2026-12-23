@@ -5,6 +5,51 @@
 #import <dlfcn.h>
 #import <objc/runtime.h>
 
+NSData *TOFocusFirmnessPacket(NSInteger percent) {
+    if (percent != 0 && percent != 25 && percent != 50 && percent != 75 && percent != 100) return nil;
+    // Protocol reference: BRLTTY FreedomScientific/braille.c, setBrailleFirmness/writeRequest, reviewed
+    // 20 Dec 2026: FS_PKT_HVADJ (8), firmness scaled to 0..255, two zero arguments, no payload/checksum.
+    const uint8_t bytes[] = {0x08, (uint8_t)(percent * 255 / 100), 0, 0};
+    return [NSData dataWithBytes:bytes length:sizeof(bytes)];
+}
+
+@interface NSObject (TOFocusUSBTransport)
+- (int)vendor;
+- (int)product;
+- (BOOL)getInformationForPipe:(unsigned char)pipe direction:(char *)direction number:(char *)number
+                transferType:(char *)transferType maxPacketSize:(unsigned short *)size interval:(char *)interval;
+- (NSUInteger)writeData:(void *)bytes withSize:(NSUInteger)size toPipe:(unsigned char)pipe withTimeout:(double)timeout;
+@end
+
+/// The optional Focus experiment stays inside this bridge. Apple's public braille APIs expose neither
+/// firmness nor the already-open transport. Checked runtime ivars/method signatures on macOS 27.3,
+/// 20 Dec 2026; absent/changed interfaces fail without touching the device. No replacement driver or reopen.
+static id focusObjectIvar(id object, const char *name, const char *encoding) {
+    Ivar ivar = class_getInstanceVariable(object_getClass(object), name);
+    if (!ivar || strcmp(ivar_getTypeEncoding(ivar), encoding) != 0) return nil;
+    return object_getIvar(object, ivar);
+}
+
+static BOOL focusUSBSignaturesMatch(id device) {
+    NSMethodSignature *write = [device methodSignatureForSelector:@selector(writeData:withSize:toPipe:withTimeout:)];
+    NSMethodSignature *info = [device methodSignatureForSelector:@selector(getInformationForPipe:direction:number:transferType:maxPacketSize:interval:)];
+    NSMethodSignature *vendor = [device methodSignatureForSelector:@selector(vendor)];
+    NSMethodSignature *product = [device methodSignatureForSelector:@selector(product)];
+    return write.numberOfArguments == 6 && info.numberOfArguments == 8 && vendor.numberOfArguments == 2 && product.numberOfArguments == 2 &&
+        strcmp(write.methodReturnType, @encode(NSUInteger)) == 0 && strcmp(info.methodReturnType, @encode(BOOL)) == 0 &&
+        strcmp(vendor.methodReturnType, @encode(int)) == 0 && strcmp(product.methodReturnType, @encode(int)) == 0 &&
+        strcmp([write getArgumentTypeAtIndex:2], @encode(void *)) == 0 &&
+        strcmp([write getArgumentTypeAtIndex:3], @encode(NSUInteger)) == 0 &&
+        strcmp([write getArgumentTypeAtIndex:4], @encode(unsigned char)) == 0 &&
+        strcmp([write getArgumentTypeAtIndex:5], @encode(double)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:2], @encode(unsigned char)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:3], @encode(char *)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:4], @encode(char *)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:5], @encode(char *)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:6], @encode(unsigned short *)) == 0 &&
+        strcmp([info getArgumentTypeAtIndex:7], @encode(char *)) == 0;
+}
+
 /// What a driver is handed for a Bluetooth display: its address and the transport, as VoiceOver's element gives them.
 @interface TOBluetoothElement : NSObject <NSCopying>
 @property int transport;
@@ -31,8 +76,49 @@
 
 static NSString *const kDrivers = @"/System/Library/ScreenReader/BrailleDrivers";
 
+// These identities distinguish physical units, not models. The lock covers scans, completion delivery,
+// teardown and failed loads; release removes an identity only after unloadDriver succeeds.
+static NSMutableSet<NSString *> *ownedConnections;
+static NSUInteger discoveryGeneration;
+static NSMutableArray<TOAppleBrailleDisplay *> *pendingDisplays;
+static dispatch_group_t discoveryGroup(void) {
+    static dispatch_group_t group;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ group = dispatch_group_create(); });
+    return group;
+}
+static BOOL claimConnection(NSString *key) {
+    @synchronized (TOAppleBrailleDisplay.class) {
+        if (!ownedConnections) ownedConnections = [NSMutableSet set];
+        if ([ownedConnections containsObject:key]) return NO;
+        [ownedConnections addObject:key]; return YES;
+    }
+}
+static void releaseConnection(NSString *key) {
+    if (!key.length) return;
+    @synchronized (TOAppleBrailleDisplay.class) { [ownedConnections removeObject:key]; }
+}
+static NSString *bluetoothID(NSString *address) {
+    return [@"bt:" stringByAppendingString:[[address stringByReplacingOccurrencesOfString:@"-" withString:@":"] lowercaseString]];
+}
+static BOOL matchesBluetoothName(NSString *name, NSArray *patterns, BluetoothDeviceClassMajor major) {
+    if (!name || major == kBluetoothDeviceClassMajorPhone || major == kBluetoothDeviceClassMajorAudio) return NO;
+    // Brailliant can advertise as Peripheral. Reject known controllers by name instead of rejecting that
+    // entire class before matching the braille driver's regex (review, 23 Dec 2026; physical trial pending).
+    NSString *lower = name.lowercaseString;
+    for (NSString *controller in @[@"dualsense", @"dualshock", @"xbox", @"wireless controller"]) {
+        if ([lower containsString:controller]) return NO;
+    }
+    for (NSString *pattern in patterns ?: @[]) {
+        NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:[NSString stringWithFormat:@"^(%@)$", pattern] options:0 error:nil];
+        if ([re firstMatchInString:name options:0 range:NSMakeRange(0, name.length)]) return YES;
+    }
+    return NO;
+}
+
 @implementation TOAppleBrailleDisplay {
     id _driver;
+    NSString *_connectionIdentifier, *_deviceName;
     NSBundle *_bundle;
     NSThread *_thread;   // the driver lives on the braille thread, where its callbacks arrive
     BOOL _bluetooth;
@@ -72,13 +158,49 @@ static NSString *const kDrivers = @"/System/Library/ScreenReader/BrailleDrivers"
 
 + (void)runBlock:(dispatch_block_t)block { block(); }
 
-+ (void)detectBluetoothWithCompletion:(void (^)(TOAppleBrailleDisplay *))completion {
++ (void)enqueueDiscovery:(NSArray<TOAppleBrailleDisplay *> *(^)(void))scan
+              completion:(void (^)(NSArray<TOAppleBrailleDisplay *> *, NSString *))completion {
+    __block NSUInteger generation;
+    @synchronized (self) { generation = discoveryGeneration; dispatch_group_enter(discoveryGroup()); }
     dispatch_block_t work = ^{
-        TOAppleBrailleDisplay *d = [self detectBluetooth].firstObject;
-        if (d) { d->_thread = [self brailleThread]; d->_bluetooth = YES; }
-        dispatch_async(dispatch_get_main_queue(), ^{ completion(d); });
+        BOOL current;
+        @synchronized (self) { current = generation == discoveryGeneration; }
+        NSArray *found = current ? scan() : @[];
+        NSString *report = [NSString stringWithFormat:@"%@ %@", self.lastDetectReport, self.lastBluetoothReport];
+        @synchronized (self) {
+            if (!pendingDisplays) pendingDisplays = [NSMutableArray array];
+            [pendingDisplays addObjectsFromArray:found];
+        }
+        // stop may wait for this group on main. Leave only after handles are visible to cancellation;
+        // main-queue completion delivery is never part of the group or a driver wait.
+        dispatch_group_leave(discoveryGroup());
+        dispatch_async(dispatch_get_main_queue(), ^{
+            BOOL deliver;
+            @synchronized (self) {
+                deliver = generation == discoveryGeneration;
+                for (TOAppleBrailleDisplay *display in found) [pendingDisplays removeObjectIdenticalTo:display];
+            }
+            if (!deliver) {
+                for (TOAppleBrailleDisplay *display in found) [display closeWithCompletion:^(TOBrailleReleaseState state) {}];
+            }
+            completion(deliver ? found : @[], deliver ? report : @"Discovery cancelled");
+        });
     };
     [self performSelector:@selector(runBlock:) onThread:[self brailleThread] withObject:work waitUntilDone:NO];
+}
+
++ (void)cancelPendingConnections {
+    @synchronized (self) { discoveryGeneration++; }
+    dispatch_group_wait(discoveryGroup(), DISPATCH_TIME_FOREVER);
+    NSArray *pending;
+    @synchronized (self) { pending = [pendingDisplays copy]; [pendingDisplays removeAllObjects]; }
+    for (TOAppleBrailleDisplay *display in pending) [display close];
+}
+
++ (void)detectBluetoothWithCompletion:(void (^)(TOAppleBrailleDisplay *))completion {
+    [self enqueueDiscovery:^NSArray *{
+        return [self detectBluetooth];
+    } completion:^(NSArray *found, NSString *report) { completion(found.firstObject); }];
 }
 
 + (void)loadFrameworks {
@@ -124,18 +246,36 @@ static NSNumber *number(io_service_t s, NSString *key) {
     return v ? (__bridge_transfer NSNumber *)v : nil;
 }
 
+static NSString *usbID(io_service_t service) {
+    io_registry_entry_t node = service; IOObjectRetain(node);
+    io_registry_entry_t physical = 0;
+    for (NSUInteger depth = 0; node && depth < 20; depth++) {
+        if (IOObjectConformsTo(node, "IOUSBHostDevice") || IOObjectConformsTo(node, "IOUSBDevice")) { physical = node; break; }
+        io_registry_entry_t parent = 0;
+        kern_return_t result = IORegistryEntryGetParentEntry(node, kIOServicePlane, &parent);
+        IOObjectRelease(node); node = result == KERN_SUCCESS ? parent : 0;
+    }
+    if (!physical) physical = node;
+    uint64_t identifier = 0;
+    IORegistryEntryGetRegistryEntryID(physical ?: service, &identifier);
+    if (physical) IOObjectRelease(physical);
+    return [NSString stringWithFormat:@"usb:%llu", identifier];
+}
+
 static NSMutableString *detectReport;
 static BOOL detectFoundUnopened;
 + (NSString *)lastDetectReport { return detectReport ?: @""; }
 + (BOOL)lastDetectFoundUnopened { return detectFoundUnopened; }
 
-+ (NSArray<TOAppleBrailleDisplay *> *)detect {
++ (NSArray<TOAppleBrailleDisplay *> *)detect { return [self detectExcluding:@[] limit:1]; }
+
++ (NSArray<TOAppleBrailleDisplay *> *)detectExcluding:(NSArray<NSString *> *)excluded limit:(NSInteger)limit {
     [self loadFrameworks];
     detectReport = [NSMutableString string];
     detectFoundUnopened = NO;
-    NSMutableSet *unopened = [NSMutableSet set];   // "vendor:product" claimed by a driver that wouldn't load
+    NSMutableSet *unopened = [NSMutableSet set];   // physical units claimed by a driver that would not load
     NSMutableArray *found = [NSMutableArray array];
-    NSMutableSet *taken = [NSMutableSet set];   // "vendor:product" already driven (a display is both a USB and a HID device)
+    NSMutableSet *taken = [NSMutableSet set];   // common USB ancestor, shared by a unit's USB and HID entries
     NSArray *names = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:kDrivers error:nil] sortedArrayUsingSelector:@selector(compare:)];
     // HID matches first (they carry the keys), then plain USB; within each, matches naming a product before vendor-only ones.
     NSMutableArray *candidates = [NSMutableArray array];
@@ -161,9 +301,8 @@ static BOOL detectFoundUnopened;
         if (IOServiceGetMatchingServices(kIOMainPortDefault, (__bridge_retained CFDictionaryRef)m, &it) != KERN_SUCCESS) continue;
         io_service_t s;
         while ((s = IOIteratorNext(it))) {
-            NSNumber *v = number(s, hid ? @"VendorID" : @"idVendor"), *p = number(s, hid ? @"ProductID" : @"idProduct");
-            NSString *key = [NSString stringWithFormat:@"%@:%@", v, p];
-            if (![taken containsObject:key]) {
+            NSString *key = usbID(s);
+            if (found.count < limit && ![excluded containsObject:key] && ![taken containsObject:key] && claimConnection(key)) {
                 // Loaded on the braille thread, and driven there from now on: a USB driver waits for each answer
                 // by running the run loop of the thread it is called on, and polled from the main thread every
                 // 30 ms it held that thread 70% of the time, so speech after a key came 100 to 200 ms late (a
@@ -171,8 +310,10 @@ static BOOL detectFoundUnopened;
                 __block TOAppleBrailleDisplay *display = nil;
                 NSString *bundlePath = c[@"path"];
                 dispatch_block_t load = ^{
-                    display = [[self alloc] initWithService:s hid:hid bundlePath:bundlePath];
-                    if (display) display->_thread = [self brailleThread];
+                    BOOL quarantined = NO;
+                    display = [[self alloc] initWithService:s hid:hid bundlePath:bundlePath unloadFailed:&quarantined];
+                    if (display) { display->_thread = [self brailleThread]; display->_connectionIdentifier = key; display->_deviceName = display.modelIdentifier; }
+                    else if (!quarantined) releaseConnection(key);
                 };
                 if ([NSThread currentThread] == [self brailleThread]) load();
                 else [self performSelector:@selector(runBlock:) onThread:[self brailleThread] withObject:load waitUntilDone:YES];
@@ -192,68 +333,103 @@ static BOOL detectFoundUnopened;
 static NSMutableString *btReport;
 + (NSString *)lastBluetoothReport { return btReport ?: @""; }
 
-+ (NSArray<TOAppleBrailleDisplay *> *)detectBluetooth {
++ (NSArray<NSDictionary<NSString *, NSString *> *> *)pairedBrailleDisplays {
+    NSMutableArray *choices = [NSMutableArray array];
+    NSArray *names = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:kDrivers error:nil] sortedArrayUsingSelector:@selector(compare:)];
+    for (IOBluetoothDevice *device in [IOBluetoothDevice pairedDevices] ?: @[]) {
+        for (NSString *name in names) {
+            if (![name hasSuffix:@".brailledriver"]) continue;
+            NSString *path = [kDrivers stringByAppendingPathComponent:name];
+            NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[path stringByAppendingPathComponent:@"Contents/Info.plist"]];
+            NSArray *patterns = info[@"BrailleDriverBluetoothSearchDictionary"][@"BrailleDriverBluetoothDeviceNameRegexPatterns"];
+            if (matchesBluetoothName(device.name, patterns, device.deviceClassMajor)) {
+                [choices addObject:@{@"id": bluetoothID(device.addressString ?: @""), @"name": device.name ?: name,
+                                     @"address": device.addressString ?: @"", @"connected": device.isConnected ? @"yes" : @"no"}];
+                break;
+            }
+        }
+    }
+    return choices;
+}
+
++ (void)pairedDisplaysWithCompletion:(void (^)(NSArray<NSDictionary<NSString *, NSString *> *> *))completion {
+    dispatch_block_t work = ^{
+        NSArray *choices = [self pairedBrailleDisplays];
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(choices); });
+    };
+    [self performSelector:@selector(runBlock:) onThread:[self brailleThread] withObject:work waitUntilDone:NO];
+}
+
++ (void)connectDisplaysWithAddresses:(NSArray<NSString *> *)addresses includeUSB:(BOOL)includeUSB
+                         excluding:(NSArray<NSString *> *)excluded limit:(NSInteger)limit
+                        completion:(void (^)(NSArray<TOAppleBrailleDisplay *> *, NSString *))completion {
+    // Copy caller-owned arguments before handing them to the run-loop thread.
+    NSArray *targets = [addresses copy], *skip = [excluded copy];
+    NSInteger maximum = MAX(0, MIN(3, limit));
+    [self enqueueDiscovery:^NSArray *{
+        NSMutableArray *found = [NSMutableArray array];
+        if (includeUSB && maximum > 0) [found addObjectsFromArray:[self detectExcluding:skip limit:maximum]];
+        if (targets.count && found.count < maximum) {
+            [found addObjectsFromArray:[self detectBluetoothAddresses:targets excluding:skip limit:maximum - found.count]];
+        }
+        return found;
+    } completion:completion];
+}
+
++ (NSArray<TOAppleBrailleDisplay *> *)detectBluetooth { return [self detectBluetoothAddresses:nil excluding:@[] limit:1]; }
+
++ (NSArray<TOAppleBrailleDisplay *> *)detectBluetoothAddresses:(NSArray<NSString *> *)addresses
+                                                 excluding:(NSArray<NSString *> *)excluded limit:(NSInteger)limit {
     [self loadFrameworks];
     btReport = [NSMutableString string];
     NSMutableArray *found = [NSMutableArray array];
     NSArray *paired = [IOBluetoothDevice pairedDevices] ?: @[];
-    [btReport appendFormat:@"%lu paired:", (unsigned long)paired.count];
-    for (IOBluetoothDevice *d in paired) [btReport appendFormat:@" \"%@\"%@;", d.name, d.isConnected ? @" (connected)" : @""];
-    if (paired.count == 0) return found;
+    [btReport appendFormat:@"%lu paired devices; ", (unsigned long)paired.count];
     NSArray *names = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:kDrivers error:nil] sortedArrayUsingSelector:@selector(compare:)];
-    for (NSString *name in names) {
-        if (![name hasSuffix:@".brailledriver"]) continue;
-        NSString *path = [kDrivers stringByAppendingPathComponent:name];
-        NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[path stringByAppendingPathComponent:@"Contents/Info.plist"]];
-        NSArray *patterns = info[@"BrailleDriverBluetoothSearchDictionary"][@"BrailleDriverBluetoothDeviceNameRegexPatterns"];
-        for (IOBluetoothDevice *d in [paired sortedArrayUsingComparator:^NSComparisonResult(IOBluetoothDevice *a, IOBluetoothDevice *b) {
-                 return a.isConnected == b.isConnected ? NSOrderedSame : (a.isConnected ? NSOrderedAscending : NSOrderedDescending); }]) {
-            if (found.count) break;
-            // Not phones, headphones or game controllers: BrailleSense's driver matches any name with "Sense" in it,
-            // DualSense controllers included, and each try held the search up.
-            BluetoothDeviceClassMajor major = d.deviceClassMajor;
-            if (major == kBluetoothDeviceClassMajorPhone || major == kBluetoothDeviceClassMajorAudio || major == kBluetoothDeviceClassMajorPeripheral) continue;
-            BOOL matches = NO;
-            for (NSString *p in patterns ?: @[]) {
-                NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:[NSString stringWithFormat:@"^(%@)$", p] options:0 error:nil];
-                if (d.name && [re firstMatchInString:d.name options:0 range:NSMakeRange(0, d.name.length)]) { matches = YES; break; }
+    for (IOBluetoothDevice *device in paired) {
+        NSString *key = bluetoothID(device.addressString ?: @"");
+        if (found.count >= limit) break;
+        if ((addresses && ![addresses containsObject:key]) || [excluded containsObject:key]) continue;
+        for (NSString *name in names) {
+            if (![name hasSuffix:@".brailledriver"]) continue;
+            NSString *path = [kDrivers stringByAppendingPathComponent:name];
+            NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[path stringByAppendingPathComponent:@"Contents/Info.plist"]];
+            NSArray *patterns = info[@"BrailleDriverBluetoothSearchDictionary"][@"BrailleDriverBluetoothDeviceNameRegexPatterns"];
+            if (!matchesBluetoothName(device.name, patterns, device.deviceClassMajor)) continue;
+            if (!claimConnection(key)) break;
+            if (!device.isConnected) {
+                IOReturn result = [device openConnection];
+                [btReport appendFormat:@"%@ link: %d; ", device.name, result];
+                if (result != kIOReturnSuccess) { releaseConnection(key); break; }
             }
-            if (!matches) continue;
-            NSLog(@"TurnOver braille: paired display %@ (%@) matches %@", d.name, d.addressString, name);
-            // The display takes ten seconds or so to answer when it is idle, longer than the driver waits for its
-            // channel (5 s): open the link first, so the driver's channel opens at once.
-            if (!d.isConnected) {
-                IOReturn r = [d openConnection];
-                [btReport appendFormat:@" link %@: %d;", d.name, r];
+            TOBluetoothElement *element = [TOBluetoothElement new];
+            element.transport = 2; element.bluetoothAddress = device.addressString ?: @"";
+            BOOL quarantined = NO;
+            TOAppleBrailleDisplay *display = [[self alloc] initWithElement:element bundlePath:path wait:8 unloadFailed:&quarantined];
+            [btReport appendFormat:@"%@ via %@: %@; ", device.name, name, display ? @"loaded" : @"could not load"];
+            if (display) {
+                display->_thread = [self brailleThread]; display->_bluetooth = YES;
+                display->_connectionIdentifier = key; display->_deviceName = device.name ?: display.modelIdentifier;
+                [found addObject:display]; break;
             }
-            // Transport 2 is Bluetooth in the drivers (1 USB, 4 HID; read from the BAUM driver, 6 Oct 2026). Loading
-            // over Bluetooth answers at once and connects in the background, so wait for the connection.
-            for (NSNumber *t in @[@2]) {
-                for (NSString *addr in @[d.addressString ?: @""]) {
-                    TOBluetoothElement *e = [TOBluetoothElement new];
-                    e.transport = t.intValue; e.bluetoothAddress = addr;
-                    TOAppleBrailleDisplay *display = [[self alloc] initWithElement:e bundlePath:path wait:8];
-                    [btReport appendFormat:@" %@ transport %@ %@: %@;", name, t, addr, display ? @"loaded" : @"no"];
-                    if (display) { [found addObject:display]; goto next; }
-                }
-            }
-            next:;
+            if (!quarantined) releaseConnection(key);
+            else break;
         }
     }
     return found;
 }
 
-- (nullable instancetype)initWithService:(io_service_t)service hid:(BOOL)hid bundlePath:(NSString *)path {
+- (nullable instancetype)initWithService:(io_service_t)service hid:(BOOL)hid bundlePath:(NSString *)path unloadFailed:(BOOL *)quarantined {
     Class elementClass = NSClassFromString(hid ? @"SCROIOHIDElement" : @"SCROIOUSBElement");
     if (!elementClass) return nil;
-    return [self initWithElement:[[elementClass alloc] initWithIOObject:service] bundlePath:path];
+    return [self initWithElement:[[elementClass alloc] initWithIOObject:service] bundlePath:path wait:0 unloadFailed:quarantined];
 }
 
 - (nullable instancetype)initWithElement:(id)element bundlePath:(NSString *)path {
-    return [self initWithElement:element bundlePath:path wait:0];
+    return [self initWithElement:element bundlePath:path wait:0 unloadFailed:NULL];
 }
 
-- (nullable instancetype)initWithElement:(id)element bundlePath:(NSString *)path wait:(NSTimeInterval)wait {
+- (nullable instancetype)initWithElement:(id)element bundlePath:(NSString *)path wait:(NSTimeInterval)wait unloadFailed:(BOOL *)quarantined {
     if (!(self = [super init])) return nil;
     _bundle = [NSBundle bundleWithPath:path];
     if (![_bundle load] || ![_bundle principalClass]) return nil;
@@ -267,8 +443,22 @@ static NSMutableString *btReport;
             [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
         }
         [btReport appendFormat:@" load answered %d, then loaded %d with %lld cells;", r, [driver isDriverLoaded], [driver mainSize]];
-        if (!([driver isDriverLoaded] && [driver mainSize] > 0)) { [driver unloadDriver]; return nil; }
-    } else if (r != 0 || [driver mainSize] <= 0) return nil;
+        if (!([driver isDriverLoaded] && [driver mainSize] > 0)) {
+            if (![driver unloadDriver]) {
+                _driver = driver; _thread = [TOAppleBrailleDisplay brailleThread]; _closing = YES;
+                _releaseState = TOBrailleReleaseStateFailed; if (quarantined) *quarantined = YES;
+                [TOAppleBrailleDisplay retainUnreleasedDisplay:self];
+            }
+            return nil;
+        }
+    } else if (r != 0 || [driver mainSize] <= 0) {
+        if (![driver unloadDriver]) {
+            _driver = driver; _thread = [TOAppleBrailleDisplay brailleThread]; _closing = YES;
+            _releaseState = TOBrailleReleaseStateFailed; if (quarantined) *quarantined = YES;
+            [TOAppleBrailleDisplay retainUnreleasedDisplay:self];
+        }
+        return nil;
+    }
     _driver = driver;
     _driverName = [[path lastPathComponent] stringByDeletingPathExtension];
     _modelIdentifier = [[driver modelIdentifier] description] ?: @"";
@@ -325,6 +515,7 @@ static NSMutableString *btReport;
     [driver setMainCells:blank length:MIN(_cellCount, 256)];
     BOOL released = [driver unloadDriver];
     if (!released) [TOAppleBrailleDisplay retainUnreleasedDisplay:self];
+    else releaseConnection(_connectionIdentifier);
     dispatch_group_t finished;
     @synchronized (self) {
         if (released) _driver = nil;
@@ -390,6 +581,54 @@ static NSMutableString *btReport;
 
 - (BOOL)isBluetooth { return _bluetooth; }
 
+- (void)applyFocusFirmnessPercent:(NSInteger)percent completion:(void (^)(BOOL, NSString *))completion {
+    NSData *packet = TOFocusFirmnessPacket(percent);
+    if (!packet) { dispatch_async(dispatch_get_main_queue(), ^{ completion(NO, @"Choose 0, 25, 50, 75 or 100 percent."); }); return; }
+    dispatch_block_t work = ^{
+        id driver = [self beginDriverCall];
+        if (!driver) { dispatch_async(dispatch_get_main_queue(), ^{ completion(NO, @"The display is busy or disconnected. Try again."); }); return; }
+        BOOL sent = NO;
+        NSString *detail = @"This display or its current driver does not support experimental Focus firmness.";
+        @try {
+            if ([NSStringFromClass([driver class]) isEqualToString:@"SCROFreedomScientificBrailleDriver"] &&
+                [self.modelIdentifier.lowercaseString containsString:@"focus"]) {
+                NSLock *lock = focusObjectIvar(driver, "_deviceLock", "@\"NSLock\"");
+                if (![lock isKindOfClass:NSLock.class] || ![lock tryLock]) {
+                    detail = @"The Focus transport is busy or unavailable. Try again.";
+                } else {
+                    @try {
+                        if (self->_bluetooth) {
+                            IOBluetoothRFCOMMChannel *channel = focusObjectIvar(driver, "_RFCOMMChannel", "@\"IOBluetoothRFCOMMChannel\"");
+                            if ([channel isKindOfClass:IOBluetoothRFCOMMChannel.class] && channel.isOpen)
+                                sent = [channel writeSync:(void *)packet.bytes length:(UInt16)packet.length] == kIOReturnSuccess;
+                        } else {
+                            id device = focusObjectIvar(driver, "_device", "@\"SCRDUSBDevice\"");
+                            SEL write = @selector(writeData:withSize:toPipe:withTimeout:);
+                            SEL info = @selector(getInformationForPipe:direction:number:transferType:maxPacketSize:interval:);
+                            if ([NSStringFromClass([device class]) isEqualToString:@"SCRDUSBDevice"] &&
+                                [device respondsToSelector:write] && [device respondsToSelector:info] && focusUSBSignaturesMatch(device) && [device vendor] == 0x0F4E) {
+                                int product = [device product];
+                                char direction = -1, endpoint = -1, transfer = -1, interval = 0;
+                                unsigned short size = 0;
+                                if ((product == 0x0100 || product == 0x0112 || product == 0x0114) &&
+                                    [device getInformationForPipe:1 direction:&direction number:&endpoint transferType:&transfer maxPacketSize:&size interval:&interval] &&
+                                    direction == 0 && endpoint == 1 && size >= packet.length) {
+                                    sent = [device writeData:(void *)packet.bytes withSize:packet.length toPipe:1 withTimeout:0.25] == packet.length;
+                                }
+                            }
+                        }
+                        detail = sent ? @"Firmness command sent. Check the dots; device acknowledgement is unavailable." : @"The Focus firmness command could not be sent on this connection.";
+                    } @finally { [lock unlock]; }
+                }
+            }
+        } @catch (NSException *exception) { detail = @"The Focus driver interface changed. No firmness result can be confirmed."; }
+        [self endDriverCall];
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(sent, detail); });
+    };
+    if (_thread) [self performSelector:@selector(runBlock:) onThread:_thread withObject:work waitUntilDone:NO];
+    else work();
+}
+
 - (void)writeCellsAsync:(NSData *)cells completion:(void (^)(BOOL))completion {
     NSMutableData *d = [cells mutableCopy];
     if ((NSInteger)d.length < _cellCount) [d increaseLengthBy:_cellCount - d.length];
@@ -443,6 +682,9 @@ static NSMutableString *btReport;
     }];
     return loaded;
 }
+
+- (NSString *)connectionIdentifier { return _connectionIdentifier ?: @""; }
+- (NSString *)deviceName { return _deviceName ?: @""; }
 
 - (TOBrailleReleaseState)releaseState {
     @synchronized (self) { return _releaseState; }
@@ -575,6 +817,7 @@ static NSMutableString *btReport;
             TOBrailleTranslator *me = [[self alloc] init];
             me->_translator = tr;
             me->_tableIdentifier = identifier;
+            if (cache.count >= 24) [cache removeObjectForKey:cache.allKeys.firstObject];
             cache[identifier] = me;
             return me;
         }

@@ -17,7 +17,7 @@ import os
 
 /// Where the channel is: in TurnOver's own support folder.
 public enum ControlChannel {
-    public static func socketPath(folder: String = "TurnOver") -> String {
+    public static func socketPath(folder: String = "Nibras") -> String {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent(folder, isDirectory: true).appendingPathComponent("control.sock").path
     }
@@ -283,7 +283,7 @@ public final class ControlServer: @unchecked Sendable {
 
 public enum ControlClient {
     /// Connected to TurnOver's channel; nil if TurnOver isn't listening.
-    public static func connect(folder: String = "TurnOver") -> Int32? {
+    public static func connect(folder: String = "Nibras") -> Int32? {
         let path = ControlChannel.socketPath(folder: folder)
         guard var addr = ControlChannel.address(path) else { return nil }
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
@@ -294,7 +294,7 @@ public enum ControlClient {
     }
 
     /// One message; with `waitFor`, the first answer within that many seconds (nil if none). False-y: TurnOver not there.
-    public static func send(_ message: [String: Any], folder: String = "TurnOver", waitFor seconds: Double? = nil) -> (sent: Bool, answer: [String: Any]?) {
+    public static func send(_ message: [String: Any], folder: String = "Nibras", waitFor seconds: Double? = nil) -> (sent: Bool, answer: [String: Any]?) {
         guard let fd = connect(folder: folder) else { return (false, nil) }
         defer { close(fd) }
         guard let data = ControlChannel.encode(message), ControlChannel.writeAll(data, to: fd) else { return (false, nil) }
@@ -335,7 +335,7 @@ public enum ControlClient {
         private let ended: @MainActor () -> Void
         private var buffer = Data()
 
-        public convenience init?(folder: String = "TurnOver", received: @escaping @MainActor ([String: Any]) -> Void, ended: @escaping @MainActor () -> Void) {
+        public convenience init?(folder: String = "Nibras", received: @escaping @MainActor ([String: Any]) -> Void, ended: @escaping @MainActor () -> Void) {
             guard let fd = ControlClient.connect(folder: folder) else { return nil }
             self.init(fd: fd, received: received, ended: ended)
         }

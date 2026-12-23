@@ -1,6 +1,39 @@
 # What's new in TurnOver
 
+
+## Nibras 2026.1 RC7 — experimental braille display workspace
+
+- Single, duplicate, extended-line, independent working/reference, and split-one-display layouts.
+- Explicit paired Bluetooth selection for up to three physical units, nicknames and a chosen working input display.
+- Bounded in-memory reference passages with separate panning, routing, output tables and announcement views.
+- Physical-unit USB identities, Bluetooth driver-name matching that allows braille peripherals, and cancellation-safe handover.
+- Focused build for hardware trials with two fourth-generation Focus 40 displays and a Brailliant BI 14; simultaneous Bluetooth operation is experimental.
+
 The newest build is first. "Reported by a tester" marks a fix for something a tester sent in. Thank you.
+
+## Nibras 2026.1 RC6 (build 2026.1.6)
+
+- Native document browse keys retain navigation when a saved keyboard binding is disabled. Editing and braille text entry remain available in their own modes.
+- Heading navigation recognizes semantic Cocoa paragraph levels; Word uses native outline-level comparisons and falls back to accessibility paragraph metadata after a failed heading move.
+- Read All shares indexed UTF-16 sentence partitions. Web paragraphs are indexed per immutable publication, and native text validates its bounded cached paragraph before reuse.
+- Superseded queued Word navigation and stale announcements are discarded before execution or delivery.
+
+## 12.2, build 122.1
+
+### New to try
+
+- Keep Space held while tapping successive braille dot commands. Release the dots between commands; release Space after the last command without inserting an extra space.
+- Choose Left, Right or None for braille status cells in Settings. Status cells and split context now share the same layout and routing offsets, including 14-cell displays.
+- Braille Settings groups connection, tables, typing, messages, cursor, status/context and reading controls. Saved display preferences show the tables and scrolling actually in use.
+- Settings groups its sections and moves notifications, date/time/prayers and dictionary/translation into their own pages. Find settings is one search field; Command-F focuses it without adding a button among the page controls.
+- Focus displays have an experimental dot-firmness control with five levels and an explicit Apply button. It uses the connected display transport, reports send errors, and never applies itself at startup. A successful send does not prove the physical effect; that requires testing on the display.
+
+### Fixed
+
+- Settings Tab navigation follows the accessibility tree so sidebar controls do not appear between unrelated page controls when the page scrolls.
+- Pronunciation expressions compile when the dictionary changes, instead of for every phrase; sentence-boundary and proofreading expressions are reused. Sound-set folders are not scanned after every Settings change.
+- Arabic combining marks stay inside a word expanded at the braille cursor. Unicode braille characters are preserved; invalid translation maps fall back to computer braille rather than routing to an invented position.
+- Proofreading correctly detects tabs and missing spaces after Arabic or English punctuation, and reports the same kind of issue again when moving to another line or paragraph.
 
 ## 2.0, build 25.3
 

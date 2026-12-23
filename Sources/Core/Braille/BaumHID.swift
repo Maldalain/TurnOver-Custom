@@ -18,17 +18,118 @@ public final class BrailleDisplays {
 
     private var apple: AppleBrailleDriver?
     private var lookAgain: Timer?
+    private var connections: [String: AppleBrailleDriver] = [:]
+    private var generation = 0
+    private var connecting = false
+    public private(set) var pairedDisplays: [[String: String]] = []
+    public private(set) var connectionStatus = "Choose paired displays, then connect."
+    private var customConnections: Bool { config.braille.multipleDisplays || !config.braille.selectedBluetoothDisplays.isEmpty }
+
+    public func refreshPaired() {
+        TOAppleBrailleDisplay.pairedDisplays { [weak self] choices in
+            // The bridge always delivers this completion on main, without opening any device.
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.pairedDisplays = choices
+                self.connectionStatus = choices.isEmpty ? "No paired braille displays found. Pair them in macOS Bluetooth settings first." : "Select up to three paired displays."
+                SettingsBridge.brailleDisplayChanged()
+            }
+        }
+    }
+    /// A connection-setting change invalidates in-flight discovery before reopening any released unit.
+    func reconfigure() {
+        let running = lookAgain != nil || manager != nil || apple != nil || !connections.isEmpty
+        guard running else { return }
+        if customConnections, lookAgain != nil {
+            generation += 1; connecting = false; bluetoothLooking = false
+            TOAppleBrailleDisplay.cancelPendingConnections()
+            if let old = apple { connections[old.connectionID] = old; apple = nil }
+            stopOwn()
+            let policy = config.braille.connectionPolicy
+            let selected = config.braille.selectedBluetoothDisplays
+            let candidates = connections.values.filter { driver in
+                driver.display.isBluetooth ? policy != "usb" && selected.contains(driver.connectionID) : policy != "bluetooth"
+            }.sorted { a, b in
+                if a === b { return false }
+                if a === Braille.display { return true }; if b === Braille.display { return false }
+                return a.connectionID < b.connectionID
+            }
+            let keep = Set(candidates.prefix(config.braille.multipleDisplays ? 3 : 1).map(\.connectionID))
+            for (id, driver) in Array(connections) where !keep.contains(id) {
+                connections.removeValue(forKey: id); Braille.detach(driver); driver.close()
+            }
+            // A driver transferred from the old single-display owner needs the same loss bookkeeping.
+            for (id, driver) in connections {
+                driver.onLost = { [weak self, weak driver] in
+                    guard let self, let driver else { return }
+                    self.connections.removeValue(forKey: id); Braille.detach(driver)
+                }
+            }
+            scanConnections(force: true)
+        } else { stop(); start() }
+    }
+    private func scanConnections(force: Bool = false) {
+        guard !connecting, lookAgain != nil else { return }
+        let maximum = config.braille.multipleDisplays ? 3 : 1
+        guard connections.count < maximum, force || Date().timeIntervalSince(lastBluetoothLook) >= 15 else { return }
+        lastBluetoothLook = Date()
+        let policy = config.braille.connectionPolicy
+        let targets = policy == "usb" ? [] : config.braille.selectedBluetoothDisplays
+        let includeUSB = policy != "bluetooth"
+        guard includeUSB || !targets.isEmpty else {
+            connectionStatus = "Select paired Bluetooth displays, or choose USB."
+            SettingsBridge.brailleDisplayChanged(); return
+        }
+        connecting = true
+        let token = generation
+        connectionStatus = "Looking for selected braille displays…"
+        SettingsBridge.brailleDisplayChanged()
+        let freed = !targets.isEmpty && Self.quitVoiceOversBrailleServer()
+        DispatchQueue.main.asyncAfter(deadline: .now() + (freed ? 2 : 0)) { [weak self] in
+            guard let self, self.generation == token, self.lookAgain != nil else { return }
+            TOAppleBrailleDisplay.connectDisplays(withAddresses: targets, includeUSB: includeUSB,
+                excluding: Array(self.connections.keys), limit: maximum - self.connections.count) { [weak self] found, report in
+                // The Objective-C bridge transfers these wrappers exclusively to this main-queue callback.
+                // Swift cannot express that transfer for NSArray's elements. No Swift aliases remain on
+                // the braille thread; all driver state, including close, stays protected inside the bridge.
+                nonisolated(unsafe) let found = found
+                MainActor.assumeIsolated {
+                    guard let self, self.generation == token, self.lookAgain != nil else {
+                        found.forEach { $0.close { _ in } }; return
+                    }
+                    self.connecting = false
+                    for display in found {
+                        guard self.connections[display.connectionIdentifier] == nil else { display.close { _ in }; continue }
+                        let driver = AppleBrailleDriver(display)
+                        let id = driver.connectionID
+                        driver.onLost = { [weak self, weak driver] in
+                            guard let self, let driver else { return }
+                            self.connections.removeValue(forKey: id)
+                            Braille.detach(driver)
+                            self.connectionStatus = "A display disconnected; other displays remain available."
+                            SettingsBridge.brailleDisplayChanged()
+                        }
+                        self.connections[id] = driver; Braille.attach(driver)
+                    }
+                    let count = self.connections.count
+                    self.connectionStatus = "Connected displays: \(count). " + (report.isEmpty ? "Check display power, pairing and its active host if a selected display is missing." : report)
+                    SettingsBridge.brailleDisplayChanged()
+                }
+            }
+        }
+    }
 
     /// TurnOver leads: look for displays (and any that come later). Apple's drivers first; TurnOver's own BAUM
     /// driver only if none of them takes a display.
     public func start() {
         guard manager == nil, apple == nil, lookAgain == nil else { return }
-        if !useApple() { startOwn() }
+        if !customConnections, !useApple() { startOwn() }
         // A display plugged in, switched on or lost later; and USB taking over from Bluetooth. (Started even when a
         // display was found at once: with the early return, a display lost later was never looked for again.)
         scanStarted = Date()
         lookAgain = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in MainActor.assumeIsolated {
             guard let self else { return }
+            if self.customConnections { self.scanConnections(); return }
             // USB before Bluetooth: a display plugged in while TurnOver has it over Bluetooth switches to USB (and
             // stops answering over Bluetooth), so move to the cable (6 Oct 2026).
             if let a = self.apple, a.display.isBluetooth, let usb = TOAppleBrailleDisplay.detect().first {
@@ -44,6 +145,7 @@ public final class BrailleDisplays {
             self.lastFullScan = Date()
             if self.useApple() { self.stopOwn() }
         } }
+        if customConnections { scanConnections(force: true) }
     }
 
     private var lastBluetoothLook = Date.distantPast
@@ -52,6 +154,11 @@ public final class BrailleDisplays {
 
     /// Look again now (Bluetooth just turned on in the menu).
     public func lookNow() {
+        guard manager != nil || lookAgain != nil else {
+            connectionStatus = "Display connections are available when Nibras leads with Coexist off."
+            SettingsBridge.brailleDisplayChanged(); return
+        }
+        if customConnections { scanConnections(force: true); return }
         guard manager != nil || lookAgain != nil, apple == nil else { return }
         lastBluetoothLook = .distantPast
         if useApple() { stopOwn() }
@@ -76,7 +183,9 @@ public final class BrailleDisplays {
             let freed = Self.quitVoiceOversBrailleServer()
             if freed { quickRetryUntil = Date().addingTimeInterval(30) }
             // Give the display a moment to notice the old connection has gone.
+            let token = generation
             DispatchQueue.main.asyncAfter(deadline: .now() + (freed ? 2 : 0)) { [weak self] in
+            guard let self, self.generation == token else { return }
             TOAppleBrailleDisplay.detectBluetooth { [weak self] found in
                 // The display object is handed to the main thread whole; nothing else holds it.
                 nonisolated(unsafe) let found = found
@@ -86,7 +195,7 @@ public final class BrailleDisplays {
                     // The next attempt counts from this one's end, so the USB scan always has time between attempts.
                     self.lastBluetoothLook = Date()
                     Log.info("braille: Bluetooth: \(TOAppleBrailleDisplay.lastBluetoothReport)")
-                    guard self.apple == nil, self.lookAgain != nil || self.manager != nil else { found?.close(); return }
+                    guard self.generation == token, self.apple == nil, self.lookAgain != nil || self.manager != nil else { found?.close(); return }
                     if let found { self.adopt(found); self.stopOwn(); return }
                     // A USB display plugged in while Bluetooth was connecting is looked for now, not at the next scan.
                     if let usb = TOAppleBrailleDisplay.detect().first { self.adopt(usb); self.stopOwn() }
@@ -187,6 +296,10 @@ public final class BrailleDisplays {
 
     /// TurnOver hands back: close every display, so VoiceOver can take it.
     public func stop() {
+        generation += 1; connecting = false
+        TOAppleBrailleDisplay.cancelPendingConnections()
+        let previous = connections; connections.removeAll()
+        for driver in previous.values { Braille.detach(driver); driver.close() }
         lookAgain?.invalidate(); lookAgain = nil
         if let a = apple { Braille.detach(a); a.close(); apple = nil }
         stopOwn()
@@ -218,6 +331,13 @@ final class BaumHIDDriver: BrailleDisplayDriver {
     static let vendor = 0x0904
     private static let cellsByProduct = [0x6101: 20, 0x6102: 40, 0x6103: 32]
 
+    var connectionID: String {
+        var identifier: UInt64 = 0
+        IORegistryEntryGetRegistryEntryID(IOHIDDeviceGetService(device), &identifier)
+        return "baum:" + String(identifier)
+    }
+    var transport: String { "USB" }
+    func resetInput() { keyboard = BrailleKeyboardState(); down.removeAll(); pressed.removeAll() }
     let name: String
     private(set) var cellCount: Int
     private let device: IOHIDDevice
@@ -294,6 +414,7 @@ final class BaumHIDDriver: BrailleDisplayDriver {
 
     // MARK: Keys. BAUM reports which keys are down; a press is acted on when every key is up again, so chords work.
 
+    private var keyboard = BrailleKeyboardState()
     private var down = Set<String>()
     private var pressed = Set<String>()
 
@@ -331,6 +452,16 @@ final class BaumHIDDriver: BrailleDisplayDriver {
             // The braille keyboard: the second byte is dots 1 to 8 (bit n-1 for dot n), the first the thumb keys
             // (0x01 space; 0x02 a second key, to name once known). Measured, 6 Oct 2026.
             let hi = Int(data.first ?? 0), lo = Int(data.dropFirst().first ?? 0)
+            // A complete keyboard report is one snapshot: updating dot and Space groups separately can
+            // otherwise manufacture an all-keys-up state halfway through the same report.
+            if hi & 0xFE == 0, down.isEmpty, pressed.isEmpty {
+                let dots = Set((0..<8).filter { lo & (1 << $0) != 0 }.map { $0 + 1 })
+                if let chord = keyboard.update(dots: dots, spaces: hi & 1 == 0 ? [] : [0], at: Date.timeIntervalSinceReferenceDate) {
+                    BrailleWorkspace.chord(dots: chord.dots, space: chord.space, spaceLate: chord.spaceLate, from: self)
+                }
+                return
+            }
+            keyboard = BrailleKeyboardState()
             var keys = Set<String>()
             for bit in 0..<8 where lo & (1 << bit) != 0 { keys.insert("dot\(bit + 1)") }
             if hi & 0x01 != 0 { keys.insert("space") }
@@ -365,14 +496,14 @@ final class BaumHIDDriver: BrailleDisplayDriver {
             let dots = Set(keys.compactMap { Int($0.dropFirst(3)) })
             var late = false
             if keys.contains("space"), !dots.isEmpty, let s = spaceAt, let d = dotAt { late = letGo || s.timeIntervalSince(d) > BrailleInput.lateSpaceSeconds }
-            BrailleInput.chord(dots: dots, space: keys.contains("space"), spaceLate: late)
+            BrailleWorkspace.chord(dots: dots, space: keys.contains("space"), spaceLate: late, from: self)
             return
         }
         if keys.count == 1, let k = keys.first {
-            if k.hasPrefix("routing"), let i = Int(k.dropFirst("routing".count)) { Braille.handle(.routing(i)) }
-            else { Braille.handle(.key(Self.friendly(k))) }
+            if k.hasPrefix("routing"), let i = Int(k.dropFirst("routing".count)) { BrailleWorkspace.handle(.routing(i), from: self) }
+            else { BrailleWorkspace.handle(.key(Self.friendly(k)), from: self) }
         } else {
-            Braille.handle(.key(keys.sorted().map(Self.friendly).joined(separator: "+")))
+            BrailleWorkspace.handle(.key(keys.sorted().map(Self.friendly).joined(separator: "+")), from: self)
         }
     }
 

@@ -20,6 +20,18 @@ final class KeynoteAppModule: AppModule {
     required init(pid: pid_t, bundleIdentifier: String, appName: String) {
         super.init(pid: pid, bundleIdentifier: bundleIdentifier, appName: appName)
         let cat = "Keynote"
+        script("keynoteReviewMenu", "Open Keynote slide review", gestures: ["kb:turnover+f7"], category: cat) { [weak self] _ in
+            guard let self else { return }
+            TurnOverMenu.shared.openList("Keynote review", items: [
+                MenuItem("Read current slide", .action { if self.isPlaying() { self.readPlayingSlide() } else { self.saySlide() } }),
+                MenuItem("Presenter notes", .action { Speech.speakItem(self.notes() ?? "No exposed presenter notes") }),
+                MenuItem("Slide objects", .action {
+                    let objects = self.contents()
+                    if objects.isEmpty { Speech.speakMessage("No exposed slide objects") }
+                    else { TurnOverMenu.shared.openList("Slide objects", items: objects.map { word in MenuItem(verbatim: word, .action { Speech.speakItem(word) }) }) }
+                })
+            ])
+        }
         // Playing: every key that moves the show reads the slide it lands on.
         for key in ["rightArrow", "leftArrow", "downArrow", "upArrow", "space", "enter", "pageDown", "pageUp", "home", "end", "n", "p"] {
             script("keynote_play_\(key)", String(localized: "While playing: the next or previous slide, read", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:\(key)"], category: cat) { [weak self] g in
@@ -55,6 +67,8 @@ final class KeynoteAppModule: AppModule {
     nonisolated(unsafe) private static var answered = false   // the script queue's
 
     private func readPlayingSlide() {
+        guard API.focusPid == pid, isPlaying() else { return }
+        let requestedAt = InputManager.lastKeyDownAt
         let source = """
         tell application id "\(bundleIdentifier)"
             tell front document
@@ -81,7 +95,8 @@ final class KeynoteAppModule: AppModule {
             let result = NSAppleScript(source: "with timeout of \(first ? 300 : 4) seconds\n\(source)\nend timeout")?.executeAndReturnError(&error)
             if error == nil { Self.answered = true }
             let text = result?.stringValue
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, API.focusPid == self.pid, InputManager.lastKeyDownAt == requestedAt, self.isPlaying() else { return }
                 if let error {
                     // The number only: the message can quote the slide's own text (a code review on 18 Oct 2026).
                     Log.warning("Keynote script error \(error[NSAppleScript.errorNumber] ?? "?")")
@@ -114,7 +129,7 @@ final class KeynoteAppModule: AppModule {
 
     private func navigator() -> AXUIElement? {
         func find(_ e: AXUIElement, _ d: Int) -> AXUIElement? {
-            if e.role == "AXOutline" { return e }
+            if e.role == "AXOutline", (e.string(kAXDescriptionAttribute) ?? e.string(kAXTitleAttribute) ?? "").localizedCaseInsensitiveContains("slide") || e.elements(kAXRowsAttribute).contains(where: { ($0.attr(kAXSelectedAttribute) as? Bool) == true }) { return e }
             if d > 5 { return nil }
             for c in e.elements(kAXChildrenAttribute) { if let f = find(c, d + 1) { return f } }
             return nil

@@ -52,7 +52,19 @@ public final class WebBuffer {
 
     public let webArea: AXUIElement
     /// A complete publication: text and offsets always belong to the same collection.
+    private final class ReadingIndexes {
+        var listSpans: [(start: Int, end: Int, element: AXUIElement)]?
+        var listMaxEnds: [Int] = []
+        var listMembers: [ElementKey: ListMembers] = [:]
+        var sentenceRanges: [Int: SentenceIndex] = [:]
+        var paragraphRanges: [(start: Int, end: Int)]?
+        var navigationHits: [String: [Int: [(Int, AXUIElement)]]] = [:]
+        var linkVisits: [(offset: Int, element: AXUIElement, visited: Bool?)]?
+        var listNavigation: [String: [(Int, AXUIElement)]] = [:]
+        struct ListMembers { let count: Int?; let positions: [ElementKey: Int] }
+    }
     private struct Snapshot {
+        let indexes = ReadingIndexes()
         let text: NSString
         let lines: [Line]
         let segments: [Segment]
@@ -79,6 +91,105 @@ public final class WebBuffer {
                 parent = current.element(kAXParentAttribute)
             }
             return result
+        }
+    }
+    /// These indexes belong to one immutable publication, including its frozen reading ranges.
+    package func lists(at offset: Int) -> [AXUIElement] {
+        inPublication {
+            let indexes = snapshot.indexes
+            if indexes.listSpans == nil {
+                let spans = containers.filter { $0.element.role == "AXList" }
+                    .sorted { $0.start == $1.start ? $0.end > $1.end : $0.start < $1.start }
+                var maximum = 0
+                indexes.listMaxEnds = spans.map { maximum = max(maximum, $0.end); return maximum }
+                indexes.listSpans = spans
+            }
+            guard let spans = indexes.listSpans else { return [] }
+            var lo = 0, hi = spans.count
+            while lo < hi { let mid = (lo + hi) / 2; if spans[mid].start <= offset { lo = mid + 1 } else { hi = mid } }
+            var hits: [AXUIElement] = []
+            var i = lo - 1
+            while i >= 0, indexes.listMaxEnds[i] > offset {
+                if spans[i].end > offset { hits.append(spans[i].element) }
+                i -= 1
+            }
+            return Array(hits.reversed())
+        }
+    }
+    private func members(of list: AXUIElement) -> ReadingIndexes.ListMembers {
+        let key = ElementKey(list)
+        if let cached = snapshot.indexes.listMembers[key] { return cached }
+        let items = WebTextInfo.directListItems(list)
+        var positions: [ElementKey: Int] = [:]
+        for (i, item) in (items ?? []).enumerated() { positions[ElementKey(item)] = i + 1 }
+        let result = ReadingIndexes.ListMembers(count: items?.count, positions: positions)
+        // Bound auxiliary storage; a newly published page starts with an empty cache.
+        if snapshot.indexes.listMembers.count >= 512 { snapshot.indexes.listMembers.removeAll(keepingCapacity: true) }
+        snapshot.indexes.listMembers[key] = result
+        return result
+    }
+    package func listEntryWords(_ list: AXUIElement) -> String {
+        inPublication { WebTextInfo.listEntryAnnouncement(count: members(of: list).count) }
+    }
+    package func listItemWords(_ item: AXUIElement, parent: AXUIElement?, level: Int) -> String {
+        inPublication {
+            if let count = item.int("AXARIASetSize"), let index = item.int("AXARIAPosInSet"), index > 0, count >= index {
+                return WebTextInfo.listItemAnnouncement(index: index, count: count, level: level)
+            }
+            let m = parent.map { members(of: $0) }
+            return WebTextInfo.listItemAnnouncement(index: m?.positions[ElementKey(item)], count: m?.count, level: level)
+        }
+    }
+    /// Soft wraps are display lines. Index their real paragraph spans once per immutable publication,
+    /// instead of walking a long wrapped paragraph for every sentence and speech callback.
+    package func paragraphRange(at offset: Int) -> (Int, Int)? {
+        let indexes = snapshot.indexes
+        if indexes.paragraphRanges == nil {
+            var ranges: [(start: Int, end: Int)] = []
+            if let first = lines.first {
+                var start = first.start
+                for i in lines.indices {
+                    let line = lines[i]
+                    if i + 1 == lines.count || line.hasBreak || line.end != lines[i + 1].start {
+                        ranges.append((start, line.endWithBreak))
+                        if i + 1 < lines.count { start = lines[i + 1].start }
+                    }
+                }
+            }
+            indexes.paragraphRanges = ranges
+        }
+        guard let ranges = indexes.paragraphRanges, !ranges.isEmpty else { return nil }
+        var lo = 0, hi = ranges.count - 1
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2
+            if ranges[mid].start <= offset { lo = mid } else { hi = mid - 1 }
+        }
+        return (ranges[lo].start, ranges[lo].end)
+    }
+
+    package func sentenceRange(paragraphStart: Int, paragraphEnd: Int, at offset: Int) -> (Int, Int) {
+        let indexes = snapshot.indexes
+        guard paragraphEnd > paragraphStart else { return (paragraphStart, paragraphStart) }
+        if let cached = indexes.sentenceRanges[paragraphStart], cached.boundaries.last == paragraphEnd {
+            return cached.range(at: offset)
+        }
+        let paragraph = text.substring(with: NSRange(location: paragraphStart, length: paragraphEnd - paragraphStart)) as NSString
+        let index = SentenceIndex(paragraph, base: paragraphStart)
+        if indexes.sentenceRanges.count >= 256 { indexes.sentenceRanges.removeAll(keepingCapacity: true) }
+        if index.boundaries.count <= 4096 { indexes.sentenceRanges[paragraphStart] = index }
+        return index.range(at: offset)
+    }
+
+    /// Find the nearest list item without adding list items to the structural container spans.
+    package func listItem(at offset: Int) -> AXUIElement? {
+        inPublication {
+            let candidates = [segment(at: offset)?.element, lineIndex(at: offset).flatMap({ lines[$0].element })].compactMap { $0 }
+            for el in candidates {
+                if let item = ([el] + activationAncestors(of: el)).first(where: {
+                    $0.role == "AXListItem" || $0.string(kAXSubroleAttribute) == "AXListItem"
+                }) { return item }
+            }
+            return nil
         }
     }
     public private(set) var builtAt = Date.distantPast
@@ -490,12 +601,12 @@ public final class WebBuffer {
     private var lastCollectedAt = Date.distantPast
     /// How long one turn of the walk may hold main: a key or a first reading waits a tenth of a second for its page;
     /// filling on by itself takes less, so keys in between are answered.
-    private var sliceSeconds: TimeInterval { fillPass ? min(Self.layoutSeconds, 0.04) : Self.layoutSeconds }
+    private var sliceSeconds: TimeInterval { fillPass ? min(Self.layoutSeconds, 0.02) : Self.layoutSeconds }
 
     private func fillOnIfWanted() {
         guard Self.fillsOn, !collectsAtOnce, fillsThisPage, canReadOn, elementCount < Self.fillLimit else { return }
         let current = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
             guard let self, generation == current, !isLoading, canReadOn else { return }
             fillPass = true
             buildMore { [weak self] _ in self?.fillPass = false }
@@ -1017,7 +1128,11 @@ public final class WebBuffer {
     }
 
     public func segment(at offset: Int) -> Segment? {
-        segments.first { offset >= $0.start && offset < $0.end }
+        // Segments are emitted in offset order, with non-overlapping half-open ranges.
+        var lo = 0, hi = segments.count
+        while lo < hi { let mid = (lo + hi) / 2; if segments[mid].end <= offset { lo = mid + 1 } else { hi = mid } }
+        guard lo < segments.count, segments[lo].start <= offset, offset < segments[lo].end else { return nil }
+        return segments[lo]
     }
 
     /// Quick navigation without WebKit: the next or previous line whose element has one of the roles.
@@ -1106,7 +1221,12 @@ public final class WebBuffer {
             let t = text.substring(with: NSRange(location: b.start, length: max(0, b.end - b.start)))
             let chars = t.filter { !$0.isWhitespace }.count
             var linked = 0
-            for sg in segments where sg.isLink && sg.end > b.start && sg.start < b.end {
+            var lo = 0, hi = segments.count
+            while lo < hi { let mid = (lo + hi) / 2; if segments[mid].end <= b.start { lo = mid + 1 } else { hi = mid } }
+            var k = lo
+            while k < segments.count, segments[k].start < b.end {
+                let sg = segments[k]; k += 1
+                guard sg.isLink else { continue }
                 let a = max(sg.start, b.start), z = min(sg.end, b.end)
                 linked += text.substring(with: NSRange(location: a, length: max(0, z - a))).filter { !$0.isWhitespace }.count
             }
@@ -1149,7 +1269,66 @@ public final class WebBuffer {
     public func find(from offset: Int, forward: Bool, roles: Set<String>, headingLevel: Int? = nil) -> (offset: Int, element: AXUIElement)? {
         inPublication { findInSnapshot(from: offset, forward: forward, roles: roles, headingLevel: headingLevel) }
     }
+    /// Snapshot-only accessibility status. Link owners (not their text children) are indexed once per
+    /// publication, with distinct adjacent links and links spanning several visual lines preserved.
+    private func visitIndex() -> [(offset: Int, element: AXUIElement, visited: Bool?)] {
+        if let cached = snapshot.indexes.linkVisits { return cached }
+        var first: [ElementKey: (Int, AXUIElement)] = [:]
+        func add(_ e: AXUIElement, _ offset: Int) {
+            let owner = Self.linkOwner(of: e)
+            guard owner.role == "AXLink" else { return }
+            let key = ElementKey(owner)
+            if let prior = first[key], prior.0 <= offset { return }
+            first[key] = (offset, owner)
+        }
+        for sg in segments where sg.isLink { add(sg.element, sg.start) }
+        for line in lines {
+            if let e = line.element, e.role == "AXLink", first[ElementKey(e)] == nil { add(e, line.start) }
+            for e in line.entering where e.role == "AXLink" && first[ElementKey(e)] == nil { add(e, line.start) }
+        }
+        let indexed = first.values.map { (offset: $0.0, element: $0.1, visited: WebTextInfo.linkVisited($0.1)) }.sorted { $0.offset < $1.offset }
+        snapshot.indexes.linkVisits = indexed
+        return indexed
+    }
+    package func hasKnownVisitStatus() -> Bool {
+        inPublication { visitIndex().contains { $0.visited != nil } }
+    }
+    private func findVisit(from offset: Int, forward: Bool, visited: Bool) -> (offset: Int, element: AXUIElement)? {
+        let links = visitIndex()
+        let hit = forward ? links.first(where: { $0.offset > offset && $0.visited == visited })
+                          : links.last(where: { $0.offset < offset && $0.visited == visited })
+        return hit.map { ($0.offset, $0.element) }
+    }
+    private func findList(from offset: Int, forward: Bool, role: String) -> (Int, AXUIElement)? {
+        let indexes = snapshot.indexes
+        if indexes.listNavigation[role] == nil {
+            var found: [(Int, AXUIElement)] = []
+            var seen = Set<ElementKey>()
+            func add(_ e: AXUIElement, _ start: Int) {
+                guard e.role == role || (role == "AXListItem" && e.string(kAXSubroleAttribute) == role) else { return }
+                if seen.insert(ElementKey(e)).inserted { found.append((start, e)) }
+            }
+            for c in containers { add(c.element, c.start) }
+            for line in lines {
+                for e in line.entering { add(e, line.start) }
+                if let e = line.element { add(e, line.start) }
+            }
+            indexes.listNavigation[role] = found.sorted { $0.0 < $1.0 }
+        }
+        let hits = indexes.listNavigation[role] ?? []
+        var lo = 0, hi = hits.count
+        while lo < hi {
+            let m = (lo + hi) / 2
+            if hits[m].0 < offset || (forward && hits[m].0 == offset) { lo = m + 1 } else { hi = m }
+        }
+        let i = forward ? lo : lo - 1
+        return hits.indices.contains(i) ? hits[i] : nil
+    }
     private func findInSnapshot(from offset: Int, forward: Bool, roles: Set<String>, headingLevel: Int?) -> (offset: Int, element: AXUIElement)? {
+        if roles == ["AXList"] { return findList(from: offset, forward: forward, role: "AXList") }
+        if roles == ["AXListItem"] { return findList(from: offset, forward: forward, role: "AXListItem") }
+        if roles == ["AXVisitedLink"] { return findVisit(from: offset, forward: forward, visited: true) }
+        if roles == ["AXUnvisitedLink"] { return findVisit(from: offset, forward: forward, visited: false) }
         guard !lines.isEmpty else { return nil }
         // Past either end (a search wrapping round): the last line, or the first.
         let i = lineIndex(at: offset) ?? (offset >= text.length ? lines.count - 1 : 0)
@@ -1174,7 +1353,10 @@ public final class WebBuffer {
             return true
         }
         /// What line j offers, in reading order.
+        let queryKey = roles.sorted().joined(separator: "|") + ":" + String(headingLevel ?? -1)
         func hits(_ j: Int) -> [(Int, AXUIElement)] {
+            let indexes = snapshot.indexes
+            if let cached = indexes.navigationHits[queryKey]?[j] { return cached }
             let l = lines[j]
             var out: [(Int, AXUIElement)] = []
             var seen: [AXUIElement] = []
@@ -1202,6 +1384,11 @@ public final class WebBuffer {
                     k += 1
                 }
             }
+            if indexes.navigationHits[queryKey] == nil, indexes.navigationHits.count >= 8 {
+                indexes.navigationHits.removeAll(keepingCapacity: true)
+            }
+            if (indexes.navigationHits[queryKey]?.count ?? 0) >= 4096 { indexes.navigationHits[queryKey] = [:] }
+            indexes.navigationHits[queryKey, default: [:]][j] = out
             return out
         }
         if forward {

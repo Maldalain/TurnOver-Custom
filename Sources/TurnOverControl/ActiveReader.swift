@@ -9,23 +9,26 @@ import Foundation
 public enum ActiveReader {
     public static let published = "com.turnover.reader"
     public static let developer = "com.turnover.reader.developer"
+    public static let nibras = "com.nibras.reader"
+    /// Nibras has its own control socket; older TurnOver copies cannot keep its helpers alive.
+    public static func nibrasIsRunning(_ bundleIDs: [String]) -> Bool { bundleIDs.contains(nibras) }
 
-    /// ~/Library/Application Support/TurnOver/active-reader: one line, a bundle identifier.
+    /// ~/Library/Application Support/Nibras/active-reader: one line, a bundle identifier.
     static var file: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("TurnOver/active-reader")
+            .appendingPathComponent("Nibras/active-reader")
     }
 
     /// The copy in use, if one has been recorded.
     public static func recorded() -> String? {
         guard let s = try? String(contentsOf: file, encoding: .utf8) else { return nil }
         let id = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        return [published, developer].contains(id) ? id : nil
+        return [published, developer, nibras].contains(id) ? id : nil
     }
 
     /// Recorded as each copy starts. A failed write leaves the last copy recorded, which the helper checks is installed.
     public static func record(_ id: String) {
-        guard [published, developer].contains(id), recorded() != id else { return }
+        guard [published, developer, nibras].contains(id), recorded() != id else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? (id + "\n").write(to: file, atomically: true, encoding: .utf8)
     }

@@ -5,6 +5,83 @@ import TurnOverCore
 import AXFixtures
 
 func braillePrivacyTests() {
+    test("braille navigation: web focus mode keeps heading, button and link letters as text") {
+        withBrailleInput { output in
+            guard let focus = API.focusObject else { return check(false, "fixture field has focus") }
+            let page = BrowseModeDocument(webArea: focus.element)
+            page.passThrough = true
+            API.setFocusObject(focus, ancestors: [], interceptor: page)
+            for dots: Set<Int> in [[1,2,5], [1,2], [1,2,3]] { BrailleInput.chord(dots: dots, space: false) }
+            BrailleInput.chord(dots: [], space: true)
+            expect(output.typed.value, ["hbl", " "], "form entry never runs the web quick-letter commands")
+        }
+    }
+    test("braille navigation: native document browse mode preserves dot typing and Return") {
+        withBrailleInput(multiline: true) { output in
+            guard let focus = API.focusObject, let toggle = focus.script(named: "documentBrowseToggle"),
+                  let key = KeyboardGesture(identifier: "kb:turnover+space") else { return check(false, "document commands are installed") }
+            toggle.handler(key); defer { toggle.handler(key) }
+            for dots: Set<Int> in [[1,2,5], [1,2], [1,2,3]] { BrailleInput.chord(dots: dots, space: false) }
+            BrailleInput.chord(dots: [8], space: false)
+            expect(output.typed.value, ["hbl"])
+            expect(output.keys.value, ["kb:enter"], "Return retains its editing action")
+        }
+    }
+    test("Document browse: disabled C and heading keys retain navigation, editing and braille keep typing") {
+        withBrailleInput(multiline: true) { _ in
+            guard let focus = API.focusObject, let toggle = focus.script(named: "documentBrowseToggle"),
+                  let key = KeyboardGesture(identifier: "kb:turnover+space") else { return check(false, "document commands") }
+            let names = ["c": "Annotation", "h": "Heading"]
+                .merging(Dictionary(uniqueKeysWithValues: (1...6).map { (String($0), "Heading\($0)") })) { a, _ in a }
+            for name in names.keys { config.keyboard.userGestures["kb:" + name] = "none" }
+            toggle.handler(key)
+            for (name, kind) in names {
+                for reverse in [false, true] {
+                    let gesture = KeyboardGesture(identifier: "kb:" + (reverse ? "shift+" : "") + name)!
+                    config.keyboard.userGestures[gesture.identifier] = "none"
+                    expect(ScriptHandler.findScript(for: gesture)?.name, "documentBrowse" + kind + (reverse ? "Previous" : "Next"))
+                    expect(ScriptHandler.findScript(for: gesture, allowDocumentBrowse: false)?.name, nil, "braille text entry bypasses document quick keys")
+                }
+            }
+            config.keyboard.userGestures["kb:c"] = "script:dateTime"
+            expect(ScriptHandler.findScript(for: KeyboardGesture(identifier: "kb:c")!)?.name, "dateTime", "explicit reassignment remains available")
+            config.keyboard.userGestures["kb:c"] = "none"
+            toggle.handler(key)
+            expect(ScriptHandler.findScript(for: KeyboardGesture(identifier: "kb:c")!)?.name, nil, "editing mode keeps the saved disabled binding")
+        }
+    }
+    test("braille workspace: secondary typing cannot finish a pending word and switching input discards it") {
+        withBrailleInput { output in
+            guard Braille.display == nil else { return Harness.fail("never replace a physical display") }
+            let a = WorkspaceTestDisplay("bt:input-a"), b = WorkspaceTestDisplay("bt:input-b")
+            config.braille.multipleDisplays = true; config.braille.displayLayout = "independent"
+            defer { Braille.detach(a); Braille.detach(b) }
+            Braille.attach(a); Braille.attach(b)
+            BrailleWorkspace.chord(dots: [1], space: false, spaceLate: false, from: a)
+            expect(BrailleInput.pending, [1])
+            BrailleWorkspace.chord(dots: [], space: true, spaceLate: false, from: b)
+            expect(BrailleInput.pending, [1]); expect(output.typed.value, [])
+            BrailleWorkspace.setWorking(b.connectionID, save: false)
+            expect(BrailleInput.pending, [], "the old device's word never carries to the new input unit")
+            expect(output.typed.value, [])
+        }
+    }
+    test("braille workspace: password entry blanks duplicate and pinned reference displays immediately") {
+        withBrailleInput(secure: true) { _ in
+            guard Braille.display == nil else { return Harness.fail("never replace a physical display") }
+            let a = WorkspaceTestDisplay("bt:secure-a"), b = WorkspaceTestDisplay("bt:secure-b")
+            config.braille.multipleDisplays = true
+            defer { Braille.detach(a); Braille.detach(b) }
+            Braille.attach(a); Braille.attach(b)
+            for mode in ["duplicate", "independent", "extended", "split"] {
+                config.braille.displayLayout = mode
+                BrailleWorkspace.pinText("private reference", to: b.connectionID)
+                BrailleWorkspace.write(Array(repeating: 255, count: 80))
+                expect(b.frames.last, Array(repeating: 0, count: 40), "secondary is blank in " + mode)
+            }
+        }
+    }
+
     test("braille privacy: mixed display-key diagnostics never contain typed dot values") {
         for name in ["dot1", "dot1+dot2+thumb2", "joystickUp+dot8", "dot3+space+thumb4"] {
             expect(Braille.diagnosticKeyName(name), "(a braille input chord)")
@@ -123,7 +200,7 @@ private final class BraillePrivacyCapture {
     let keys = Locked<[String]>([])
 }
 
-private func withBrailleInput(secure: Bool = false, _ body: (BraillePrivacyCapture) -> Void) {
+private func withBrailleInput(secure: Bool = false, multiline: Bool = false, _ body: (BraillePrivacyCapture) -> Void) {
     let savedConfig = config, savedSink = Speech.sink, savedMode = Speech.mode
     let savedFocus = API.focusObject, savedAncestors = API.focusAncestors, savedInterceptor = API.focusTreeInterceptor
     let savedTextPoster = KeyboardGesture.textPoster, savedPoster = KeyboardGesture.poster
@@ -139,7 +216,7 @@ private func withBrailleInput(secure: Bool = false, _ body: (BraillePrivacyCaptu
     config.braille.inputEcho = "words"
     BrailleInput.backTranslate = { cells, _ in
         output.translations.append(cells)
-        let letters: [UInt8: String] = [1: "a", 3: "b", 46: "x"]
+        let letters: [UInt8: String] = [1: "a", 3: "b", 46: "x", 19: "h", 7: "l"]
         return cells.map { letters[$0] ?? "?" }.joined()
     }
     Speech.sink = { _ in }
@@ -149,7 +226,7 @@ private func withBrailleInput(secure: Bool = false, _ body: (BraillePrivacyCaptu
     typed.value = []; keys.value = []; output.translations = []
 
     let fieldAttrs: [String: AXFixture.Value] = [
-        "AXRole": .string("AXTextField"), "AXSubrole": .string(secure ? "AXSecureTextField" : "AXTextField"),
+        "AXRole": .string(multiline ? "AXTextArea" : "AXTextField"), "AXSubrole": .string(secure ? "AXSecureTextField" : (multiline ? "AXTextArea" : "AXTextField")),
         "AXValue": .string(""), "AXFocused": .bool(true), "AXParent": .element(0), "AXWindow": .element(0),
     ]
     let fixture = AXFixture(app: "Braille privacy test", bundle: "test.braille.privacy", recorded: "", root: 0, application: nil, focus: 1, nodes: [

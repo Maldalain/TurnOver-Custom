@@ -10,11 +10,11 @@ public enum Tones {
     /// throughout. Coexisting, VoiceOver is on and plays its own, so TurnOver's own are off ("turn off TurnOver's
     /// sounds"). The plain tones from before the set play where a file is missing. (3 Nov 2026: with VoiceOver's chosen
     /// and VoiceOver off, what VoiceOver hasn't fell to the plain tones, "they don't sound quite right".)
-    static var chosen: Bool { let s = config.general.effectiveSounds; return s == "turnover" || s.hasPrefix(SoundSets.savedPrefix) }
+    static var chosen: Bool { let s = config.general.effectiveSounds; return s == "turnover" || s == "original" || s.hasPrefix(SoundSets.savedPrefix) }
     /// A sound set of the user's own (SoundSets) answers an event: true if it has a file for it (or an empty one, which is
     /// silence), so nothing else plays; false with none chosen, its folder gone or no file for the event, and TurnOver's own
     /// sound plays as before. A custom set counts as TurnOver's chosen (`chosen`), so its gaps fall to TurnOver's own set.
-    static func custom(_ id: String, why: String = #function) -> Bool { chosen && Thread.isMainThread && SoundSets.handle(id, why: why) }   // main thread only, as `fresh`
+    static func custom(_ id: String, why: String = #function) -> Bool { OriginalSounds.intercept(id) || (chosen && Thread.isMainThread && SoundSets.handle(id, why: why)) }   // main thread only, as `fresh`
     /// A sound of TurnOver's own may play: its set is chosen, or VoiceOver is off.
     static var own: Bool { chosen || !Coexist.on }
     /// THE RULE (19 Nov 2026; SHORTCOMINGS rule 10; the owner: "the VoiceOver sounds are not correct"). With VoiceOver's
@@ -27,7 +27,14 @@ public enum Tones {
     /// A test sets `inventedProbe`: the gate then records the name where it would have played, and plays nothing.
     nonisolated(unsafe) package static var inventedProbe: ((String) -> Void)?
     package static func invented(_ name: String) -> Bool {
-        guard chosen else { return false }
+        guard config.general.soundsAreEnabled else { return false }
+        if !chosen {
+            if let id = SoundEvents.id(forInvented: name),
+               config.general.effectiveSoundMode == "all" || config.general.soundEvents[id] == true {
+                OriginalSounds.play(id)
+            }
+            return false
+        }
         if let probe = inventedProbe { probe(name); return false }
         if let id = SoundEvents.id(forInvented: name), custom(id, why: name) { return false }
         return true
@@ -46,16 +53,16 @@ public enum Tones {
     }
     /// A synthesised bell, logged as it plays (19 Nov 2026).
     package static func bell(frequencies: [Double], spacingMs: Int, ringMs: Int, volume: Float = 0.12, exempt: Bool = false, why: String = #function) {
-        guard chosen || exempt else { return }
+        guard config.general.soundsAreEnabled, chosen || exempt else { return }
         if let probe = outputProbe { probe("bell"); return }
         SoundLog.played("bell \(frequencies.map { String(Int($0)) }.joined(separator: "+")) Hz", why: why)
-        Speech.player?.playBell(frequencies: frequencies, spacingMs: spacingMs, ringMs: ringMs, volume: volume)
+        Speech.player?.playBell(frequencies: frequencies, spacingMs: spacingMs, ringMs: ringMs, volume: min(1,volume*OriginalSounds.gain))
     }
     public static func beep(_ frequency: Double, _ ms: Int, volume: Float = 0.25, exempt: Bool = false, why: String = #function) {
-        guard own, chosen || exempt else { return }
+        guard config.general.soundsAreEnabled, own, chosen || exempt else { return }
         if let probe = outputProbe { probe("tone"); return }
         SoundLog.played("tone \(Int(frequency)) Hz \(ms) ms", why: why)
-        Speech.player?.playTone(frequency: frequency, durationMs: ms, volume: volume)
+        Speech.player?.playTone(frequency: frequency, durationMs: ms, volume: min(1,volume*OriginalSounds.gain))
     }
     /// Headings: higher for level 1, descending by level.
     public static func heading(level: Int) { guard invented("heading") else { return }; if custom("heading-\(min(6, max(1, level)))") { return }; if fresh("heading\(min(6, max(1, level)))") { return }; beep(level <= 0 ? 700 : max(440, 1000 - Double(level - 1) * 110), 60) }

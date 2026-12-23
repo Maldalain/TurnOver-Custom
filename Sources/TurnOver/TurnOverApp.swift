@@ -95,6 +95,14 @@ final class TurnOverApp {
                                               Speech.speakMessage(String(localized: "TurnOver's releases page is open in your browser", comment: "Spoken message"))
                                           }, hint: "Every build on GitHub, newest first, to go back to one if the newest breaks something: download it, replace the app, and skip the newer one in Updates"),
             MenuItem("Uninstall TurnOver", .submenu { Uninstaller.menuItems() })]
+        if Edition.isDevBuild {
+            TurnOverMenu.shared.aboutItems = [
+                MenuItem("Nibras builds on GitHub", .action {
+                    if let url = URL(string:"https://github.com/Maldalain/TurnOver-Custom/actions/workflows/editor-tools.yml") { NSWorkspace.shared.open(url) }
+                }),
+                MenuItem("Undo the VoiceOver settings copy", .action { Speech.speakMessage(VoiceOverSettings.undo()) })
+            ]
+        }
         TurnOverMenu.shared.readsApp = { [weak self] b in self?.lead.shouldLead(b) ?? false }
         TurnOverMenu.shared.switchReader = { [weak self] in
             self?.inputActivation.readerSelected()
@@ -160,6 +168,15 @@ final class TurnOverApp {
         lead.onUnlockedAndFree = { [weak self] in self?.readerAfterUnlock() }
         MenuAnywhere.shared.turnOverActive = { [weak self] in self?.active ?? false }
         Speech.player?.onQueueStuck = { stall in Watchdog.shared.speechStuck(stall) }
+        Speech.player?.renderingRecoveryAllowed = {
+            Watchdog.shared.active && !Watchdog.shared.inGrace && !Watchdog.sessionLocked
+        }
+        Speech.player?.onRenderingRecovery = { token in
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.75) {
+                guard token.isAwaitingAudio, Watchdog.shared.active, !Watchdog.shared.inGrace, !Watchdog.sessionLocked else { return }
+                Watchdog.sayOutside(String(localized: "Restarting speech.", comment: "Independent system-voice notice during one bounded speech-renderer retry"))
+            }
+        }
         Speech.player?.onOutputUnavailable = { [weak self] source, failure in
             let choice = HandOver.choice.value
             onMain { [weak self] in self?.speechOutputUnavailable(failure, from: source, readerChoice: choice) }
@@ -509,7 +526,7 @@ final class TurnOverApp {
         else if lead.locked || Watchdog.shared.inGrace { state = .waking }
         else { state = .required }
         SpeechOutputRecovery.receive(failure, isCurrent: Speech.player === source && HandOver.choice.value == readerChoice, state: state) {
-            Log.error("speech: required output made no \(failure.stage == .rendering ? "rendered frames" : "playback progress") within 4 s; handing back to VoiceOver")
+            Log.error("speech: required output made no \(failure.stage == .rendering ? "rendered frames" : "playback progress") after \(Int(failure.waitedSeconds.rounded())) s; handing back to VoiceOver")
             lead.suspended = true   // no automatic take-back into the failed output path; TurnOver's key retries it
             KeyboardHandler.bypass = true
             // Release first: deactivation closes the braille driver, which may wait on hardware. A speech failure

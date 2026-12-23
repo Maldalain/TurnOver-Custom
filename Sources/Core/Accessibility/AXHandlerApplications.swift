@@ -50,6 +50,9 @@ extension AXHandler {
                                      nudgingUntil: AppWake.nudgingUntil, nudgedPid: AppWake.nudgedPid) {
             FindPrompt.shared.close(because: "another app came to the front")
         }
+        // Never synchronously query our own AppKit process from its main thread.
+        // The native chooser is hosted in a separate process; discover that process instead.
+        recoverFilePanelFocus()
         guard pid != getpid() else { return }
         if pid == activePid { return }
         let old = activePid
@@ -178,6 +181,7 @@ extension AXHandler {
     /// A helper process that belongs to the application in front: its bundle identifier extends the app's
     /// (com.apple.Safari.SandboxBroker serves Safari's Settings window). Its focus is the app's focus.
     func isHelperOfActiveApp(_ helper: NSRunningApplication) -> Bool {
+        if helper.bundleIdentifier == FilePanel.serviceBundle { return FilePanelDetector.servesFront(helper.processIdentifier) }
         guard let frontApp = NSRunningApplication(processIdentifier: activePid) else { return false }
         if Self.servesPanel(helperBundle: helper.bundleIdentifier, helperName: helper.localizedName, frontName: frontApp.localizedName) { return true }
         guard let front = frontApp.bundleIdentifier, let b = helper.bundleIdentifier else { return false }
@@ -191,6 +195,42 @@ extension AXHandler {
     nonisolated public static func servesPanel(helperBundle: String?, helperName: String?, frontName: String?) -> Bool {
         guard helperBundle == "com.apple.appkit.xpc.openAndSavePanelService", let name = helperName, let front = frontName, !front.isEmpty else { return false }
         return name.hasSuffix("(\(front))")
+    }
+
+    /// Native panels can open without an app activation. Recover focus on demand, on a bounded
+    /// worker, and never accept a panel from a different front app.
+    public func recoverFilePanelFocus() {
+        guard running, let front = NSWorkspace.shared.frontmostApplication else { return }
+        let owner = front.processIdentifier
+        let services = NSRunningApplication.runningApplications(withBundleIdentifier: FilePanel.serviceBundle)
+            .filter { Self.servesPanel(helperBundle: $0.bundleIdentifier, helperName: $0.localizedName, frontName: front.localizedName) }
+            .map(\.processIdentifier)
+        guard !services.isEmpty else { return }
+        let token = UUID()
+        panelFocusRequest = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            guard let self, self.running, self.panelFocusRequest == token,
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == owner else { return }
+            self.panelFocusRead.submit(collect: { request in
+                let budget = AXWalkBudget(request: request, duration: 180_000_000, maxAXQueries: 4)
+                let system = AXUIElementCreateSystemWide()
+                AXUIElementSetMessagingTimeout(system, 0.15)
+                return AXReadScope.with(while: { budget.check() }, onQuery: { budget.admitAXQuery() },
+                                        onResult: { budget.record($0) }) {
+                    guard let focus = system.element(kAXFocusedUIElementAttribute),
+                          services.contains(focus.pid), budget.check() else { return nil }
+                    return focus
+                }
+            }, publish: { [weak self] focus in
+                guard let self, let focus, self.running, self.panelFocusRequest == token,
+                      NSWorkspace.shared.frontmostApplication?.processIdentifier == owner,
+                      FilePanelDetector.servesFront(focus.pid) else { return }
+                self.observe(focus.pid)
+                if API.focusObject?.isSameElement(as: focus) != true {
+                    self.focusChanged(focus, pid: focus.pid)
+                }
+            })
+        }
     }
 
     /// Watch a process for notifications (also for status items whose menus TurnOver opens).

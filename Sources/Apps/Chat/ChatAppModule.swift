@@ -163,6 +163,7 @@ final class ChatAppModule: AppModule {
     }
 
     override func handleEvent(_ event: Event, next: () -> Void) {
+        if event.kind == .gainFocus { view.invalidatePartSearches() }
         // A focus that moves by itself (a click, a sheet, the app's own Tab) ends TurnOver's browsing of the lists.
         // (A menu opened from the shortcut menu, and the box getting its focus back after it, leave the place as it is.)
         // (WhatsApp also moves its focus to a nameless group by itself, a moment after a press: not a move of the user's.)

@@ -50,7 +50,10 @@ public enum SettingsProfiles {
     static func write(_ p: Profile) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        do { try enc.encode(p).write(to: file(p.name), options: .atomic) }
+        do {
+            let data = try enc.encode(p), url = file(p.name)
+            if (try? Data(contentsOf: url)) != data { try data.write(to: url, options: .atomic) }
+        }
         catch { Log.warning("profiles: \(p.name) not saved: \(error.localizedDescription)") }
     }
 
@@ -59,7 +62,9 @@ public enum SettingsProfiles {
     /// What settings.json should hold: with a profile on, the normal sections; the live ones go to the profile.
     static func forSaving(_ live: Config) -> Config {
         guard let name = activeName, let normal else { return live }
-        if var p = all().first(where: { $0.name == name }) { p.settings = Sections(of: live); write(p) }
+        if let data = try? Data(contentsOf: file(name)), var p = try? JSONDecoder().decode(Profile.self, from: data), p.name == name {
+            p.settings = Sections(of: live); write(p)
+        }
         var out = live
         normal.apply(to: &out)
         return out
@@ -109,7 +114,7 @@ public enum SettingsProfiles {
     }
 
     static func appCameToFront(_ bundle: String) {
-        guard bundle != Bundle.main.bundleIdentifier else { return }   // TurnOver's own menu doesn't change profiles
+        guard bundle != Bundle.main.bundleIdentifier, bundle != "com.nibras.settings" else { return }   // TurnOver's own menu doesn't change profiles
         if activeName != nil, !activeByApp { return }   // chosen by hand: stays
         if let p = all().first(where: { $0.apps.contains(bundle) }) {
             if activeName != p.name { if activeName != nil { deactivate() }; activate(p.name, byApp: true); Speech.speakMessage(String(localized: "\(p.name) profile", comment: "A settings profile switched on for an app: its name")) }
@@ -142,7 +147,12 @@ public enum SettingsProfiles {
                     sub.append(MenuItem(uses ? "Stop using it for \(frontName)" : "Use it whenever \(frontName) is in front", .action { DispatchQueue.main.async {
                         var q = p
                         q.apps.removeAll { $0 == frontBundle }
-                        if !uses { q.apps.append(frontBundle) }
+                        if !uses {
+                            for var other in all() where other.name != p.name && other.apps.contains(frontBundle) {
+                                other.apps.removeAll { $0 == frontBundle }; write(other)
+                            }
+                            q.apps.append(frontBundle)
+                        }
                         write(q)
                         Speech.speakMessage(uses ? String(localized: "\(p.name) no longer used for \(frontName)", comment: "A settings profile and an app: the profile, then the app") : String(localized: "\(p.name) used for \(frontName)", comment: "A settings profile and an app: the profile, then the app"))
                     } }))
@@ -151,6 +161,28 @@ public enum SettingsProfiles {
                 return sub
             }))
         }
+        items.append(MenuItem("Verbosity presets", .submenu {
+            ["Concise reading", "Detailed reading", "Document proofreading"].map { name in
+                MenuItem(verbatim: name, .action {
+                    if activeName != nil { deactivate() }
+                    if !all().contains(where: { $0.name == name }) {
+                        var sections = Sections(of: config)
+                        let detailed = name != "Concise reading"
+                        sections.presentation.speakHints = detailed
+                        sections.presentation.reportKeyboardShortcuts = detailed
+                        sections.presentation.reportObjectPositionInformation = detailed
+                        let proof = name == "Document proofreading"
+                        sections.documentFormatting.reportFontName = proof
+                        sections.documentFormatting.reportFontSize = proof
+                        sections.documentFormatting.reportFontAttributes = proof
+                        sections.documentFormatting.reportColor = proof
+                        write(Profile(name: name, apps: [], settings: sections))
+                    }
+                    activate(name, byApp: false)
+                    Speech.speakMessage(name + " profile on")
+                })
+            }
+        }))
         items.append(MenuItem("New profile from the settings now", .action { DispatchQueue.main.async { newProfile(for: nil) } }, hint: "Then change what you like while it is on"))
         if !frontBundle.isEmpty, frontBundle != Bundle.main.bundleIdentifier {
             items.append(MenuItem("New profile for \(frontName)", .action { DispatchQueue.main.async { newProfile(for: (frontBundle, frontName)) } }))

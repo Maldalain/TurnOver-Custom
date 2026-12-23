@@ -11,6 +11,10 @@ final class WordDocument: EditableText {
     override var textInfoClass: TextInfo.Type { WordTextInfo.self }
     override var states: Set<State> { super.states.subtracting([.unavailable]) }   // Word reports AXEnabled false on its page areas
 
+    private static var noteOrigin: (AXUIElement, TextInfo)?
+    var lastListStyle: String?
+    var lastListParagraph: Int?
+
     var module: WordAppModule? { appModule as? WordAppModule }
 
     /// Arrowing onto a table: Word moves the caret into its first cell, and that cell's focus says the table, row,
@@ -81,8 +85,59 @@ final class WordDocument: EditableText {
     override func initOverlay() {
         super.initOverlay()
         let cat = "Microsoft Word"
-        script("nextHeading", String(localized: "Moves to the next heading", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+h"], category: cat) { [weak self] _ in guard let self else { return }; goTo("goto a heading item", forward: true) }
-        script("previousHeading", String(localized: "Moves to the previous heading", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+shift+h"], category: cat) { [weak self] _ in guard let self else { return }; goTo("goto a heading item", forward: false) }
+        script("wordStructureReview", "Open document structure and tracked changes review", gestures: [], category: cat) { [weak self] _ in
+            guard let self else { return }
+            TurnOverMenu.shared.openList("Word structure and review", items: [
+                MenuItem("Headings and comments explorer", .action { self.elementsList() }),
+                MenuItem("Next tracked change", .action { self.goToRevision(forward: true) }),
+                MenuItem("Previous tracked change", .action { self.goToRevision(forward: false) }),
+                MenuItem("Next comment", .action { self.goToComment(forward: true) }),
+                MenuItem("Previous comment", .action { self.goToComment(forward: false) }),
+                MenuItem("Next table", .action { self.goToTable(forward: true) }),
+                MenuItem("Previous table", .action { self.goToTable(forward: false) })
+            ])
+        }
+        script("nextHeading", String(localized: "Moves to the next heading", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+h"], category: cat) { [weak self] _ in self?.goToHeading(forward: true) }
+        script("previousHeading", String(localized: "Moves to the previous heading", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+shift+h"], category: cat) { [weak self] _ in self?.goToHeading(forward: false) }
+        for level in 1...6 {
+            for forward in [true, false] {
+                script((forward ? "next" : "previous") + "Heading\(level)", "\(forward ? "Next" : "Previous") heading level \(level)", gestures: [], category: cat) { [weak self] _ in
+                    self?.goToHeading(level: level, forward: forward)
+                }
+            }
+        }
+        for (kind, item) in [("Bookmark", "goto a bookmark item"), ("GrammarError", "goto a grammatical error")] {
+            for forward in [true, false] {
+                script((forward ? "next" : "previous") + kind, "\(forward ? "Next" : "Previous") \(kind == "Bookmark" ? "bookmark" : "grammar issue")", gestures: [], category: cat) { [weak self] _ in
+                    guard let self, let s = module?.script else { return }
+                    scripted("No \(kind == "Bookmark" ? "bookmark" : "grammar issue") found") { done in
+                        s.goTo(item: item, forward: forward) { landing in done(landing.moved ? landing.text : nil) }
+                    }
+                }
+            }
+        }
+        for (name, item, direction) in [("nextFootnote", "goto a footnote item", true), ("previousFootnote", "goto a footnote item", false),
+                                        ("nextEndnote", "goto an endnote item", true), ("previousEndnote", "goto an endnote item", false)] {
+            script(name, name.hasPrefix("next") ? "Next note" : "Previous note", gestures: [], category: cat) { [weak self] _ in
+                guard let self, let s = self.module?.script else { return }
+                if let window = self.element.element(kAXWindowAttribute), let origin = try? self.makeTextInfo(.caret) {
+                    Self.noteOrigin = (window, origin.copy())
+                }
+                self.scripted("No note found or navigation unsupported") { done in
+                    s.goTo(item: item, forward: direction) { landing in done(landing.moved ? Speech.processed(String(landing.text.prefix(1000))) : nil) }
+                }
+            }
+        }
+        script("returnFromNote", "Return to position before Word note navigation", gestures: [], category: cat) { [weak self] _ in
+            guard let self, let (window, origin) = Self.noteOrigin,
+                  let currentWindow = self.element.element(kAXWindowAttribute), currentWindow.isSame(window) else {
+                Speech.speakMessage("No note origin in this Word window"); return
+            }
+            origin.updateCaret()
+            Self.noteOrigin = nil
+            let line = origin.copy(); line.expand(.line)
+            Speech.speakMessage(line.text)
+        }
         script("nextComment", String(localized: "Moves to the next comment (in the rotor and This app)", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: cat) { [weak self] _ in guard let self else { return }; goToComment(forward: true) }
         script("previousComment", String(localized: "Moves to the previous comment", comment: "A command, as the key list and keyboard help say it"), gestures: [], category: cat) { [weak self] _ in guard let self else { return }; goToComment(forward: false) }
         script("nextRevision", String(localized: "Moves to the next tracked change", comment: "A command, as the key list and keyboard help say it"), gestures: ["kb:turnover+r"], category: cat) { [weak self] _ in guard let self else { return }; goToRevision(forward: true) }
@@ -200,8 +255,10 @@ final class WordDocument: EditableText {
     func scripted(_ nothing: String, _ body: @escaping (@escaping @MainActor (String?) -> Void) -> Void) {
         guard let module else { return }
         SayAll.stop()
+        let keys = ScriptHandler.keysArrivedCount, token = DocumentBrowse.searchToken, pid = element.pid
         body { result in
             DispatchQueue.main.async {
+                guard keys == ScriptHandler.keysArrivedCount, token == DocumentBrowse.searchToken, API.focusPid == pid else { return }
                 (API.focusObject as? EditableText)?.initAutoSelectDetection()
                 Speech.speakMessage(result.map { $0.isEmpty ? nothing : $0 } ?? nothing)
             }
@@ -214,21 +271,40 @@ final class WordDocument: EditableText {
         (level.map(Phrases.headingLevel) ?? Role.heading.displayString) + ", " + (text.isEmpty ? Phrases.blank : Speech.processed(String(text.prefix(300))))
     }
 
-    private func goTo(_ item: String, forward: Bool) {
+    private func goToHeading(level: Int? = nil, forward: Bool) {
         guard let s = module?.script else { return }
-        scripted(Phrases.noNext(Role.heading.displayString, forward: forward)) { done in
-            s.goTo(item: item, forward: forward) { landing in
-                guard landing.moved else { done(nil); return }
-                done(Self.headingLanding(landing.level, landing.text))
+        SayAll.stop()
+        let keys = ScriptHandler.keysArrivedCount, token = DocumentBrowse.searchToken
+        let window = element.element(kAXWindowAttribute)
+        let finish: @MainActor (WordScript.Landing) -> Void = { [weak self] landing in
+            guard let self, keys == ScriptHandler.keysArrivedCount, token == DocumentBrowse.searchToken,
+                  let focus = API.focusObject as? WordDocument, focus.pid == self.pid,
+                  window?.isSame(focus.element.element(kAXWindowAttribute) ?? focus.element) == true else { return }
+            if landing.moved {
+                focus.initAutoSelectDetection()
+                Speech.speakMessage(Self.headingLanding(landing.level, landing.text))
+            } else {
+                // A failed Automation query does not prove that Word exposes no headings. Search its
+                // attributed paragraph metadata too, with the shared cancellable document reader.
+                DocumentBrowse.move(focus, kind: level.map { "Heading\($0)" } ?? "Heading", direction: forward ? 1 : -1)
             }
         }
+        if let level { s.goToHeading(level: level, forward: forward, completion: finish) }
+        else { s.goTo(item: "goto a heading item", forward: forward, completion: finish) }
     }
 
     func goToTable(forward: Bool) {
         guard let module else { return }
         SayAll.stop()
-        WordTableCell.last = nil   // another table: the cell spoken last belongs to the one being left
-        if goToTableByAccessibility(forward: forward) { return }
+        // Keep the current table until the destination is chosen; page offsets alone are ambiguous inside cells.
+        let current = (API.focusObject as? WordTableCell)?.place?.table ?? WordTableCell.last?.table
+        goToTableByAccessibility(forward: forward, current: current) { [self] moved in
+            guard !moved else { return }
+            goToTableByAutomation(forward: forward, module: module)
+        }
+    }
+
+    private func goToTableByAutomation(forward: Bool, module: WordAppModule) {
         let s = module.script
         let pid = element.pid
         s.goTo(item: "goto a table item", forward: forward) { landing in
@@ -247,34 +323,45 @@ final class WordDocument: EditableText {
     /// cell, as a cell move does (WordTableCell.move), which Word follows. Word's AppleScript "go to next … table"
     /// found nothing in a document with a table (the test run, 12 Oct 2026). False when the two don't line up (pages
     /// Word hasn't laid out), and the AppleScript is tried.
-    private func goToTableByAccessibility(forward: Bool) -> Bool {
-        guard let info = try? makeTextInfo(.caret) as? AXTextInfo, let win = AXUIElementCreateApplication(element.pid).element(kAXFocusedWindowAttribute) else { return false }
+    private static var tableSearchGeneration = 0
+    private func goToTableByAccessibility(forward: Bool, current: AXUIElement?, completion: @escaping (Bool) -> Void) {
+        Self.tableSearchGeneration &+= 1
+        let generation = Self.tableSearchGeneration, keys = ScriptHandler.keysArrivedCount, token = DocumentBrowse.searchToken
+        guard let info = try? makeTextInfo(.caret) as? AXTextInfo, let win = AXUIElementCreateApplication(element.pid).element(kAXFocusedWindowAttribute) else { completion(false); return }
         let text = info.textRange(0, min(info.storyLength(), 100_000)) as NSString   // beyond that, Word is asked
-        guard let re = try? NSRegularExpression(pattern: #"Table, \d+ Rows, \d+ Columns"#) else { return false }
+        guard let re = try? NSRegularExpression(pattern: #"Table, \d+ Rows, \d+ Columns"#) else { completion(false); return }
         let standIns = re.matches(in: text as String, range: NSRange(location: 0, length: text.length)).map(\.range)
         var tables: [AXUIElement] = []
         var stack: [AXUIElement] = [win], visited = 0
-        while let e = stack.popLast(), visited < 3000 {
+        let deadline = Date().addingTimeInterval(4)
+        func step() {
+          guard generation == Self.tableSearchGeneration, keys == ScriptHandler.keysArrivedCount, token == DocumentBrowse.searchToken, API.focusPid == element.pid,
+                AXUIElementCreateApplication(element.pid).element(kAXFocusedWindowAttribute)?.isSame(win) == true else { return }
+          let slice = Date().addingTimeInterval(0.006)
+          for _ in 0..<8 {
+            guard visited < 3000, Date() < deadline else { completion(false); return }
+            guard let e = stack.popLast() else { finish(); return }
             visited += 1
             if e.role == "AXTable" { tables.append(e); continue }
             stack.append(contentsOf: e.elements(kAXChildrenAttribute).reversed())   // depth first, in document order
+            if Date() >= slice { break }
+          }
+          DispatchQueue.main.async { step() }
         }
-        guard !standIns.isEmpty, standIns.count == tables.count else {
+        func finish() {
+          let caret = info.start
+          let here = current.flatMap { current in tables.firstIndex { $0.isSame(current) } }
+          let pick = DocumentNavigation.tableIndex(current: here, offsets: standIns, caret: caret, forward: forward, tableCount: tables.count)
+          guard let k = pick, let cell = WordTableCell.textArea(tables[k], row: 0, column: 0) else {
             Log.io("Word tables: \(standIns.count) in the text, \(tables.count) in the window; asking Word instead")
-            return standIns.isEmpty && tables.isEmpty ? { Tones.edge(); Speech.speakMessage(forward ? String(localized: "no next table", comment: "Spoken message") : String(localized: "no previous table", comment: "Spoken message")); return true }() : false
+            completion(false); return
+          }
+          _ = cell.set(kAXSelectedTextRangeAttribute, axRangeValue(0, 0))
+          WordTableCell.last = nil
+          AXHandler.shared.focusChanged(cell, pid: element.pid)
+          completion(true)
         }
-        let caret = info.start
-        // Inside a table the page reports the offset just after its stand-in: that table is "here", not next.
-        let here = standIns.lastIndex { $0.location <= caret && caret <= NSMaxRange($0) + 2 }
-        let pick = forward ? standIns.indices.first { $0 != here && standIns[$0].location > caret }
-                           : standIns.indices.last { $0 != here && NSMaxRange(standIns[$0]) < caret }
-        guard let k = pick, let cell = WordTableCell.textArea(tables[k], row: 0, column: 0) else {
-            Tones.edge(); Speech.speakMessage(forward ? String(localized: "no next table", comment: "Spoken message") : String(localized: "no previous table", comment: "Spoken message")); return true
-        }
-        _ = cell.set(kAXSelectedTextRangeAttribute, axRangeValue(0, 0))
-        WordTableCell.last = nil
-        AXHandler.shared.focusChanged(cell, pid: element.pid)
-        return true
+        step()
     }
 
     private func goToComment(forward: Bool) {

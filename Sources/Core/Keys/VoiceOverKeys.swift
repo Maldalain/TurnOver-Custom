@@ -96,8 +96,8 @@ public final class VoiceOverKeysPlugin: GlobalPlugin {
         add("dateTime", String(localized: "The date and time; twice, the battery; three times, the network (VO-F7, VO-F7-F7, VO-F7-F7-F7)", comment: "A command, as the key list and keyboard help say it"), ["kb:turnover+f7"]) { g in
             if ScriptHandler.lastScriptRepeatCount > 1 { Self.networkStatus(); return }
             if ScriptHandler.lastScriptRepeatCount > 0 { Speech.speakMessage(GlobalCommands.batteryText()); return }
-            let f = DateFormatter(); f.dateStyle = .full; f.timeStyle = .short
-            Speech.speakMessage(f.string(from: Date()))
+            let f = DateFormatter(); f.timeStyle = .short
+            Speech.speakItem(f.string(from: Date()) + ", " + PersonalUtilities.dateText())
         }
         add("rotor", String(localized: "The rotor: headings, links, form controls, landmarks… Left and Right change kind (VO-U)", comment: "A command, as the key list and keyboard help say it"), ["kb:turnover+u"]) { g in
             if let s = ScriptHandler.findScript(named: "elementsList") { s.handler(g) } else { ItemChooser.openRotor() }

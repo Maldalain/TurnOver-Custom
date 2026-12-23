@@ -151,14 +151,27 @@ extension BrowseModeDocument {
         buffer.didPublish = { [weak self] in
             guard let self else { return }
             let movedAt = positionMovedAt
+            let previousFind: (term: String, offset: Int, page: Int)? = findAnchor.flatMap { $0.offset == position && $0.page == pageGeneration ? $0 : nil }
             if let anchor = publicationAnchor { position = resumeOffset(anchor) }
             else { position = resumeOffset(BrowseModeHandler.cameBackByHistory ? BrowseModeHandler.shared.savedPosition(for: lastURL) : nil) }
+            if let match = previousFind {
+                let text = buffer.text
+                let lo = max(0, position - 1500), hi = min(text.length, position + 1500)
+                if hi > lo {
+                    let a = text.range(of: match.term, options: [.caseInsensitive, .backwards], range: NSRange(location: lo, length: max(0, min(position, hi) - lo)))
+                    let b = text.range(of: match.term, options: .caseInsensitive, range: NSRange(location: min(position, hi), length: max(0, hi - min(position, hi))))
+                    let hits = [a, b].filter { $0.location != NSNotFound }
+                    if let nearest = hits.min(by: { abs($0.location - position) < abs($1.location - position) }) {
+                        position = nearest.location; findAnchor = (match.term, position, pageGeneration)
+                    }
+                }
+            }
             positionMovedAt = movedAt
             publicationAnchor = nil
             guard API.focusTreeInterceptor === self else { return }
             if Core.active, publicationWasEmpty, !buffer.lines.isEmpty, pageLoadSounded != pageGeneration {
                 pageLoadSounded = pageGeneration
-                Tones.pageLoaded()
+                if config.virtualBuffers.playPageLoadedSound { Tones.pageLoaded() }
             }
             // Nothing is said of a long page as it arrives: its rest is read on by itself (WebBuffer.fillOnIfWanted),
             // and "read in part" is for the reader who gets to the end of what there is first (reportBufferEnd).

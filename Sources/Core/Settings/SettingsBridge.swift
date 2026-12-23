@@ -18,6 +18,9 @@ public enum SettingsBridge {
     /// A section of the Settings window by its name there, as the window says it in the reader's language.
     nonisolated public static func sectionName(_ section: String) -> String {
         switch section {
+        case "Notifications": return String(localized: "Notifications", comment: "A section of the Settings window")
+        case "Date, time and prayers": return String(localized: "Date, time and prayers", comment: "A section of the Settings window")
+        case "Dictionary and translation": return String(localized: "Dictionary and translation", comment: "A section of the Settings window")
         case "Speech": return String(localized: "Speech", comment: "A section of the Settings window")
         case "Sounds": return String(localized: "Sounds", comment: "A section of the Settings window")
         case "Keyboard": return String(localized: "Keyboard", comment: "A section of the Settings window")
@@ -58,11 +61,11 @@ public enum SettingsBridge {
         started = true
         frontObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { n in
             guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication, app.activationPolicy == .regular,
-                  let b = app.bundleIdentifier, !b.hasPrefix("com.turnover.") else { return }
+                  let b = app.bundleIdentifier, !b.hasPrefix("com.turnover."), !b.hasPrefix("com.nibras.") else { return }
             let name = app.localizedName ?? b
             // Only while the Settings window is running is the state sent: encoding it all on every app switch was
             // too much for nothing (a code review, 27 Oct 2026).
-            let windowOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.turnover.settings").isEmpty
+            let windowOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.nibras.settings").isEmpty
             MainActor.assumeIsolated {
                 frontApp = (b, name)
                 if windowOpen { sendState() }   // the window shows the app's name in its "For" list
@@ -73,8 +76,8 @@ public enum SettingsBridge {
         server.start(path: AppPaths.file("control.sock").path)
         // A window connecting, or asking (it does as it comes to the front), gets the voices as they are now; a change
         // made in the window is answered from the list kept since.
-        server.handlers["subscribe"] = { _, reply in Log.info("settings app: connected"); languagesState = nil; sendState(to: reply) }
-        server.handlers["ask"] = { _, reply in languagesState = nil; sendState(to: reply) }
+        server.handlers["subscribe"] = { _, reply in Log.info("settings app: connected"); languagesState = nil; cachedSoundSets = nil; sendState(to: reply) }
+        server.handlers["ask"] = { _, reply in languagesState = nil; cachedSoundSets = nil; sendState(to: reply) }
         server.handlers["patch"] = { message, _ in if let json = message["json"] as? String { apply(json) } }
     }
 
@@ -96,6 +99,21 @@ public enum SettingsBridge {
 
     /// The settings as they are now, and the ones kept outside the file, for the app to show: to the one that asked,
     /// or to every open Settings window.
+    private static var cachedSoundSets: [String]?
+    private static var cachedBrailleTables: [[String: String]]?
+    private static func brailleTables() -> [[String: String]] {
+        if let cachedBrailleTables { return cachedBrailleTables }
+        let all = TOBrailleTranslatorTables.forUser() + TOBrailleTranslatorTables.otherLanguages().flatMap { $0.tables }
+        var seen = Set<String>()
+        let result = all.filter { seen.insert($0.id).inserted }.map { ["id": $0.id, "name": $0.name] }
+        cachedBrailleTables = result
+        return result
+    }
+    static func brailleDisplayChanged() {
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: "com.nibras.settings").isEmpty else { return }
+        sendState()
+    }
+    private static var gestureCommanderOpen = false
     static func sendState(to reply: (@Sendable ([String: Any]) -> Void)? = nil) {
         guard let data = try? JSONEncoder().encode(config),
               var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
@@ -103,8 +121,11 @@ public enum SettingsBridge {
             dict["_showSection"] = section
             pendingSection = nil
         }
+        dict["_proofreadingEvents"] = Proofreading.events.map { ["id":$0.0,"name":$0.1,"default":Proofreading.defaultMode($0.0)] }
+        dict["_soundEvents"] = SoundEvents.all.map { ["id":$0.id,"name":$0.summary,"default":OriginalSounds.defaultEnabled($0.id) ? "on" : "off"] }
         dict["_effectiveSounds"] = config.general.effectiveSounds
-        dict["_soundSets"] = SoundSets.names()
+        if cachedSoundSets == nil { cachedSoundSets = SoundSets.names() }
+        dict["_soundSets"] = cachedSoundSets
         dict["_kokoroAvailable"] = KokoroVoice.available
         dict["_naturalDownloaded"] = KokoroVoice.downloaded
         dict["_naturalDownloading"] = KokoroVoice.downloading
@@ -117,8 +138,24 @@ public enum SettingsBridge {
         dict["_coexist"] = Coexist.wouldBeOn
         // 2 Dec 2026 ("We probably need some sort of setting for trackpad and mouse in settings itself"): the trackpad's
         // gesture control lives outside the file, so the window asks for it here.
+        dict["_brailleTables"] = brailleTables()
+        dict["_brailleWorkspace"] = BrailleWorkspace.state
+        dict["_pairedBrailleDisplays"] = BrailleDisplays.shared.pairedDisplays
+        dict["_brailleConnectionStatus"] = BrailleDisplays.shared.connectionStatus
+        dict["_brailleStatusCellPosition"] = BrailleCommands.statusCellPosition.rawValue
+        dict["_brailleUseDisplayProfile"] = BrailleCommands.preferences != nil
+        dict["_focusFirmnessAvailable"] = FocusFirmness.canTry
+        dict["_focusFirmnessSending"] = FocusFirmness.sending
+        dict["_focusFirmnessResult"] = FocusFirmness.result
+        if let display = Braille.display { dict["_brailleDisplay"] = ["name": display.name, "cells": display.cellCount] }
+        if let profile = BrailleCommands.preferences, var braille = dict["braille"] as? [String: Any] {
+            braille["table"] = profile.table; braille["inputTable"] = profile.inputTable
+            braille["linkTables"] = profile.linkTables; braille["autoScrollSeconds"] = profile.autoScrollSeconds
+            dict["braille"] = braille
+        }
         dict["_trackpadAvailable"] = Trackpad.available
         dict["_trackpadControl"] = Trackpad.controlOn
+        if gestureCommanderOpen { dict["_gestureCommander"] = Trackpad.commanderState() }
         dict["_outputDevices"] = SpeechPlayer.outputDevices().map { ["uid": $0.uid, "name": $0.name] }
         dict["_speechPortApps"] = SpeechPort.shared.appDecisions.map { ["id": $0.id, "name": $0.name, "allowed": $0.allowed] }
         dict["_otherLanguages"] = otherLanguagesState()
@@ -138,7 +175,50 @@ public enum SettingsBridge {
 
     static func apply(_ json: String) {
         guard let data = json.data(using: .utf8), let patch = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+        if let ocr = patch["_ocrAction"] as? String {
+            if ocr == "import" { ScreenRecognition.shared.importDocument() }
+            else if ocr == "cancel" { ScreenRecognition.shared.cancelFileRecognition() }
+        }
+        if let id = patch["_previewOriginalSound"] as? String, SoundEvents.ids.contains(id) { OriginalSounds.play(id,preview:true) }
+        if let raw = patch["_brailleStatusCellPosition"] as? String, let position = BrailleStatusPosition(rawValue: raw) {
+            BrailleCommands.setStatusCellPosition(position)
+        }
+        if let enabled = patch["_brailleUseDisplayProfile"] as? Bool {
+            if enabled { BrailleCommands.captureDeviceSettings(status: BrailleCommands.statusCellPosition != .none) }
+            else { config.braille.deviceSettings.removeValue(forKey: BrailleCommands.profileID); config.save(); Braille.refreshSoon() }
+        }
+        if patch["_brailleRefreshPaired"] as? Bool == true { BrailleDisplays.shared.refreshPaired() }
+        if let id = patch["_brailleWorkingDisplay"] as? String { BrailleWorkspace.setWorking(id) }
+        if let id = patch["_braillePinReference"] as? String { BrailleWorkspace.pin(id) }
+        if let id = patch["_brailleClearReference"] as? String { BrailleWorkspace.clear(id) }
+        if let id = patch["_brailleTestDisplay"] as? String { BrailleWorkspace.test(id) }
+        if let pan = patch["_braillePanReference"] as? [String: String], let id = pan["id"] {
+            BrailleWorkspace.panReference(id, forward: pan["direction"] == "forward")
+        }
+        if patch["_brailleReconnect"] as? Bool == true { BrailleDisplays.shared.lookNow() }
+        if let percent = patch["_focusFirmness"] as? Int { FocusFirmness.apply(percent) }
         // Outside the file.
+        if let open = patch["_gestureCommanderOpen"] as? Bool {
+            gestureCommanderOpen = open
+            if !open { Trackpad.beginCapture(false) }
+        }
+        if let capture = patch["_gestureCapture"] as? Bool { Trackpad.beginCapture(capture) }
+        if let learn = patch["_gestureLearning"] as? Bool { Trackpad.learning = learn }
+        if let edit = patch["_gestureAssignment"] as? [String: String], let gesture = edit["gesture"], let target = edit["target"],
+           Trackpad.gestureIDs.contains(gesture) {
+            let scope = edit["scope"] ?? ""
+            guard scope.count <= 150, !scope.contains("@") else { return }
+            let preset = config.general.trackpadPreset + (scope.isEmpty ? "" : "@" + scope)
+            if target == "default" { config.general.trackpadAssignments[preset]?[gesture] = nil }
+            else if Trackpad.commandCatalog().contains(where: { $0["id"] == target }) {
+                config.general.trackpadAssignments[preset, default: [:]][gesture] = target
+            }
+            config.save()
+        }
+        if let scope = patch["_gestureResetScope"] as? String, scope.count <= 150, !scope.contains("@") {
+            config.general.trackpadAssignments[config.general.trackpadPreset + (scope.isEmpty ? "" : "@" + scope)] = nil
+            config.save()
+        }
         if let on = patch["_trackpadControl"] as? Bool { Trackpad.set(on); sendState() }
         if let m = patch["_kokoroMode"] as? String { KokoroVoice.mode = ["off", "everything"].contains(m) ? m : "reading" }
         // The Voice list, Mac voices and natural ones alike: each voice with its own rate, volume and EQ.
@@ -156,10 +236,11 @@ public enum SettingsBridge {
         if patch["_removeNaturalVoices"] as? Bool == true { KokoroVoice.remove() }
         if patch["_restartSteam"] as? Bool == true { Games.restartSteam() }
         // Sound sets of the user's own (SoundSets): the Sounds pane asks for the list again each time it opens.
-        if patch["_refreshSoundSets"] as? Bool == true { SoundSets.reload(); sendState() }
+        if patch["_refreshSoundSets"] as? Bool == true { cachedSoundSets = nil; SoundSets.reload(); sendState() }
         if patch["_openSoundSets"] as? Bool == true { NSWorkspace.shared.open(SoundSets.ensureRoot()) }
         if patch["_makeStarterSet"] as? Bool == true {
             if let made = try? SoundSets.makeStarterSet() {
+                cachedSoundSets = nil
                 Speech.speakMessage(String(localized: "Made the sound set \(made.lastPathComponent). Choose it in Whose sounds.", comment: "Spoken message after Make a starter set in Settings, Sounds; the name is the new folder's"))
             } else {
                 Speech.speakMessage(String(localized: "The starter sound set could not be made.", comment: "Spoken message when Make a starter set in Settings, Sounds failed"))
@@ -186,23 +267,46 @@ public enum SettingsBridge {
                     dict[section] = existing
                 } else { dict[section] = value }
             }
-            guard let merged = try? JSONSerialization.data(withJSONObject: dict), let next = try? JSONDecoder().decode(Config.self, from: merged) else {
+            guard let merged = try? JSONSerialization.data(withJSONObject: dict), var next = try? JSONDecoder().decode(Config.self, from: merged) else {
                 Log.warning("settings app: a change TurnOver couldn't read; nothing changed"); sendState(); return
             }
+            // The window shows effective display preferences. Editing them must update that same profile,
+            // while preserving the defaults used by other displays.
+            if let changes = filePatch["braille"] as? [String: Any], var profile = next.braille.deviceSettings[BrailleCommands.profileID], Braille.display != nil {
+                if changes["table"] != nil { profile.table = next.braille.table; next.braille.table = config.braille.table }
+                if changes["inputTable"] != nil { profile.inputTable = next.braille.inputTable; next.braille.inputTable = config.braille.inputTable }
+                if changes["linkTables"] != nil { profile.linkTables = next.braille.linkTables; next.braille.linkTables = config.braille.linkTables }
+                if changes["autoScrollSeconds"] != nil { profile.autoScrollSeconds = max(0.5, min(20, next.braille.autoScrollSeconds)); next.braille.autoScrollSeconds = config.braille.autoScrollSeconds }
+                next.braille.deviceSettings[BrailleCommands.profileID] = profile
+            }
             let before = config
+            if !before.braille.multipleDisplays, next.braille.multipleDisplays,
+               next.braille.selectedBluetoothDisplays.isEmpty, let current = Braille.display as? AppleBrailleDriver, current.display.isBluetooth {
+                next.braille.selectedBluetoothDisplays = [current.connectionID]
+            }
             config = next
+            if before.general.startupVersion != next.general.startupVersion {
+                // Older official builds still read the shared legacy flag; do not enable theirs when Developer is chosen.
+                if next.general.startupVersion == "developer" || next.general.startupVersion == "none" { config.general.openAtLogin = false }
+                if next.general.startupVersion == "official" { config.general.openAtLogin = true }
+            }
             config.save()
-            SettingsProfiles.applyLive()
-            KeySettings.refresh()
-            TurnOverMenu.shared.onGeneralChanged?()
+            let speechChanged = filePatch["speech"] != nil
+            let brailleChanged = filePatch["braille"] != nil
+            if speechChanged || brailleChanged { SettingsProfiles.applyLive() }
+            if filePatch["general"] != nil { TurnOverMenu.shared.onGeneralChanged?() }
             // The hooks the menu's own items run (the Settings window is the menu's equal since 21 Oct 2026).
             if before.general.screenCurtain != next.general.screenCurtain { TurnOverMenu.shared.onScreenCurtainChanged?() }
             if before.speech.outputDevice != next.speech.outputDevice {
                 Speech.player.outputDeviceUID = next.speech.outputDevice.isEmpty ? nil : next.speech.outputDevice
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { Speech.speakMessage(String(localized: "Speech on \(Speech.player.outputDescription)", comment: "Speech moved to an audio device: %@ is the device")) }
             }
+            if before.general.trackpadSensitivity != next.general.trackpadSensitivity { Trackpad.sensitivityChanged() }
             if before.general.keyboardStyle != next.general.keyboardStyle { GlobalCommands.setKeyboardStyle(next.general.style) }
-            if before.braille.bluetooth != next.braille.bluetooth, next.braille.bluetooth { BrailleDisplays.shared.lookNow() }
+            if before.braille.multipleDisplays != next.braille.multipleDisplays || before.braille.connectionPolicy != next.braille.connectionPolicy || before.braille.selectedBluetoothDisplays != next.braille.selectedBluetoothDisplays {
+                BrailleDisplays.shared.reconfigure()
+            } else if before.braille.bluetooth != next.braille.bluetooth, next.braille.bluetooth { BrailleDisplays.shared.lookNow() }
+            if brailleChanged { BrailleWorkspace.settingsChanged() }
             if before.applications.perAppReaders != next.applications.perAppReaders { TurnOverMenu.shared.leadModeChanged?() }
             if before.applications.swapWithVoiceOver != next.applications.swapWithVoiceOver { onSwapChanged?(next.applications.swapWithVoiceOver) }
             if before.presentation.mouseTracking != next.presentation.mouseTracking { MouseTracking.refresh() }

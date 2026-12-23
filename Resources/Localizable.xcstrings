@@ -129,6 +129,7 @@
     },
     "%@ Report the problem at github.com/TurnOver-For-Mac/turnover/issues." : {
       "comment" : "Feedback: %@ says where the report is",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -157,6 +158,7 @@
     },
     "%@ TurnOver's problem form is open in your browser: say what happened, and drag the report in if you like." : {
       "comment" : "Feedback: %@ says where the report is",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -1377,6 +1379,7 @@
     },
     "%@ milliseconds" : {
       "comment" : "A time",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -2597,6 +2600,16 @@
         }
       }
     },
+    "%@, %lld cells" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld cells"
+          }
+        }
+      }
+    },
     "%@, %lld percent" : {
       "comment" : "A download's progress: the app, then the percentage",
       "localizations" : {
@@ -2748,6 +2761,7 @@
     },
     "%@, current" : {
       "comment" : "The braille table in use",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -3539,6 +3553,9 @@
         }
       }
     },
+    "%lld cells" : {
+
+    },
     "%lld characters" : {
       "localizations" : {
         "ru" : {
@@ -3711,6 +3728,9 @@
         }
       }
     },
+    "%lld matching categories" : {
+
+    },
     "%lld minutes" : {
       "comment" : "A battery's time: minutes",
       "localizations" : {
@@ -3877,6 +3897,7 @@
     },
     "%lld seconds" : {
       "comment" : "A time",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "variations" : {
@@ -4029,6 +4050,15 @@
     },
     ". Not for the Mac%@." : {
       "comment" : "An NVDA add-on that cannot come across; the placeholder is the reason, with its colon, or empty"
+    },
+    "0 percent" : {
+
+    },
+    "0 to 5000 milliseconds. At a sentence ending a paragraph, the longer of the two values is used." : {
+
+    },
+    "0 to 5000 milliseconds. Zero adds no silence after the voice's sentence pause." : {
+
     },
     "1 Keyboard Commander key not copied" : {
       "comment" : "Copying VoiceOver's settings: a Commander key TurnOver has no name for",
@@ -4375,6 +4405,7 @@
     },
     "1 second" : {
       "comment" : "A time",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -4423,6 +4454,9 @@
           }
         }
       }
+    },
+    "1,000 milliseconds is one second. These values add silence; they cannot shorten a voice's own pauses or synthesis delays. Arrow and paragraph navigation use the voice's usual timing." : {
+
     },
     "1.5 line spacing" : {
       "comment" : "Paragraph line spacing",
@@ -4473,6 +4507,15 @@
           }
         }
       }
+    },
+    "25 percent" : {
+
+    },
+    "50 percent" : {
+
+    },
+    "75 percent" : {
+
     },
     "A TurnOver update has downloaded. It installs when TurnOver next quits, or now from the TurnOver menu, About and updates, Updates." : {
       "comment" : "Spoken message",
@@ -4707,6 +4750,7 @@
       "comment" : "Said to a plugin author when a script's question reaches the wrong door"
     },
     "A report in TurnOver's reports folder, and the problem form on GitHub" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -4796,6 +4840,9 @@
         }
       }
     },
+    "A successful send does not confirm the physical dot pressure. The setting is applied only when you press Apply; it is never reapplied at startup." : {
+
+    },
     "A tone is 100 to 4000 hertz and 10 to 500 milliseconds." : {
       "comment" : "Said to a plugin author when a tone's pitch or length is out of range"
     },
@@ -4817,6 +4864,7 @@
       }
     },
     "A word is not split across the end of the display" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -4884,7 +4932,14 @@
     "About %@" : {
       "comment" : "An item that reads out the details of an NVDA add-on; the placeholder is its name"
     },
+    "About Nibras" : {
+
+    },
+    "About Nibras, commands and custom builds" : {
+
+    },
     "About TurnOver" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -4968,6 +5023,9 @@
         }
       }
     },
+    "Activate proofreading from Input Gestures. These options are separate from everyday document verbosity. Press Space on an item to cycle its announcement." : {
+
+    },
     "Activates Claude's focused menu item" : {
       "comment" : "A command, as the key list and keyboard help say it"
     },
@@ -5039,6 +5097,12 @@
         }
       }
     },
+    "Add category" : {
+
+    },
+    "Add pronunciation" : {
+
+    },
     "Add to or remove from the selection; adds the item to the selection, or takes it out, keeping the others (VO-Command-Return)" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -5056,6 +5120,9 @@
         }
       }
     },
+    "Add-on Manager" : {
+
+    },
     "Add-ons" : {
       "comment" : "A group of commands in the key list",
       "localizations" : {
@@ -5072,6 +5139,9 @@
           }
         }
       }
+    },
+    "Advanced OCR" : {
+
     },
     "After Return clicks something, recognise again" : {
       "localizations" : {
@@ -5174,6 +5244,9 @@
     "All NVDA's add-ons" : {
 
     },
+    "All applications" : {
+
+    },
     "All day" : {
       "comment" : "A field of a Calendar event",
       "localizations" : {
@@ -5191,6 +5264,15 @@
         }
       }
     },
+    "All dots" : {
+
+    },
+    "All off" : {
+
+    },
+    "All on" : {
+
+    },
     "Allow" : {
       "localizations" : {
         "ru" : {
@@ -5206,6 +5288,18 @@
           }
         }
       }
+    },
+    "Allow and turn on live translation" : {
+
+    },
+    "Allow online dictionary lookups (Datamuse and MyMemory)" : {
+
+    },
+    "Allow online translation" : {
+
+    },
+    "Allow sending selected or navigated text to MyMemory online" : {
+
     },
     "Allowed: it can make TurnOver speak while it is the app in front." : {
       "localizations" : {
@@ -5295,6 +5389,9 @@
     "An option of %@" : {
       "comment" : "A hint under a plugin's option in the Plugins menu: the plugin's name"
     },
+    "Announce blank lines" : {
+
+    },
     "Another conversation is open, not the one chosen. Press Return again." : {
       "comment" : "Spoken message",
       "localizations" : {
@@ -5331,6 +5428,9 @@
           }
         }
       }
+    },
+    "Apple Vision" : {
+
     },
     "Application Chooser" : {
       "localizations" : {
@@ -5382,6 +5482,9 @@
         }
       }
     },
+    "Application profile" : {
+
+    },
     "Applications" : {
       "localizations" : {
         "ru" : {
@@ -5414,6 +5517,9 @@
           }
         }
       }
+    },
+    "Apply experimental Focus firmness" : {
+
     },
     "Approve" : {
 
@@ -5452,6 +5558,12 @@
           }
         }
       }
+    },
+    "Arabic" : {
+
+    },
+    "Arabic and English" : {
+
     },
     "Arcade" : {
       "comment" : "An App Store page",
@@ -5504,6 +5616,9 @@
           }
         }
       }
+    },
+    "Ascending bell" : {
+
     },
     "Ask NVDA's store for its list of add-ons" : {
 
@@ -5598,6 +5713,21 @@
     "Asking NVDA's store about %@" : {
       "comment" : "Said while the store is asked about one add-on; the placeholder is its name"
     },
+    "Asr calculation" : {
+
+    },
+    "Assign Dictionary command layer in Input Gestures. Online lookup sends the selected word to the dictionary provider." : {
+
+    },
+    "Assign a braille command" : {
+
+    },
+    "Assign command to selected gesture" : {
+
+    },
+    "At least 24 cells are needed. A separator divides live text from the reference; the live pane keeps at least 12 cells. Reference width is reduced to fit." : {
+
+    },
     "Audio ducking isn't available on this Mac" : {
       "comment" : "Spoken message",
       "localizations" : {
@@ -5632,7 +5762,19 @@
         }
       }
     },
+    "Auto-scroll interval: %.1f seconds" : {
+
+    },
+    "Automatic" : {
+
+    },
+    "Automatic by context" : {
+
+    },
     "Automatic focus mode for caret movement" : {
+
+    },
+    "Automatic for selected location" : {
 
     },
     "Automatic%@" : {
@@ -5650,6 +5792,9 @@
           }
         }
       }
+    },
+    "Automatically choose Arabic or English output table" : {
+
     },
     "Back" : {
       "comment" : "A welcome page's button",
@@ -5752,6 +5897,18 @@
         }
       }
     },
+    "Back up application and settings" : {
+
+    },
+    "Back up settings" : {
+
+    },
+    "Backup and Restore" : {
+
+    },
+    "Balanced" : {
+
+    },
     "Bass" : {
       "comment" : "An equalizer slider: the low frequencies",
       "localizations" : {
@@ -5762,6 +5919,9 @@
           }
         }
       }
+    },
+    "Battery fully charged" : {
+
     },
     "Beep" : {
       "localizations" : {
@@ -5893,7 +6053,11 @@
         }
       }
     },
+    "Blank" : {
+
+    },
     "Blink" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -5909,7 +6073,14 @@
         }
       }
     },
+    "Blink cursor" : {
+
+    },
+    "Blink interval: %lld milliseconds" : {
+
+    },
     "Blink rate" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -5942,6 +6113,9 @@
         }
       }
     },
+    "Bluetooth" : {
+
+    },
     "Bluetooth displays" : {
       "localizations" : {
         "ru" : {
@@ -5973,6 +6147,9 @@
           }
         }
       }
+    },
+    "Both" : {
+
     },
     "Braille" : {
       "comment" : "A section of the Settings window",
@@ -6058,6 +6235,9 @@
         }
       }
     },
+    "Braille commands" : {
+
+    },
     "Braille display keys, %@" : {
       "localizations" : {
         "ru" : {
@@ -6092,6 +6272,7 @@
       }
     },
     "Braille table" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -6106,6 +6287,9 @@
           }
         }
       }
+    },
+    "Brave" : {
+
     },
     "Brings object navigation back to the focus" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -6315,6 +6499,12 @@
         }
       }
     },
+    "Calculated times from AlAdhan using the city you select. Check against your local mosque." : {
+
+    },
+    "Calculation method" : {
+
+    },
     "Calculator" : {
       "comment" : "A group of commands in the key list",
       "localizations" : {
@@ -6364,6 +6554,18 @@
           }
         }
       }
+    },
+    "Cancel document recognition" : {
+
+    },
+    "Cancel gesture capture" : {
+
+    },
+    "Cancel recognition" : {
+
+    },
+    "Cancel recording" : {
+
     },
     "Cancels the app's download" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -6465,6 +6667,9 @@
         }
       }
     },
+    "Capture next gesture" : {
+
+    },
     "Cell positions" : {
       "localizations" : {
         "ru" : {
@@ -6497,6 +6702,9 @@
           }
         }
       }
+    },
+    "Centimetres" : {
+
     },
     "Centres and reports the alignment" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -6532,6 +6740,12 @@
         }
       }
     },
+    "Change assignment" : {
+
+    },
+    "Change temporary or permanent" : {
+
+    },
     "Change the item I'm on" : {
       "localizations" : {
         "ru" : {
@@ -6547,6 +6761,9 @@
           }
         }
       }
+    },
+    "Change voice pitch for bold and italic text" : {
+
     },
     "Changes the Notes view and reads the focus" : {
       "comment" : "A command"
@@ -6583,6 +6800,12 @@
           }
         }
       }
+    },
+    "Charger connected" : {
+
+    },
+    "Charger disconnected" : {
+
     },
     "Chart: number %@ in %@" : {
       "comment" : "An app's chart position: the number, then the category",
@@ -6656,6 +6879,33 @@
         }
       }
     },
+    "Choose %@ for prayer times" : {
+
+    },
+    "Choose %@ for weather" : {
+
+    },
+    "Choose a command" : {
+
+    },
+    "Choose a daily settings copy" : {
+
+    },
+    "Choose a sound" : {
+
+    },
+    "Choose assignment" : {
+
+    },
+    "Choose city" : {
+
+    },
+    "Choose city for prayer times" : {
+
+    },
+    "Choose command" : {
+
+    },
     "Choose it to hear what the script can do, and approve it" : {
       "comment" : "A hint for a plugin's script waiting for approval"
     },
@@ -6685,6 +6935,15 @@
     },
     "Chooses a Claude menu item" : {
       "comment" : "A command, as the key list and keyboard help say it"
+    },
+    "Chrome" : {
+
+    },
+    "City name in Arabic or English" : {
+
+    },
+    "City searches and forecasts use Open-Meteo; no device location is requested." : {
+
     },
     "Claude" : {
       "comment" : "A group of commands in the key list",
@@ -6736,6 +6995,15 @@
           }
         }
       }
+    },
+    "Clear clipboard history" : {
+
+    },
+    "Clear reference" : {
+
+    },
+    "Clear search" : {
+
     },
     "Clears what has been typed on the command line" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -6804,6 +7072,9 @@
           }
         }
       }
+    },
+    "Clipboard image" : {
+
     },
     "Closes the window (VO-Command-Escape)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -7094,6 +7365,9 @@
         }
       }
     },
+    "Command to assign" : {
+
+    },
     "Commands" : {
       "localizations" : {
         "ru" : {
@@ -7125,6 +7399,9 @@
           }
         }
       }
+    },
+    "Commands reference" : {
+
     },
     "Comments" : {
       "comment" : "A rotor kind",
@@ -7177,6 +7454,7 @@
     },
     "Computer braille" : {
       "comment" : "A braille table",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -7208,6 +7486,9 @@
           }
         }
       }
+    },
+    "Configuration profiles" : {
+
     },
     "Configuration profiles: sets of speech, verbosity, web and braille settings, by hand or for an app (NVDA+Control+P)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -7243,10 +7524,34 @@
         }
       }
     },
+    "Configure Gesture Commander" : {
+
+    },
+    "Confirm import and replace matching profiles" : {
+
+    },
+    "Confirm restore" : {
+
+    },
+    "Confirm restore defaults" : {
+
+    },
     "Confirms a Claude session deletion" : {
       "comment" : "A keyboard command"
     },
     "Connect" : {
+
+    },
+    "Connect a Focus using its Freedom Scientific driver before trying firmness." : {
+      "comment" : "Experimental Focus firmness is unavailable"
+    },
+    "Connect selected displays" : {
+
+    },
+    "Connection and display preferences" : {
+
+    },
+    "Connection type for selected displays" : {
 
     },
     "Contacts" : {
@@ -7265,6 +7570,21 @@
           }
         }
       }
+    },
+    "Content layout" : {
+
+    },
+    "Context-sensitive navigation, keep my custom buttons" : {
+
+    },
+    "Context-sensitive navigation, use preset navigation buttons" : {
+
+    },
+    "Contracted input" : {
+
+    },
+    "Contracted output" : {
+
     },
     "Control Centre" : {
       "comment" : "The Mac's Control Centre",
@@ -7376,6 +7696,9 @@
           }
         }
       }
+    },
+    "Copied image or PDF file" : {
+
     },
     "Copies VoiceOver's voice, rate, pitch, volume, verbosity and typing echo into TurnOver, through VoiceOver Utility's export" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -7492,6 +7815,12 @@
           }
         }
       }
+    },
+    "Copy braille profile backup" : {
+
+    },
+    "Copy the archive in Finder or copy its full path first" : {
+
     },
     "Copy your VoiceOver settings into TurnOver, or revert the last copy" : {
       "localizations" : {
@@ -7810,7 +8139,17 @@
         }
       }
     },
+    "Current city: %@" : {
+
+    },
+    "Current weather" : {
+
+    },
+    "Current window" : {
+
+    },
     "Cursor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -7825,6 +8164,15 @@
           }
         }
       }
+    },
+    "Cursor and selection" : {
+
+    },
+    "Cursor position measurement" : {
+
+    },
+    "Cursor shape" : {
+
     },
     "Cursor tracking off or on for now: the VoiceOver cursor stays put as the focus moves (VO-Shift-F3)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -7842,6 +8190,12 @@
           }
         }
       }
+    },
+    "Custom, initially unassigned" : {
+
+    },
+    "Customise" : {
+
     },
     "Cycles speaking of typed characters: off, only in edit controls, always" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -7944,6 +8298,18 @@
           }
         }
       }
+    },
+    "Date and time" : {
+
+    },
+    "Date calendar" : {
+
+    },
+    "Date, time and prayers" : {
+      "comment" : "A section of the Settings window"
+    },
+    "Default" : {
+
     },
     "Deleted text" : {
 
@@ -8122,6 +8488,9 @@
     },
     "Deleting %@, 2 sessions" : {
       "comment" : "Acknowledges a requested deletion; does not claim success"
+    },
+    "Descending bell" : {
+
     },
     "Describe the image at the cursor" : {
       "localizations" : {
@@ -8345,6 +8714,15 @@
         }
       }
     },
+    "Dictionary" : {
+
+    },
+    "Dictionary and translation" : {
+      "comment" : "A section of the Settings window"
+    },
+    "Dictionary layer timeout: %lld seconds" : {
+
+    },
     "Direct off. TurnOver reads %@ again." : {
       "comment" : "Direct mode off: %@ is the app",
       "localizations" : {
@@ -8378,6 +8756,12 @@
           }
         }
       }
+    },
+    "Disable all individual sounds" : {
+
+    },
+    "Disable selected gesture" : {
+
     },
     "Discover" : {
       "comment" : "An App Store page",
@@ -8464,6 +8848,27 @@
           }
         }
       }
+    },
+    "Display mode" : {
+
+    },
+    "Display workspace" : {
+
+    },
+    "Display workspace, experimental" : {
+
+    },
+    "Do not enable live translation when reading confidential text. Assign the toggle in Input Gestures." : {
+
+    },
+    "Dock" : {
+
+    },
+    "Document OCR" : {
+
+    },
+    "Document review" : {
+
     },
     "Documents" : {
       "comment" : "A section of the Settings window",
@@ -8614,6 +9019,9 @@
         }
       }
     },
+    "Dot 8" : {
+
+    },
     "Dot 8: Return" : {
       "comment" : "Braille help",
       "localizations" : {
@@ -8630,6 +9038,15 @@
           }
         }
       }
+    },
+    "Dot firmness" : {
+
+    },
+    "Dots 7 and 8" : {
+
+    },
+    "Double bell" : {
+
     },
     "Down" : {
       "localizations" : {
@@ -8762,6 +9179,9 @@
           }
         }
       }
+    },
+    "Duplicate working content" : {
+
     },
     "During say all: back a sentence, and carries on reading (JAWS: Left Arrow)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -8900,6 +9320,12 @@
         }
       }
     },
+    "Edit pronunciation" : {
+
+    },
+    "Egyptian survey" : {
+
+    },
     "Elements" : {
       "localizations" : {
         "ru" : {
@@ -8983,6 +9409,21 @@
         }
       }
     },
+    "Enable JavaScript add-ons on next launch" : {
+
+    },
+    "Enable all individual sounds" : {
+
+    },
+    "Enable charger and battery announcements" : {
+
+    },
+    "Enable display workspace" : {
+
+    },
+    "Enable prayer notifications" : {
+
+    },
     "Ends, date" : {
       "comment" : "A field of a Calendar event",
       "localizations" : {
@@ -9016,6 +9457,12 @@
           }
         }
       }
+    },
+    "English" : {
+
+    },
+    "Enhanced navigation layer" : {
+
     },
     "Equals, then the answer" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -9054,6 +9501,7 @@
       "comment" : "Said when the person turned off every plugin, rules and scripts, from the Plugins menu"
     },
     "Every setting, in a window with sections down the side" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -9086,6 +9534,7 @@
       }
     },
     "Every shortcut here, keyboard help, and your own keys" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -9151,6 +9600,12 @@
           }
         }
       }
+    },
+    "Excel" : {
+
+    },
+    "Expand word at cursor" : {
+
     },
     "Expands or collapses the item, and says which" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -9219,6 +9674,9 @@
         }
       }
     },
+    "Extend a line across displays" : {
+
+    },
     "Extends or shrinks the selection and reads what changed" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -9235,6 +9693,15 @@
           }
         }
       }
+    },
+    "Extra sentence pause (milliseconds)" : {
+
+    },
+    "Fast" : {
+
+    },
+    "Fast document OCR (less precise)" : {
+
     },
     "Faster (VoiceOver's faster speech rate)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -9269,6 +9736,9 @@
         }
       }
     },
+    "Find a sound" : {
+
+    },
     "Find an add-on in NVDA's store and convert it into a draft plugin for your own AI tool or you to finish. Asks NVDA's store only after you agree" : {
 
     },
@@ -9287,6 +9757,9 @@
           }
         }
       }
+    },
+    "Find settings" : {
+
     },
     "Finder" : {
       "comment" : "A group of commands in the key list",
@@ -9475,6 +9948,24 @@
         }
       }
     },
+    "Focus" : {
+
+    },
+    "Focus firmness, experimental" : {
+
+    },
+    "Focused object" : {
+
+    },
+    "Follow cursors" : {
+
+    },
+    "Follow keyboard style" : {
+
+    },
+    "Follow working content" : {
+
+    },
     "Font name" : {
       "localizations" : {
         "ru" : {
@@ -9539,7 +10030,11 @@
         }
       }
     },
+    "For a time" : {
+
+    },
     "For each display's width of message" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -9750,8 +10245,12 @@
         }
       }
     },
+    "Formatting: once basic, twice moderate, three times comprehensive paragraph and selection information" : {
+      "comment" : "A command, as the key list and keyboard help say it"
+    },
     "Formatting; reports the formatting at the caret, or of the selection's first character; pressed twice, the detail: colour, background, alignment (on VO-T, in VoiceOverKeys)" : {
       "comment" : "A command, as the key list and keyboard help say it",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -9783,6 +10282,9 @@
           }
         }
       }
+    },
+    "French" : {
+
     },
     "From a field on Kindle's page to the next or previous control" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -10075,7 +10577,20 @@
         }
       }
     },
+    "German" : {
+
+    },
+    "Gesture" : {
+
+    },
+    "Gesture Commander" : {
+
+    },
+    "Gesture assignments" : {
+
+    },
     "Gesture control" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -10090,6 +10605,9 @@
           }
         }
       }
+    },
+    "Gesture control is independent of keyboard layout. While on, the pointer stays put." : {
+
     },
     "Gesture control on or off: the trackpad's gestures drive TurnOver (NVDA+Control+Alt+T, touch interaction)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -10109,6 +10627,15 @@
       }
     },
     "Gesture control: the trackpad drives TurnOver" : {
+
+    },
+    "Gesture learning mode, announce without executing" : {
+
+    },
+    "Gesture preset" : {
+
+    },
+    "Gesture sensitivity" : {
 
     },
     "Getting %@" : {
@@ -10243,6 +10770,7 @@
     },
     "Go to Desktop is not available in TurnOver yet" : {
       "comment" : "Spoken message",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -10257,6 +10785,9 @@
           }
         }
       }
+    },
+    "Go to hotspot" : {
+
     },
     "Goes back a page" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -10400,6 +10931,12 @@
         }
       }
     },
+    "Gregorian" : {
+
+    },
+    "Gregorian then Hijri" : {
+
+    },
     "Grouping in a table (VO-Command-Equals)" : {
       "comment" : "A VoiceOver feature",
       "localizations" : {
@@ -10433,6 +10970,9 @@
           }
         }
       }
+    },
+    "Hanafi" : {
+
     },
     "Hand over to VoiceOver" : {
       "localizations" : {
@@ -10500,6 +11040,9 @@
         }
       }
     },
+    "Headings and comments explorer" : {
+
+    },
     "Help" : {
       "localizations" : {
         "ru" : {
@@ -10517,6 +11060,7 @@
       }
     },
     "Help improve %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -10585,6 +11129,9 @@
         }
       }
     },
+    "High tone" : {
+
+    },
     "Higher (VoiceOver's higher speech pitch)" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -10602,6 +11149,15 @@
         }
       }
     },
+    "Hijri" : {
+
+    },
+    "Hijri adjustment: %lld days" : {
+
+    },
+    "Hijri then Gregorian" : {
+
+    },
     "Hints after a pause" : {
       "localizations" : {
         "ru" : {
@@ -10617,6 +11173,9 @@
           }
         }
       }
+    },
+    "Hold the TurnOver key and turn two fingers counterclockwise to exit trackpad control. This safety gesture cannot be reassigned." : {
+
     },
     "Holds the left mouse button down, or lets it go (NVDA+Control+Left Bracket)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -10668,6 +11227,15 @@
         }
       }
     },
+    "Hotspots" : {
+
+    },
+    "Hotspots in this document" : {
+
+    },
+    "Hourly forecast" : {
+
+    },
     "How items are read in %@" : {
       "localizations" : {
         "ru" : {
@@ -10685,6 +11253,7 @@
       }
     },
     "How long" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -10716,6 +11285,12 @@
           }
         }
       }
+    },
+    "ISNA" : {
+
+    },
+    "Identify this display for three seconds" : {
+
     },
     "If you've found Discord hard going, it reads better with TurnOver on the Mac." : {
       "comment" : "Help make TurnOver: Discord reads better with TurnOver"
@@ -10752,6 +11327,21 @@
           }
         }
       }
+    },
+    "Import PDF or image" : {
+
+    },
+    "Import PDF, image or saved OCR text" : {
+
+    },
+    "Import braille profiles from clipboard" : {
+
+    },
+    "Imported document OCR engine" : {
+
+    },
+    "Imported document languages" : {
+
     },
     "In %@ it can only read and speak: passwords, settings, terminals and browsers are like this. It can never press, type or choose anything there, whatever else it is allowed to do." : {
       "comment" : "Said when asking a person to approve a plugin's script that works in a sensitive app, where scripts may only read and speak; the placeholder is the app names"
@@ -11226,6 +11816,9 @@
         }
       }
     },
+    "In the result, Nibras S exports text; Nibras Shift S exports RTF; Nibras Option S exports tab-separated rows to Downloads." : {
+
+    },
     "In the ribbon, sidebar, status bar or toolbar: back to the document" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -11269,6 +11862,21 @@
     "In this app a plugin can only read and speak. It cannot ask you to type here." : {
       "comment" : "Said to a plugin author when a script asks for typed text in a closed app such as a password manager"
     },
+    "Inches" : {
+
+    },
+    "Include usage examples with definitions" : {
+
+    },
+    "Independent working and reference views" : {
+
+    },
+    "Individual sound effects" : {
+
+    },
+    "Input Gestures" : {
+
+    },
     "Input Monitoring is on. TurnOver is ready." : {
       "comment" : "Spoken message",
       "localizations" : {
@@ -11285,6 +11893,15 @@
           }
         }
       }
+    },
+    "Input and output tables" : {
+
+    },
+    "Input braille table" : {
+
+    },
+    "Input help" : {
+
     },
     "Install %@" : {
       "localizations" : {
@@ -11318,6 +11935,9 @@
         }
       }
     },
+    "Install add-on package by path" : {
+
+    },
     "Install anyway" : {
       "localizations" : {
         "ru" : {
@@ -11333,6 +11953,9 @@
           }
         }
       }
+    },
+    "Install copied add-on package" : {
+
     },
     "Install my plugin from its folder" : {
       "localizations" : {
@@ -11400,6 +12023,9 @@
           }
         }
       }
+    },
+    "Instant Translate" : {
+
     },
     "Into the item: its first part (VO-Shift-Down)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -11784,6 +12410,9 @@
         }
       }
     },
+    "Keep Space held while tapping dot commands. Release all dots between commands. Press and release Space alone to type a space." : {
+
+    },
     "Keep words whole" : {
       "localizations" : {
         "ru" : {
@@ -11865,6 +12494,9 @@
           }
         }
       }
+    },
+    "Keyboard commands" : {
+
     },
     "Keyboard help" : {
       "localizations" : {
@@ -11982,6 +12614,9 @@
         }
       }
     },
+    "Keynote review" : {
+
+    },
     "Keypad" : {
       "comment" : "A group of commands in the key list",
       "localizations" : {
@@ -12050,6 +12685,7 @@
     },
     "Keys" : {
       "comment" : "A welcome page's title",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -12326,6 +12962,9 @@
         }
       }
     },
+    "Latest announcement" : {
+
+    },
     "Learn spelling" : {
       "localizations" : {
         "ru" : {
@@ -12341,6 +12980,12 @@
           }
         }
       }
+    },
+    "Leave unchanged" : {
+
+    },
+    "Left" : {
+
     },
     "Left (joystick left)" : {
       "comment" : "A braille display key, as VoiceOver names it",
@@ -12483,6 +13128,9 @@
         }
       }
     },
+    "Link input and output tables" : {
+
+    },
     "Links" : {
       "comment" : "A kind of element in Documents settings\nA rotor kind",
       "localizations" : {
@@ -12515,6 +13163,9 @@
           }
         }
       }
+    },
+    "List nearby annotations and spelling errors" : {
+
     },
     "Listening for apps on port %@; none connected." : {
       "comment" : "The speech port's status: %@ is the port",
@@ -12583,6 +13234,15 @@
         }
       }
     },
+    "Live translation sends navigated text to MyMemory. Do not use for confidential documents." : {
+
+    },
+    "Live translation target" : {
+
+    },
+    "Local Tesseract (if installed), Vision fallback" : {
+
+    },
     "Locks or unlocks the VO keys: every key is a VO key until unlocked (VO-Semicolon)" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -12616,6 +13276,9 @@
         }
       }
     },
+    "Look for connected displays" : {
+
+    },
     "Looking at %@" : {
       "comment" : "Making a plugin: TurnOver gathers what the app shows",
       "localizations" : {
@@ -12635,6 +13298,7 @@
     },
     "Looking for a paired braille display. macOS may ask whether TurnOver can use Bluetooth." : {
       "comment" : "Bluetooth braille displays turned on",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -12666,6 +13330,12 @@
           }
         }
       }
+    },
+    "Low battery at 15 percent" : {
+
+    },
+    "Low tone" : {
+
     },
     "Lower (VoiceOver's lower speech pitch)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -12804,6 +13474,16 @@
         }
       }
     },
+    "Macro %lld, %lld commands" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Macro %1$lld, %2$lld commands"
+          }
+        }
+      }
+    },
     "Made the sound set %@. Choose it in Whose sounds." : {
       "comment" : "Spoken message after Make a starter set in Settings, Sounds; the name is the new folder's"
     },
@@ -12823,6 +13503,9 @@
           }
         }
       }
+    },
+    "Main display" : {
+
     },
     "Make a plugin for %@ with %@" : {
       "localizations" : {
@@ -12898,7 +13581,11 @@
         }
       }
     },
+    "Make, install and reload add-ons and existing plugins" : {
+
+    },
     "Make, install and reload plugins" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -13139,6 +13826,9 @@
         }
       }
     },
+    "Message duration: %lld seconds" : {
+
+    },
     "Messages" : {
       "localizations" : {
         "ru" : {
@@ -13252,9 +13942,6 @@
         }
       }
     },
-    "Mouse tracking" : {
-
-    },
     "Mouse tracking on or off; reads what is under the mouse pointer as it moves (NVDA+M)" : {
       "comment" : "A command, as the key list and keyboard help say it"
     },
@@ -13289,6 +13976,12 @@
           }
         }
       }
+    },
+    "Move category earlier" : {
+
+    },
+    "Move category later" : {
+
     },
     "Move down" : {
       "localizations" : {
@@ -13915,8 +14608,12 @@
         }
       }
     },
+    "Moves to the desktop (TurnOver-Control-Shift-D)" : {
+      "comment" : "A command, as the key list and keyboard help say it"
+    },
     "Moves to the desktop (VO-Shift-D)" : {
       "comment" : "A command, as the key list and keyboard help say it",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -14746,6 +15443,9 @@
         }
       }
     },
+    "Muslim World League" : {
+
+    },
     "Mutes or unmutes your microphone in the meeting, and says which" : {
       "comment" : "A command, as the key list and keyboard help say it"
     },
@@ -14862,6 +15562,12 @@
     "NVDA's store list was empty." : {
       "comment" : "The store list had nothing in it"
     },
+    "NVDA-inspired" : {
+
+    },
+    "NVDA-inspired navigation" : {
+
+    },
     "Name" : {
       "comment" : "A piece of an item's announcement, in the reading order",
       "localizations" : {
@@ -14934,6 +15640,9 @@
           }
         }
       }
+    },
+    "Native heading and comment list" : {
+
     },
     "Natural voice" : {
       "localizations" : {
@@ -15017,6 +15726,15 @@
           }
         }
       }
+    },
+    "Navigation rotor" : {
+
+    },
+    "Nearby document issues" : {
+
+    },
+    "Neither" : {
+
     },
     "Never" : {
       "localizations" : {
@@ -15224,6 +15942,9 @@
         }
       }
     },
+    "Next comment" : {
+
+    },
     "Next heading of the same level (VO-Command-M)" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -15394,6 +16115,9 @@
         }
       }
     },
+    "Next prayer" : {
+
+    },
     "Next shelf of the page" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -15462,6 +16186,12 @@
         }
       }
     },
+    "Next table" : {
+
+    },
+    "Next tracked change" : {
+
+    },
     "Next word (Command keypad 8)" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -15513,6 +16243,46 @@
           }
         }
       }
+    },
+    "Nibras" : {
+
+    },
+    "Nibras %@, build %@, a screen reader for the Mac. It reads the apps you give it under Tools. Feature requests and bug reports through GitHub." : {
+      "comment" : "About TurnOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nibras %1$@, build %2$@, a screen reader for the Mac. It reads the apps you give it under Tools. Feature requests and bug reports through GitHub."
+          }
+        }
+      }
+    },
+    "Nibras %@, build %@, a screen reader for the Mac. It reads the apps you give it under Tools; with CoExist on, VoiceOver reads the rest. Feature requests and bug reports through GitHub." : {
+      "comment" : "About TurnOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nibras %1$@, build %2$@, a screen reader for the Mac. It reads the apps you give it under Tools; with CoExist on, VoiceOver reads the rest. Feature requests and bug reports through GitHub."
+          }
+        }
+      }
+    },
+    "Nibras Settings Centre" : {
+
+    },
+    "Nibras builds on GitHub" : {
+
+    },
+    "Nibras menu" : {
+      "comment" : "Spoken message\nThe TurnOver menu, as it opens"
+    },
+    "Nibras, menu extra" : {
+      "comment" : "Spoken message"
+    },
+    "Nickname" : {
+
     },
     "No" : {
       "localizations" : {
@@ -15682,6 +16452,9 @@
           }
         }
       }
+    },
+    "No matching settings categories" : {
+
     },
     "No menu opened: %@ is over the item" : {
       "comment" : "Spoken message; the name of an app"
@@ -16252,7 +17025,11 @@
         }
       }
     },
+    "Notification minutes before prayer: %lld" : {
+
+    },
     "Notifications" : {
+      "comment" : "A section of the Settings window",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -16353,6 +17130,9 @@
         }
       }
     },
+    "Objects" : {
+
+    },
     "Off" : {
       "localizations" : {
         "ru" : {
@@ -16404,6 +17184,9 @@
     },
     "Off: opening a message says only where you are, and the arrows or say all read it from the top" : {
       "extractionState" : "manual"
+    },
+    "Official TurnOver" : {
+
     },
     "On a button in a window with a different default button: presses the button you are on" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -16559,6 +17342,9 @@
           }
         }
       }
+    },
+    "Online translation sends the selected text to MyMemory. Do not send confidential text." : {
+
     },
     "Open Settings" : {
       "comment" : "Spoken message",
@@ -17136,6 +17922,9 @@
         }
       }
     },
+    "Original minimal tones" : {
+
+    },
     "Other apps on this Mac, %@" : {
       "localizations" : {
         "ru" : {
@@ -17170,6 +17959,7 @@
       }
     },
     "Other languages" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -17253,6 +18043,12 @@
         }
       }
     },
+    "Output braille table" : {
+
+    },
+    "Overlapping shortcuts, context may intentionally resolve these" : {
+
+    },
     "Pages" : {
       "comment" : "A group of commands in the key list",
       "localizations" : {
@@ -17270,6 +18066,9 @@
         }
       }
     },
+    "Pair each unit in macOS Bluetooth settings first. The address ending distinguishes two identical Focus displays; you can give them nicknames below." : {
+
+    },
     "Pan left key" : {
       "comment" : "A braille display key, as VoiceOver names it",
       "localizations" : {
@@ -17286,6 +18085,12 @@
           }
         }
       }
+    },
+    "Pan reference backward" : {
+
+    },
+    "Pan reference forward" : {
+
     },
     "Pan right key" : {
       "comment" : "A braille display key, as VoiceOver names it",
@@ -17336,6 +18141,9 @@
         }
       }
     },
+    "Paragraph and heading pause (milliseconds)" : {
+
+    },
     "Pause or resume speaking" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -17352,6 +18160,9 @@
           }
         }
       }
+    },
+    "Per-display table and scrolling preferences" : {
+
     },
     "Photos" : {
       "comment" : "A group of commands in the key list",
@@ -17370,6 +18181,21 @@
         }
       }
     },
+    "Phrase, ignore case" : {
+
+    },
+    "Phrase, match case" : {
+
+    },
+    "Pin last document selection or paragraph here" : {
+
+    },
+    "Pin selection or paragraph to reference" : {
+
+    },
+    "Pinned passage" : {
+
+    },
     "Pitch" : {
       "localizations" : {
         "ru" : {
@@ -17385,6 +18211,12 @@
           }
         }
       }
+    },
+    "Play" : {
+
+    },
+    "Play a sound when a webpage finishes loading" : {
+
     },
     "Plays the item when it can be played, otherwise opens it; in the sidebar, goes to that section" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -17610,6 +18442,9 @@
         }
       }
     },
+    "Points" : {
+
+    },
     "Port 8080 is in use by something that is not Steam." : {
       "comment" : "The Steam program's status",
       "localizations" : {
@@ -17676,6 +18511,36 @@
           }
         }
       }
+    },
+    "Power notifications" : {
+
+    },
+    "PowerPoint" : {
+
+    },
+    "PowerPoint review" : {
+
+    },
+    "Prayer announcement" : {
+
+    },
+    "Prayer times" : {
+
+    },
+    "Precise" : {
+
+    },
+    "Preferences" : {
+
+    },
+    "Preferred startup version" : {
+
+    },
+    "Presenter notes" : {
+
+    },
+    "Preset and responsiveness" : {
+
     },
     "Press the key for: %@" : {
       "comment" : "Giving a key to a command: %@ is the command",
@@ -17850,6 +18715,9 @@
           }
         }
       }
+    },
+    "Previous comment" : {
+
     },
     "Previous heading of the same level (VO-Command-Shift-M)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -18055,6 +18923,12 @@
         }
       }
     },
+    "Previous table" : {
+
+    },
+    "Previous tracked change" : {
+
+    },
     "Previous word (Command keypad 7)" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -18140,6 +19014,12 @@
     },
     "Prompt did not receive the keyboard; the held text was not typed" : {
       "comment" : "Claude browser return could not safely deliver typing"
+    },
+    "Proofreading" : {
+
+    },
+    "Proofreading mode" : {
+
     },
     "Punctuation" : {
       "localizations" : {
@@ -18363,7 +19243,11 @@
         }
       }
     },
+    "Quit Nibras" : {
+
+    },
     "Quit TurnOver" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -18572,6 +19456,12 @@
         }
       }
     },
+    "Read All joins visual line wraps. The voice keeps its natural punctuation pauses. Paragraphs and headings have a boundary even without a final punctuation mark." : {
+
+    },
+    "Read All pauses" : {
+
+    },
     "Read Steam's Big Picture" : {
       "localizations" : {
         "ru" : {
@@ -18687,6 +19577,9 @@
         }
       }
     },
+    "Read current slide" : {
+
+    },
     "Read new text as it appears, while a result is open" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -18720,6 +19613,9 @@
         }
       }
     },
+    "Read original followed by translation" : {
+
+    },
     "Read replies when they finish" : {
       "localizations" : {
         "ru" : {
@@ -18735,6 +19631,9 @@
           }
         }
       }
+    },
+    "Read slide" : {
+
     },
     "Read the guide" : {
       "comment" : "A welcome page's button",
@@ -18907,6 +19806,12 @@
           }
         }
       }
+    },
+    "Reading macros" : {
+
+    },
+    "Reading, panning and automatic scrolling" : {
+
     },
     "Reads Claude's latest reply" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -19509,9 +20414,6 @@
         }
       }
     },
-    "Reads what is under the mouse pointer as it moves" : {
-
-    },
     "Rebuilds the page's browse mode view (NVDA+F5)" : {
       "comment" : "A command, as the key list and keyboard help say it",
       "localizations" : {
@@ -19619,6 +20521,30 @@
         }
       }
     },
+    "Record" : {
+
+    },
+    "Reference output table" : {
+
+    },
+    "Reference pane: %lld cells requested" : {
+
+    },
+    "Reference source for independent or split mode" : {
+
+    },
+    "References are pinned selections or paragraphs, retained only in memory. The working display follows the current app. Other displays cannot type into it. Passwords and privacy mode blank reference views." : {
+
+    },
+    "Refresh paired Bluetooth displays" : {
+
+    },
+    "Regular expression" : {
+
+    },
+    "Reinstall the previous package; scripts must still be approved" : {
+
+    },
     "Reload plugins" : {
       "localizations" : {
         "ru" : {
@@ -19669,6 +20595,9 @@
         }
       }
     },
+    "Remember tables and scrolling separately for this display" : {
+
+    },
     "Reminders" : {
       "comment" : "A group of commands in the key list",
       "localizations" : {
@@ -19718,6 +20647,18 @@
         }
       }
     },
+    "Remove assignment" : {
+
+    },
+    "Remove category" : {
+
+    },
+    "Remove entry" : {
+
+    },
+    "Remove hotspot" : {
+
+    },
     "Remove natural voices" : {
       "localizations" : {
         "ru" : {
@@ -19733,6 +20674,12 @@
           }
         }
       }
+    },
+    "Remove or reset a braille assignment" : {
+
+    },
+    "Remove saved marker" : {
+
     },
     "Remove the app" : {
       "localizations" : {
@@ -19781,6 +20728,9 @@
           }
         }
       }
+    },
+    "Remove the nonpreferred version from macOS Login Items. Older official builds cannot read this setting." : {
+
     },
     "Removed" : {
       "comment" : "Spoken message",
@@ -19832,6 +20782,9 @@
           }
         }
       }
+    },
+    "Rename hotspot" : {
+
     },
     "Renames the selected item: F2, as in Windows Explorer, or Shift Return (Windows style)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -19917,6 +20870,12 @@
           }
         }
       }
+    },
+    "Replace assignment" : {
+
+    },
+    "Replace current assignment?" : {
+
     },
     "Report a problem with this plugin" : {
 
@@ -20414,6 +21373,7 @@
     },
     "Reports where the caret is: the page and line where the application knows them" : {
       "comment" : "A command, as the key list and keyboard help say it",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -20479,6 +21439,9 @@
           }
         }
       }
+    },
+    "Restart Nibras" : {
+
     },
     "Restart Steam" : {
       "localizations" : {
@@ -20546,6 +21509,54 @@
           }
         }
       }
+    },
+    "Restarting speech." : {
+      "comment" : "Independent system-voice notice during one bounded speech-renderer retry"
+    },
+    "Restore Read All pause defaults" : {
+
+    },
+    "Restore all assignments in the selected preset?" : {
+
+    },
+    "Restore all assignments in this preset" : {
+
+    },
+    "Restore all braille command defaults" : {
+
+    },
+    "Restore an automatic daily settings copy" : {
+
+    },
+    "Restore default" : {
+
+    },
+    "Restore default rotor order" : {
+
+    },
+    "Restore preset" : {
+
+    },
+    "Restore previous add-on version" : {
+
+    },
+    "Restore proofreading defaults" : {
+
+    },
+    "Restore replaces preferences and merges saved profiles. A safety copy is kept." : {
+
+    },
+    "Restore selected gesture to preset default" : {
+
+    },
+    "Restore settings from backup" : {
+
+    },
+    "Restore sound event defaults" : {
+
+    },
+    "Restore this copy?" : {
+
     },
     "Return follows the link." : {
       "comment" : "A hint, said after a pause on an item",
@@ -20950,6 +21961,9 @@
         }
       }
     },
+    "Review" : {
+
+    },
     "Review level %lld. %@" : {
       "comment" : "Printed by turnover-plugin check and consent: the level of review a plugin needs, then why",
       "localizations" : {
@@ -20977,6 +21991,9 @@
           }
         }
       }
+    },
+    "Right" : {
+
     },
     "Right (joystick right)" : {
       "comment" : "A braille display key, as VoiceOver names it",
@@ -21010,6 +22027,9 @@
           }
         }
       }
+    },
+    "Rotor category" : {
+
     },
     "Routing key %@: moves the cursor to this character; on a link or button, presses it" : {
       "comment" : "Braille help: %@ is the key's number",
@@ -21247,6 +22267,9 @@
         }
       }
     },
+    "Salah times" : {
+
+    },
     "Same as speech" : {
       "localizations" : {
         "ru" : {
@@ -21263,6 +22286,24 @@
         }
       }
     },
+    "Save a local report for troubleshooting" : {
+
+    },
+    "Save configuration" : {
+
+    },
+    "Save current settings and disable status cells" : {
+
+    },
+    "Save current settings and enable status cells" : {
+
+    },
+    "Save current settings for this display" : {
+
+    },
+    "Save diagnostic report" : {
+
+    },
     "Save my changes for %@ as a file" : {
       "localizations" : {
         "ru" : {
@@ -21278,6 +22319,18 @@
           }
         }
       }
+    },
+    "Save numbered hotspots permanently when possible" : {
+
+    },
+    "Save recorded commands" : {
+
+    },
+    "Save report with speech history" : {
+
+    },
+    "Save report without speech history" : {
+
     },
     "Save the last phrase to the Desktop; saves the last spoken phrase, with TurnOver's log, to a file on the Desktop (VO-Shift-Z)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -21296,6 +22349,12 @@
         }
       }
     },
+    "Save your %@ marked moments" : {
+
+    },
+    "Save your 1 marked moment" : {
+
+    },
     "Saved My changes for %@.zip on the Desktop" : {
       "comment" : "Your plugin changes shared as a file: %@ is the app",
       "localizations" : {
@@ -21312,6 +22371,12 @@
           }
         }
       }
+    },
+    "Saved cities" : {
+
+    },
+    "Saved markers" : {
+
     },
     "Saved: %@" : {
       "comment" : "A Calendar event saved: its title",
@@ -21743,6 +22808,15 @@
     "Search NVDA's add-ons" : {
 
     },
+    "Search cities" : {
+
+    },
+    "Search commands" : {
+
+    },
+    "Search current web buffer" : {
+
+    },
     "Search stopped before finishing. Try again." : {
       "comment" : "Spoken message",
       "localizations" : {
@@ -21865,6 +22939,7 @@
       }
     },
     "Selection with dots 7 and 8" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22136,6 +23211,7 @@
       }
     },
     "Send a report with what TurnOver said" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22152,6 +23228,7 @@
       }
     },
     "Send a report without what TurnOver said" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22168,6 +23245,7 @@
       }
     },
     "Send feedback" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22184,6 +23262,7 @@
       }
     },
     "Send your %@ marked moments" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22200,6 +23279,7 @@
       }
     },
     "Send your 1 marked moment" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22214,6 +23294,9 @@
           }
         }
       }
+    },
+    "Sending the experimental firmness command…" : {
+      "comment" : "Experimental Focus firmness progress"
     },
     "Sends Spotify's next track shortcut and says next track" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -22278,6 +23361,9 @@
           }
         }
       }
+    },
+    "Session clipboard history" : {
+
     },
     "Sets 1.5 spacing and reports it" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -22370,6 +23456,9 @@
         }
       }
     },
+    "Settings Centre" : {
+
+    },
     "Settings sections" : {
       "localizations" : {
         "ru" : {
@@ -22386,7 +23475,11 @@
         }
       }
     },
+    "Seven day forecast" : {
+
+    },
     "Shape" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22468,6 +23561,9 @@
         }
       }
     },
+    "Shortcut conflicts in this application" : {
+
+    },
     "Shortcuts" : {
       "comment" : "A group of commands in the key list",
       "localizations" : {
@@ -22518,6 +23614,9 @@
         }
       }
     },
+    "Show cursor" : {
+
+    },
     "Show or hide the sidebar (navigation pane)" : {
       "localizations" : {
         "ru" : {
@@ -22534,7 +23633,11 @@
         }
       }
     },
+    "Show selection with dots 7 and 8" : {
+
+    },
     "Show the cursor" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22585,6 +23688,7 @@
       }
     },
     "Show the word at the cursor uncontracted" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -22619,6 +23723,9 @@
     "Shows or hides Claude's browser" : {
       "comment" : "Keyboard command"
     },
+    "Single working display" : {
+
+    },
     "Single-letter keys go round the page" : {
       "localizations" : {
         "ru" : {
@@ -22651,6 +23758,9 @@
           }
         }
       }
+    },
+    "Skim preview, from current paragraph" : {
+
     },
     "Skip" : {
       "comment" : "A welcome page's button",
@@ -22777,6 +23887,12 @@
         }
       }
     },
+    "Slide objects" : {
+
+    },
+    "Slide thumbnails" : {
+
+    },
     "Sliders" : {
       "comment" : "A group of commands in the key list",
       "localizations" : {
@@ -22846,6 +23962,18 @@
     },
     "Something wrong in one app: This app, then Help improve this app, in the TurnOver menu. A form opens, already filled in for that app." : {
       "comment" : "Help make TurnOver: reporting a problem with an app"
+    },
+    "Sound effect volume" : {
+
+    },
+    "Sound effects" : {
+
+    },
+    "Sound event" : {
+
+    },
+    "Sound only" : {
+
     },
     "Sounds" : {
       "comment" : "A section of the Settings window",
@@ -23065,6 +24193,9 @@
         }
       }
     },
+    "Spanish" : {
+
+    },
     "Speak braille typing" : {
       "localizations" : {
         "ru" : {
@@ -23113,6 +24244,9 @@
           }
         }
       }
+    },
+    "Speaker notes" : {
+
     },
     "Speaks faster" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -23165,6 +24299,9 @@
         }
       }
     },
+    "Speech and sound" : {
+
+    },
     "Speech history" : {
       "localizations" : {
         "ru" : {
@@ -23215,6 +24352,15 @@
         }
       }
     },
+    "Speech only" : {
+
+    },
+    "Speech output" : {
+
+    },
+    "Speech pronunciation dictionary" : {
+
+    },
     "Spelling errors" : {
       "comment" : "A kind of element in Documents settings",
       "localizations" : {
@@ -23232,6 +24378,12 @@
         }
       }
     },
+    "Split context cells: %lld, zero disables" : {
+
+    },
+    "Split one display" : {
+
+    },
     "Spotlight closed" : {
       "comment" : "Spoken message",
       "localizations" : {
@@ -23248,6 +24400,9 @@
           }
         }
       }
+    },
+    "Standard" : {
+
     },
     "Starting" : {
       "localizations" : {
@@ -23404,6 +24559,9 @@
         }
       }
     },
+    "Status cells and split context" : {
+
+    },
     "Status menus" : {
       "localizations" : {
         "ru" : {
@@ -23436,6 +24594,9 @@
           }
         }
       }
+    },
+    "Status-cell location" : {
+
     },
     "Steam" : {
       "localizations" : {
@@ -23788,6 +24949,9 @@
         }
       }
     },
+    "Switch split panning between working and reference panes" : {
+
+    },
     "Switch to the application you'd like help with, then choose this again." : {
       "comment" : "Spoken message",
       "localizations" : {
@@ -24010,6 +25174,9 @@
         }
       }
     },
+    "System default" : {
+
+    },
     "T switch reader" : {
       "comment" : "A letter's command, as the TurnOver layer lists them",
       "localizations" : {
@@ -24147,6 +25314,9 @@
         }
       }
     },
+    "Table" : {
+
+    },
     "Tables" : {
       "comment" : "A kind of element in Documents settings\nA rotor kind",
       "localizations" : {
@@ -24204,6 +25374,7 @@
       "comment" : "Help make TurnOver: building an app's module with an AI assistant"
     },
     "Tell the project what's wrong, build %@'s module with your AI or by hand, or ask for something TurnOver needs" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -24238,6 +25409,9 @@
         }
       }
     },
+    "Temporary hotspots work until TurnOver quits. Commands are in Input Gestures." : {
+
+    },
     "Terminal" : {
       "comment" : "A group of commands in the key list",
       "localizations" : {
@@ -24254,6 +25428,15 @@
           }
         }
       }
+    },
+    "Tether" : {
+
+    },
+    "Text" : {
+
+    },
+    "Text editing and reading" : {
+
     },
     "Text marked as another language is read in that language's voice, when language switching is on." : {
       "localizations" : {
@@ -24941,6 +26124,9 @@
         }
       }
     },
+    "The context area shows the application name. On displays with eight or more cells, TurnOver keeps at least eight cells for reading." : {
+
+    },
     "The conversion finished but wrote nothing. Nothing was changed." : {
       "comment" : "A conversion wrote no files"
     },
@@ -25158,6 +26344,7 @@
       }
     },
     "The guide, about TurnOver, updates and previous builds" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -26190,10 +27377,11 @@
         }
       }
     },
-    "The trackpad's gestures as VoiceOver's, or as NVDA's touch gestures in the Windows style. While on, the pointer stays put. Also Command Control Comma, G." : {
+    "The trackpad gesture helper is unavailable on this Mac." : {
 
     },
     "The trackpad's gestures: VoiceOver's, or NVDA's in the Windows style. Also Command Control Comma, G" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -26210,6 +27398,7 @@
       }
     },
     "The trackpad's gestures: VoiceOver's, or NVDA's in the Windows style. Also Command Control Comma, G; or hold the TurnOver key and turn two fingers, clockwise for on" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -26240,9 +27429,6 @@
           }
         }
       }
-    },
-    "The ways to help, from telling us what works to writing code, and TurnOver on GitHub" : {
-
     },
     "The welcome pages" : {
       "localizations" : {
@@ -26281,6 +27467,7 @@
       }
     },
     "The window is looked at each second; when it has changed, what is new is read." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -26680,6 +27867,9 @@
         }
       }
     },
+    "Today's prayer times" : {
+
+    },
     "Today, %@" : {
       "comment" : "A Calendar day that is today: %@ is the date",
       "localizations" : {
@@ -26696,6 +27886,9 @@
           }
         }
       }
+    },
+    "Toggle live text translation" : {
+
     },
     "Toggles bold and reports it" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -26787,8 +27980,20 @@
     "Trackpad and mouse" : {
       "comment" : "A section of the Settings window"
     },
+    "Trackpad, mouse and gestures" : {
+      "comment" : "A section of the Settings window"
+    },
     "Translate TurnOver into your language. The Turkish and Russian translations came from people who use it." : {
       "comment" : "Help make TurnOver: translating"
+    },
+    "Translate clipboard" : {
+
+    },
+    "Translate selected text" : {
+
+    },
+    "Translation" : {
+
     },
     "Travel time" : {
       "comment" : "A field of a Calendar event",
@@ -26817,6 +28022,9 @@
           }
         }
       }
+    },
+    "Turkish" : {
+
     },
     "Turn Steam reading on first: the Steam program restarts Steam." : {
       "comment" : "Spoken message",
@@ -26857,6 +28065,7 @@
     },
     "TurnOver %@, build %@, a screen reader for the Mac. It reads the apps you give it under Tools. Feature requests and bug reports through GitHub." : {
       "comment" : "About TurnOver",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -26880,6 +28089,7 @@
     },
     "TurnOver %@, build %@, a screen reader for the Mac. It reads the apps you give it under Tools; with CoExist on, VoiceOver reads the rest. Feature requests and bug reports through GitHub." : {
       "comment" : "About TurnOver",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -26935,6 +28145,7 @@
       }
     },
     "TurnOver Settings" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -27212,6 +28423,9 @@
         }
       }
     },
+    "TurnOver enhanced, context sensitive" : {
+
+    },
     "TurnOver everywhere" : {
       "comment" : "Who reads: a mode",
       "localizations" : {
@@ -27228,6 +28442,9 @@
           }
         }
       }
+    },
+    "TurnOver extended preset" : {
+
     },
     "TurnOver guide" : {
       "comment" : "Spoken message",
@@ -27574,7 +28791,7 @@
       }
     },
     "TurnOver menu" : {
-      "comment" : "A braille chord's command, as braille help says it\nSpoken message\nThe TurnOver menu, as it opens",
+      "comment" : "A braille chord's command, as braille help says it",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -28042,6 +29259,7 @@
     },
     "TurnOver, menu extra" : {
       "comment" : "Spoken message",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -28196,6 +29414,9 @@
         }
       }
     },
+    "Two status cells show panning, cursor and selection indicators. None gives their cells back to reading." : {
+
+    },
     "Type into a field as soon as it has the focus" : {
       "localizations" : {
         "ru" : {
@@ -28215,6 +29436,9 @@
     "Type some words; TurnOver asks NVDA's store and lists what matches" : {
 
     },
+    "Type the path to the downloaded archive" : {
+
+    },
     "Type, or Down for the choices." : {
       "comment" : "A hint, said after a pause on an item",
       "localizations" : {
@@ -28231,6 +29455,9 @@
           }
         }
       }
+    },
+    "Typing" : {
+
     },
     "Typing echo" : {
       "localizations" : {
@@ -28249,6 +29476,7 @@
       }
     },
     "Typing on the braille keyboard" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -28263,6 +29491,15 @@
           }
         }
       }
+    },
+    "USB" : {
+
+    },
+    "USB and selected Bluetooth" : {
+
+    },
+    "Umm al-Qura" : {
+
     },
     "Undo the VoiceOver settings copy" : {
       "localizations" : {
@@ -28411,7 +29648,11 @@
         }
       }
     },
+    "Until a key is pressed" : {
+
+    },
     "Until braille has its section in Settings" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -28616,6 +29857,18 @@
         }
       }
     },
+    "Use Fahrenheit" : {
+
+    },
+    "Use an activation sound instead of saying Dictionary" : {
+
+    },
+    "Use as working display" : {
+
+    },
+    "Use global settings for this display" : {
+
+    },
     "Use it whenever %@ is in front" : {
       "localizations" : {
         "ru" : {
@@ -28631,6 +29884,12 @@
           }
         }
       }
+    },
+    "Use one split display or up to three connected displays. Bluetooth combinations need a trial with your hardware." : {
+
+    },
+    "Use previous login preference" : {
+
     },
     "Use screen layout off" : {
       "comment" : "Spoken message",
@@ -28697,6 +29956,12 @@
           }
         }
       }
+    },
+    "Use the weather city" : {
+
+    },
+    "Use working display's output settings" : {
+
     },
     "Using the everywhere list. A change here starts a list for this app." : {
       "localizations" : {
@@ -28848,6 +30113,9 @@
           }
         }
       }
+    },
+    "Verbosity presets" : {
+
     },
     "Verbosity: punctuation, item details and hints (VO-V)" : {
       "comment" : "A command, as the key list and keyboard help say it",
@@ -29200,6 +30468,9 @@
         }
       }
     },
+    "VoiceOver style" : {
+
+    },
     "VoiceOver takes over everywhere. Command Control Period starts TurnOver again" : {
       "localizations" : {
         "ru" : {
@@ -29513,6 +30784,15 @@
         }
       }
     },
+    "Weather" : {
+
+    },
+    "Weather and location" : {
+
+    },
+    "Web" : {
+
+    },
     "Web pages" : {
       "comment" : "A section of the Settings window",
       "localizations" : {
@@ -29705,6 +30985,7 @@
       }
     },
     "What to test in build %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -29767,6 +31048,9 @@
           }
         }
       }
+    },
+    "When a result stays unchanged, checks slow down automatically." : {
+
     },
     "Where TurnOver reads" : {
       "comment" : "A welcome page's title",
@@ -29947,6 +31231,9 @@
         }
       }
     },
+    "Whole word" : {
+
+    },
     "Whose sounds" : {
       "localizations" : {
         "ru" : {
@@ -30084,6 +31371,15 @@
         }
       }
     },
+    "Word" : {
+
+    },
+    "Word count" : {
+
+    },
+    "Word structure and review" : {
+
+    },
     "Words" : {
       "localizations" : {
         "ru" : {
@@ -30102,6 +31398,12 @@
     },
     "Words to search NVDA's add-ons for" : {
       "comment" : "Asking for a search of NVDA's add-on store"
+    },
+    "Working display: typing and editing" : {
+
+    },
+    "Workspace mode" : {
+
     },
     "Write a plugin for %@ yourself" : {
       "localizations" : {
@@ -30581,6 +31883,7 @@
     },
     "all dots" : {
       "comment" : "A choice in the TurnOver menu",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -31862,7 +33165,7 @@
       "comment" : "Part of the reason a plugin needs a higher review"
     },
     "characters" : {
-      "comment" : "A choice in the TurnOver menu\nA trackpad rotor kind",
+      "comment" : "A trackpad rotor kind",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -31880,6 +33183,7 @@
     },
     "characters and words" : {
       "comment" : "A choice in the TurnOver menu",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -32430,6 +33734,7 @@
     },
     "contracted, a word at a time" : {
       "comment" : "A choice in the TurnOver menu",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -33292,6 +34597,7 @@
     },
     "dot 8" : {
       "comment" : "A choice in the TurnOver menu",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -33326,6 +34632,7 @@
     },
     "dots 7 and 8" : {
       "comment" : "A choice in the TurnOver menu",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -33884,6 +35191,7 @@
     },
     "for a time" : {
       "comment" : "A choice in the TurnOver menu",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -36171,6 +37479,9 @@
         }
       }
     },
+    "leaving list" : {
+      "comment" : "The reading cursor left a list"
+    },
     "left aligned" : {
       "comment" : "Paragraph alignment",
       "localizations" : {
@@ -36678,6 +37989,7 @@
     },
     "location unknown" : {
       "comment" : "The application doesn't say where the caret is",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -39012,7 +40324,7 @@
       }
     },
     "not in a document" : {
-      "comment" : "Browse mode is only in documents\nSpoken message",
+      "comment" : "Spoken message",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -42637,7 +43949,7 @@
       }
     },
     "speech off" : {
-      "comment" : "Speech turned off\nSpoken message",
+      "comment" : "Speech turned off",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -42654,7 +43966,7 @@
       }
     },
     "speech on" : {
-      "comment" : "Speech turned back on\nSpoken message",
+      "comment" : "Speech turned back on",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -45639,6 +46951,7 @@
     },
     "uncontracted, letter by letter" : {
       "comment" : "A choice in the TurnOver menu",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -45782,6 +47095,7 @@
     },
     "until a key is pressed" : {
       "comment" : "A choice in the TurnOver menu",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -45992,7 +47306,7 @@
       }
     },
     "visited link" : {
-      "comment" : "A kind of thing to find, after next or previous",
+      "comment" : "A kind of thing to find, after next or previous\nA link whose browser reports it has been visited",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -46278,7 +47592,7 @@
       }
     },
     "words" : {
-      "comment" : "A choice in the TurnOver menu\nA trackpad rotor kind",
+      "comment" : "A trackpad rotor kind",
       "localizations" : {
         "ru" : {
           "stringUnit" : {

@@ -77,6 +77,7 @@ final class MenuNavigationPlugin: GlobalPlugin {
     private var lastItem: AXUIElement?
     private var lastSpoken: (AXUIElement, Date)?
     private var typed = "", typedAt = Date.distantPast
+    private var verticalGeneration = 0
 
     required init() {
         super.init()
@@ -374,6 +375,9 @@ final class MenuNavigationPlugin: GlobalPlugin {
     }
 
     private func move(_ gesture: KeyboardGesture) {
+        if gesture.modifiers.isEmpty, ["upArrow", "downArrow"].contains(gesture.keyName) {
+            moveVertically(gesture); return
+        }
         // A held Up or Down that has reached the end of the menu has had its boundary sound: the repeats still to come
         // (they queue up behind one another) do nothing, so the sound is heard once and not again and again after
         // the key is let go (19 Nov 2026: it sounded several times over, as if buffering).
@@ -561,6 +565,44 @@ final class MenuNavigationPlugin: GlobalPlugin {
         if gesture.keyName == "rightArrow" || gesture.keyName == "enter", AXHandler.shared.openMenus.count > menusBefore { pendingSubmenuItem = item; return }
         lastSpoken = (item, Date())
         speak(item, obj)
+    }
+
+    /// Menu selection arrives asynchronously. Leave the keyboard free while macOS scrolls a long menu.
+    private func moveVertically(_ gesture: KeyboardGesture) {
+        if !gesture.isRepeat { heldAtEnd = false }
+        else if heldAtEnd { return }
+        verticalGeneration &+= 1
+        let generation = verticalGeneration, keys = ScriptHandler.keysArrivedCount
+        let ax = AXHandler.shared
+        guard let menu = ax.openMenus.last else { gesture.send(); return }
+        let before = ax.highlightedMenuItem(), down = gesture.keyName == "downArrow"
+        let atEnd = before.map { Self.isEndItem($0, down: down) && !Self.inMenuBar($0) } ?? false
+        gesture.send()
+        let deadline = Date().addingTimeInterval(atEnd ? 0.10 : 0.80)
+        var attempt = 0
+        func check() {
+            guard generation == self.verticalGeneration, keys == ScriptHandler.keysArrivedCount,
+                  ax.isMenuOpen, ax.openMenus.last?.isSame(menu) == true else { return }
+            if let item = ax.highlightedMenuItem(), !Self.sameItem(item, before) {
+                if ax.hasLookedMenus, let parent = item.element(kAXParentAttribute) { ax.closeLookedSubmenus(after: parent) }
+                self.lastItem = item; self.lastSpoken = (item, Date())
+                let object = ObjectFactory.make(item)
+                API.setFocusObject(object, ancestors: API.focusAncestors)
+                self.speak(item, object); return
+            }
+            if Date() < deadline {
+                attempt += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + min(0.12, 0.02 * Double(attempt))) { check() }
+                return
+            }
+            guard atEnd else { return }  // a delayed highlight in the middle is never an edge
+            if !gesture.isRepeat, let before, let landed = self.wrapRound(down: down, before: before) {
+                self.lastItem = landed; self.lastSpoken = (landed, Date())
+                let object = ObjectFactory.make(landed)
+                API.setFocusObject(object, ancestors: API.focusAncestors); self.speak(landed, object)
+            } else { Tones.edge(); if gesture.isRepeat { self.heldAtEnd = true } }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.012) { check() }
     }
 
     /// Whether an item is the last (Down) or first (Up) one in its menu that can be stopped on: an AXMenuItem that is

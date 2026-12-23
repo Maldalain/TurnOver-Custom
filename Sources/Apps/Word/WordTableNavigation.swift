@@ -6,30 +6,15 @@ import AppKit
 extension WordAppModule {
     /// The cell the caret is in now. Word's focus stays on the page (or its scroll area) while the caret is in a
     /// table, so: the focused element when it is a cell's text area; else the cell TurnOver last spoke (a move by
-    /// row or column starts from it); else, in a small table, the cell marked focused.
+    /// row or column starts from it).
     func liveCell() -> WordTableCell? {
         let app = AXUIElementCreateApplication(pid)
         if let f = app.element(kAXFocusedUIElementAttribute), f.role == "AXTextArea", WordTableCell.cell(of: f) != nil { return WordTableCell(element: f) }
         if let last = WordTableCell.last, let area = WordTableCell.textArea(last.table, row: last.row, column: last.column) { return WordTableCell(element: area) }
-        // The focused cell in any table of the window, not only the first: the first table's cell was found in
-        // every later table, and its moves said "top" and "bottom" (19 Oct 2026). Small tables only (each cell is asked).
-        guard let win = app.element(kAXFocusedWindowAttribute) else { return nil }
-        var stack = [win], seen = 0
-        while let e = stack.popLast(), seen < 1500 {
-            seen += 1
-            if e.role == "AXTable" {
-                guard let rows = e.attr("AXRowCount") as? Int, rows <= 60 else { continue }
-                for row in e.elements(kAXRowsAttribute) {
-                    for cell in row.elements(kAXChildrenAttribute) where cell.role == "AXCell" && (cell.attr(kAXFocusedAttribute) as? Bool) == true {
-                        if let area = cell.firstDescendant(role: "AXTextArea", maxVisited: 6) { return WordTableCell(element: area) }
-                    }
-                }
-                continue
-            }
-            stack.append(contentsOf: e.elements(kAXChildrenAttribute).reversed())
-        }
+        // A tree-wide guess is both slow and ambiguous: a stale focused flag can select another table.
         return nil
     }
+
     /// Table moves by the live caret (TurnOver plus the arrows in the Windows style; the VO keys ask by name).
     func declareTableScripts() {
         // VO-Command-T and Shift from inside a table: the focus is the cell, so the page's own nextTable wasn't found
@@ -48,7 +33,8 @@ extension WordAppModule {
         }
         // The page's other moves likewise answered by name from a cell (the rotor: headings, comments, tracked
         // changes, misspelled words, pages; a code review on 17 Oct 2026).
-        for name in ["nextHeading", "previousHeading", "nextComment", "previousComment", "nextRevision", "previousRevision", "nextSpellingError", "previousSpellingError", "nextPage", "previousPage"] {
+        let pageCommands = ["Heading", "Comment", "Revision", "SpellingError", "GrammarError", "Bookmark", "Footnote", "Endnote", "Page"] + (1...6).map { "Heading\($0)" }
+        for name in pageCommands.flatMap({ ["next" + $0, "previous" + $0] }) {
             script(name, "Moves to the \(name.hasPrefix("next") ? "next" : "previous") \(name.replacingOccurrences(of: "next", with: "").replacingOccurrences(of: "previous", with: "").lowercased())", gestures: [], category: "Microsoft Word") { [weak self] g in
                 guard let self else { return }
                 if let d = API.focusObject as? WordDocument, let s = d.script(named: name) { s.handler(g); return }
@@ -69,11 +55,8 @@ extension WordAppModule {
                 self?.liveCell()?.move(dr, dc)
             }.isAvailable = { [weak self] in
                 guard let self, API.focusPid == pid else { return false }
-                // Once a second: liveCell searches the window (up to 1,500 elements) when no cell is known, and this
-                // ran before every arrow key outside a table, with the keyboard waiting (a code review, 14 Oct 2026).
-                if Date().timeIntervalSince(inTableCheckedAt) < 1 { return inTableLastAnswer }
-                inTableLastAnswer = liveCell() != nil; inTableCheckedAt = Date()
-                return inTableLastAnswer
+                // Availability is on the keyboard's critical path. Never walk the accessibility tree here.
+                return API.focusObject is WordTableCell || WordTableCell.last != nil
             }
         }
     }

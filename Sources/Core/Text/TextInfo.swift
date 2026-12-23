@@ -8,6 +8,7 @@
 // through one of these, so a control that exposes text differently only has
 // to subclass the primitives at the bottom.
 import Foundation
+import AppKit
 import ApplicationServices
 import TurnOverAX
 
@@ -26,6 +27,7 @@ public struct TextInfoError: Error, CustomStringConvertible { public let descrip
 public struct FormatField {
     public var fontName: String?
     public var fontSize: Int?
+    public var fontSizeValue: Double?
     public var bold = false
     public var italic = false
     public var underline = false
@@ -36,19 +38,27 @@ public struct FormatField {
     /// For the detailed report (the command pressed twice): colour, background, super- or subscript, alignment.
     public var colour: String?
     public var background: String?
+    /// Exact colour components for detecting changes that share the same spoken colour name.
+    public var colourValue: String?
+    public var backgroundValue: String?
+    public var headingLevel: Int?
     public var superscript: Int = 0
     public var alignment: String?
-    public var isEmpty: Bool { fontName == nil && fontSize == nil && !bold && !italic && !underline && !strikethrough && !misspelled && !link }
+    public var fontStyle: String?
+    public var paragraphDetail: [String] = []
+    public var isEmpty: Bool { fontName == nil && fontStyle == nil && fontSize == nil && fontSizeValue == nil && !bold && !italic && !underline && !strikethrough && !misspelled && !link && language == nil && colour == nil && background == nil && superscript == 0 && alignment == nil && paragraphDetail.isEmpty && headingLevel == nil }
     public init() {}
 
     /// The detail JAWS gives on a second press (a tester, 8 Oct 2026): everything, plus colour and the rest.
     /// (The colour and alignment are kept in English, as values, and put into words here.)
     public var detailedDescription: String {
         var parts = [fullDescription]
+        if let style = fontStyle, style != fontName { parts.append(style) }
         if let c = colour { parts.append(String(localized: "\(TextFormat.colour(c)) text", comment: "The text's colour: %@ is the colour (red text)")) }
-        if let b = background, b != "white" { parts.append(String(localized: "on \(TextFormat.colour(b))", comment: "The colour behind the text: %@ is the colour (on yellow)")) }
+        if let b = background { parts.append(String(localized: "on \(TextFormat.colour(b))", comment: "The colour behind the text: %@ is the colour (on yellow)")) }
         if superscript > 0 { parts.append(String(localized: "superscript", comment: "Text formatting")) } else if superscript < 0 { parts.append(String(localized: "subscript", comment: "Text formatting")) }
         if let a = alignment { parts.append(TextFormat.aligned(a)) }
+        parts.append(contentsOf: paragraphDetail)
         return parts.joined(separator: ", ")
     }
 
@@ -81,7 +91,8 @@ public struct FormatField {
     public var fullDescription: String {
         var parts: [String] = []
         if let n = fontName { parts.append(n) }
-        if let s = fontSize { parts.append(TextFormat.points(s)) }
+        if let exact = fontSizeValue, exact != exact.rounded() { parts.append(String(format: "%g point", exact)) }
+        else if let s = fontSize { parts.append(TextFormat.points(s)) }
         if bold { parts.append(TextFormat.bold) }
         if italic { parts.append(TextFormat.italic) }
         if underline { parts.append(TextFormat.underlined) }
@@ -159,6 +170,7 @@ open class TextInfo {
     public let obj: TurnOverObject
     public var start: Int
     public var end: Int
+    private var readingSentences: (start: Int, end: Int, text: NSString, index: SentenceIndex)?
 
     public required init(obj: TurnOverObject, position: TextPosition) throws {
         self.obj = obj
@@ -247,11 +259,22 @@ open class TextInfo {
     open var locationText: String? { nil }
     /// The same, for an application that must be asked slowly (Word, by Apple Events): `done` on the main thread.
     open func locationText(_ done: @escaping (String?) -> Void) { done(locationText) }
+    /// Page-relative physical coordinates must be supplied by the document, never inferred from screen pixels.
+    open func physicalLocationText(_ done: @escaping (String?) -> Void) { done(nil) }
+    nonisolated package static func formatDocumentDistance(_ points: Double, unit: String) -> String? {
+        guard points.isFinite, points >= 0 else { return nil }
+        let scale: Double = unit == "in" ? 1 / 72 : unit == "pt" ? 1 : 2.54 / 72
+        let name = unit == "in" ? "inches" : unit == "pt" ? "points" : "centimetres"
+        return String(format: "%.2f", points * scale) + " " + name
+    }
     /// NVDA's control fields: what to say before the text (heading level, link, list) and,
     /// optionally, the text with inline markers ("link" before link runs). Documents override.
     open func controlFieldSpeech() -> (prefix: [String], text: String?) { ([], nil) }
     /// Sounds to play before the text (element kinds set to "tone"), collected by the last controlFieldSpeech.
     public var pendingTones: [() -> Void] = []
+    // List boundaries precede the content; item positions follow it, independently of role ordering.
+    public var pendingListPrefix: [String] = []
+    public var pendingListSuffix: [String] = []
 
     // MARK: Units
 
@@ -302,23 +325,20 @@ open class TextInfo {
     /// at the previous unit's end, including when Foundation excludes inter-sentence spaces.
     /// Keep UTF-16 indices: these are accessibility offsets, not Swift character counts.
     package static func webSentenceOffsets(in paragraph: NSString, base: Int, at offset: Int) -> (Int, Int) {
-        let length = paragraph.length
-        guard length > 0 else { return (base, base) }
-        let local = min(max(offset - base, 0), length - 1)
-        var start = 0
-        var end = length
-        var first = true
-        paragraph.enumerateSubstrings(in: NSRange(location: 0, length: length), options: [.bySentences, .substringNotRequired]) { _, range, _, stop in
-            if first { first = false; return }
-            if range.location > local {
-                end = range.location
-                stop.pointee = true
-            } else if range.location > start {
-                start = range.location
-            }
+        SentenceIndex(paragraph, base: base).range(at: offset)
+    }
+
+    /// Cache only one paragraph and validate its current text, including same-length edits. This keeps
+    /// sentence parsing linear across Read All without retaining a document or trusting stale AX text.
+    package func readingSentenceOffsets(start: Int, end: Int, at offset: Int) -> (Int, Int)? {
+        let paragraph = textRange(start, end) as NSString
+        guard paragraph.length == end - start else { readingSentences = nil; return nil }
+        if let cached = readingSentences, cached.start == start, cached.end == end, cached.text.isEqual(to: paragraph as String) {
+            return cached.index.range(at: offset)
         }
-        // Leading whitespace belongs to the first sentence, not a separate stop.
-        return (base + start, base + end)
+        let index = SentenceIndex(paragraph, base: start)
+        readingSentences = paragraph.length <= 262_144 && index.boundaries.count <= 16_384 ? (start, end, paragraph, index) : nil
+        return index.range(at: offset)
     }
 
     open func sentenceOffsets(_ offset: Int) -> (Int, Int) {
@@ -332,9 +352,12 @@ open class TextInfo {
         return found ?? (ps, pe)
     }
 
-    /// The paragraph containing an offset, including its terminating break (NVDA's paragraph unit).
-    /// What say all reads at a time: a paragraph, unless a kind of text knows better (browse mode).
-    open func readingChunkOffsets(_ offset: Int) -> (Int, Int) { paragraphOffsets(offset) }
+    /// Read All follows sentences inside a real paragraph. Partitioning keeps inter-sentence whitespace with
+    /// a neighbour, and a heading without punctuation still ends at its paragraph break (21 Dec 2026).
+    open func readingChunkOffsets(_ offset: Int) -> (Int, Int) {
+        let (start, end) = paragraphOffsets(offset)
+        return readingSentenceOffsets(start: start, end: end, at: offset) ?? (offset, offset)
+    }
     open func paragraphOffsets(_ offset: Int) -> (Int, Int) {
         let n = storyLength()
         let radius = 4000
@@ -376,7 +399,11 @@ open class TextInfo {
         start = s; end = e
     }
 
-    open func copy() -> Self { Self(obj: obj, start: start, end: end) }
+    open func copy() -> Self {
+        let result = Self(obj: obj, start: start, end: end)
+        result.readingSentences = readingSentences
+        return result
+    }
 
     public func compareEndPoints(_ other: TextInfo, _ which: EndPointComparison) -> Int {
         let a: Int, b: Int
@@ -557,12 +584,26 @@ open class AXTextInfo: TextInfo {
         return Self.format(from: a.attributes(at: 0, effectiveRange: nil))
     }
 
+    public func selectedFormattingDescriptions() -> [String]? {
+        guard !isCollapsed, end - start <= 50_000,
+              let a = textElement.param(kAXAttributedStringForRangeParameterizedAttribute, axRangeValue(start, end - start)) as? NSAttributedString,
+              a.length == end - start else { return nil }
+        var values: [String] = []
+        a.enumerateAttributes(in: NSRange(location: 0, length: a.length)) { attrs, _, stop in
+            let description = Self.format(from: attrs).detailedDescription
+            if !values.contains(description) { values.append(description) }
+            if values.count >= 8 { stop.pointee = true }
+        }
+        return values
+    }
+
     /// A run's formatting from its accessibility attributes (one character's, or a whole run's).
     public static func format(from attrs: [NSAttributedString.Key: Any]) -> FormatField {
         var f = FormatField()
         if let font = attrs[NSAttributedString.Key("AXFont")] as? [String: Any] {
             f.fontName = font["AXFontFamily"] as? String ?? font["AXFontName"] as? String
-            if let size = font["AXFontSize"] as? NSNumber { f.fontSize = size.intValue }
+            f.fontStyle = font["AXFontName"] as? String
+            if let size = font["AXFontSize"] as? NSNumber { f.fontSize = size.intValue; f.fontSizeValue = size.doubleValue }
             if let name = (font["AXFontName"] as? String)?.lowercased() {
                 if name.contains("bold") { f.bold = true }
                 if name.contains("italic") || name.contains("oblique") { f.italic = true }
@@ -577,12 +618,34 @@ open class AXTextInfo: TextInfo {
         if let m = attrs[NSAttributedString.Key("AXMarkedMisspelled")] as? NSNumber, m.boolValue { f.misspelled = true }
         if attrs[NSAttributedString.Key("AXLink")] != nil { f.link = true }
         f.language = attrs[NSAttributedString.Key("AXLanguage")] as? String
-        if let c = attrs[NSAttributedString.Key("AXForegroundColor")], CFGetTypeID(c as CFTypeRef) == CGColor.typeID { f.colour = FormatField.name(ofColour: c as! CGColor) }
-        if let c = attrs[NSAttributedString.Key("AXBackgroundColor")], CFGetTypeID(c as CFTypeRef) == CGColor.typeID { f.background = FormatField.name(ofColour: c as! CGColor) }
+        if let c = attrs[NSAttributedString.Key("AXForegroundColor")], CFGetTypeID(c as CFTypeRef) == CGColor.typeID {
+            let colour = c as! CGColor; f.colour = FormatField.name(ofColour: colour)
+            f.colourValue = colour.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)?.components?.map { String(format: "%.6f", $0) }.joined(separator: ",")
+        }
+        if let c = attrs[NSAttributedString.Key("AXBackgroundColor")], CFGetTypeID(c as CFTypeRef) == CGColor.typeID {
+            let colour = c as! CGColor; f.background = FormatField.name(ofColour: colour)
+            f.backgroundValue = colour.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)?.components?.map { String(format: "%.6f", $0) }.joined(separator: ",")
+        }
+        f.headingLevel = (attrs[NSAttributedString.Key("AXHeadingLevel")] as? NSNumber)?.intValue
         if let sup = attrs[NSAttributedString.Key("AXSuperscript")] as? NSNumber { f.superscript = sup.intValue }
         if let a = attrs[NSAttributedString.Key("AXTextAlignment")] as? NSNumber {
             f.alignment = ["left", "right", "centre", "justified"][safe: a.intValue]   // NSTextAlignment's order
         }
+        for (key, label) in [("AXLineSpacing", "line spacing"), ("AXParagraphSpacing", "space after"), ("AXParagraphSpacingBefore", "space before"), ("AXHeadIndent", "left indent"), ("AXTailIndent", "tail indent"), ("AXFirstLineHeadIndent", "first line indent")] {
+            if let v = attrs[NSAttributedString.Key(key)] as? NSNumber { f.paragraphDetail.append("\(label) \(v) points") }
+        }
+        if let style = (attrs[NSAttributedString.Key("AXParagraphStyle")] ?? attrs[.paragraphStyle]) as? NSParagraphStyle {
+            // Cocoa editors expose semantic heading levels on the paragraph style, without AXHeadingLevel.
+            if f.headingLevel == nil, (1...9).contains(style.headerLevel) { f.headingLevel = style.headerLevel }
+            f.alignment = ["left", "right", "centre", "justified", "natural"][safe: style.alignment.rawValue]
+            if !style.textLists.isEmpty { f.paragraphDetail.append("list level \(style.textLists.count)") }
+            f.paragraphDetail.append("line spacing \(style.lineSpacing) points")
+            f.paragraphDetail.append("space before \(style.paragraphSpacingBefore), space after \(style.paragraphSpacing) points")
+            f.paragraphDetail.append("left indent \(style.headIndent), first line indent \(style.firstLineHeadIndent) points")
+            if style.baseWritingDirection == .rightToLeft { f.paragraphDetail.append("right to left") }
+            else if style.baseWritingDirection == .leftToRight { f.paragraphDetail.append("left to right") }
+        }
+        if let custom = attrs[NSAttributedString.Key("AXCustom")] as? [String] { f.paragraphDetail.append(contentsOf: custom) }
         return f
     }
 }

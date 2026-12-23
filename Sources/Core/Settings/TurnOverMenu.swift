@@ -86,7 +86,7 @@ public final class TurnOverMenu {
 
     public func open() {
         listGeneration += 1
-        let title = String(localized: "TurnOver menu", comment: "The TurnOver menu, as it opens")
+        let title = String(localized: "Nibras menu", comment: "The TurnOver menu, as it opens")
         stack = [(title, rootItems(), 0)]
         isOpen = true
         Speech.cancel()
@@ -136,6 +136,7 @@ public final class TurnOverMenu {
     private var typeaheadAt = Date.distantPast
 
     public func close() {
+        BrailleCommands.cancelCapture()
         isOpen = false
         listGeneration += 1
         stack.removeAll()
@@ -308,6 +309,7 @@ public final class TurnOverMenu {
             showRotorKind()
             return
         }
+        BrailleCommands.cancelCapture()
         if filterKey(g) { return }
         guard var top = stack.last else { return }
         let n = top.items.count
@@ -391,33 +393,33 @@ public final class TurnOverMenu {
     private func rootItems() -> [MenuItem] {
         var items: [MenuItem] = []
         if let app = thisAppItem() { items.append(app) }
-        items.append(MenuItem("Settings", .action { SettingsBridge.open() }, hint: "Every setting, in a window with sections down the side"))
-        items.append(MenuItem("Keys", .submenu { self.keysItems() }, hint: "Every shortcut here, keyboard help, and your own keys"))
+        items.append(MenuItem("Preferences", .submenu { self.settingsItems() }))
         items.append(MenuItem("Tools", .submenu { self.toolItems() }, hint: "The apps TurnOver reads, the VoiceOver settings copy, feedback, force quit, plugins"))
-        items.append(MenuItem("Help", .submenu { self.helpItems() }, hint: "The guide, about TurnOver, updates and previous builds"))
-        items.append(Self.supportItem)
+        items.append(MenuItem("Help", .submenu { self.helpItems() }, hint: "About Nibras, commands and custom builds"))
+        if let restart = relaunch { items.append(MenuItem("Restart Nibras", .action { restart() })) }
+
         items.append(contentsOf: extraItems)
         // Your developer build beside the published TurnOver (issue 248, 7 Nov 2026): shown only when the other is installed.
         if let item = DeveloperSwitch.menuItem { items.append(item) }
-        items.append(MenuItem("Quit TurnOver", .action { Speech.speakMessage(String(localized: "TurnOver quitting", comment: "TurnOver is about to quit")); DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { (TurnOverMenu.shared.quit ?? { NSApp.terminate(nil) })() } },
+        items.append(MenuItem("Quit Nibras", .action { Speech.speakMessage(String(localized: "TurnOver quitting", comment: "TurnOver is about to quit")); DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { (TurnOverMenu.shared.quit ?? { NSApp.terminate(nil) })() } },
                               hint: "VoiceOver takes over everywhere. Command Control Period starts TurnOver again"))
         return items
     }
 
     /// Help: what is new to try, about, then the guide, updates, previous builds and uninstall (aboutItems, set by the app).
     private func helpItems() -> [MenuItem] {
-        var items: [MenuItem] = []
+        var items: [MenuItem] = [MenuItem("Commands reference", .action { GlobalCommands.openShortcutsList() }), MenuItem("Input help", .action { InputManager.toggleInputHelp() })]
         // Help make TurnOver (9 Nov 2026): the welcome's page about the ways to help, again, its button opening GitHub.
-        if HelpMakeTurnOver.show != nil {
+        if false, HelpMakeTurnOver.show != nil {
             items.append(MenuItem("Help make TurnOver", .action { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated { HelpMakeTurnOver.show?() } } },
                                   hint: "The ways to help, from telling us what works to writing code, and TurnOver on GitHub"))
         }
-        if let l = NewToTry.latest { items.append(MenuItem("What to test in build \(String(describing: l.build))", .submenu { NewToTry.menuItems() })) }
-        items.append(MenuItem("About TurnOver", .action {
+        if false, let l = NewToTry.latest { items.append(MenuItem("What to test in build \(String(describing: l.build))", .submenu { NewToTry.menuItems() })) }
+        items.append(MenuItem("About Nibras", .action {
             let version = String(describing: Edition.version), build = String(describing: Edition.build)
             Speech.speakMessage(Coexist.on
-                ? String(localized: "TurnOver \(version), build \(build), a screen reader for the Mac. It reads the apps you give it under Tools; with CoExist on, VoiceOver reads the rest. Feature requests and bug reports through GitHub.", comment: "About TurnOver")
-                : String(localized: "TurnOver \(version), build \(build), a screen reader for the Mac. It reads the apps you give it under Tools. Feature requests and bug reports through GitHub.", comment: "About TurnOver"))
+                ? String(localized: "Nibras \(version), build \(build), a screen reader for the Mac. It reads the apps you give it under Tools; with CoExist on, VoiceOver reads the rest. Feature requests and bug reports through GitHub.", comment: "About TurnOver")
+                : String(localized: "Nibras \(version), build \(build), a screen reader for the Mac. It reads the apps you give it under Tools. Feature requests and bug reports through GitHub.", comment: "About TurnOver"))
         }))
         items.append(contentsOf: aboutItems)
         return items
@@ -521,10 +523,23 @@ public final class TurnOverMenu {
             }
             // Help improve this app (7 Nov 2026): tell the project what's wrong, build the app's module with your own AI
             // or by hand, or ask for a building block. It took over from Ask for this app to be tuned, which emailed.
-            items.append(MenuItem("Help improve \(name)", .submenu { HelpImprove.menuItems(pid: pid, name: name) },
-                                  hint: "Tell the project what's wrong, build \(name)'s module with your AI or by hand, or ask for something TurnOver needs"))
+
             return items
         })
+    }
+
+    private func settingsItems() -> [MenuItem] {
+        [MenuItem("Settings Centre", .action { SettingsBridge.open() }),
+         MenuItem("Input Gestures", .submenu { [
+            MenuItem("Keyboard commands", .submenu { self.userKeyItems() }),
+            MenuItem("Braille commands", .submenu { BrailleCommands.settingsItems() }),
+            MenuItem("Trackpad, mouse and gestures", .action { SettingsBridge.open(section: "Trackpad and mouse") })
+         ] }),
+         MenuItem("Speech pronunciation dictionary", .submenu { PersonalUtilities.pronunciationMenu() }),
+         MenuItem("Configuration profiles", .action { SettingsProfiles.openChooser() }),
+         MenuItem("Backup and Restore", .submenu { PersonalBackup.menu() }),
+         MenuItem("Save configuration", .action { config.save(); Speech.speakMessage("Configuration saved") }),
+         Self.copyVoiceOverItem]
     }
 
     private func keysItems() -> [MenuItem] {
@@ -550,39 +565,62 @@ public final class TurnOverMenu {
         var items: [MenuItem] = []
         if !Feedback.marks.isEmpty {
             let n = Feedback.marks.count
-            items.append(MenuItem(n == 1 ? "Send your 1 marked moment" : "Send your \(String(n)) marked moments", .action { Self.saveFeedback(includeSpeech: true) },
+            items.append(MenuItem(n == 1 ? "Save your 1 marked moment" : "Save your \(String(n)) marked moments", .action { Self.saveFeedback(includeSpeech: true) },
                                   hint: "The moments you marked, with what TurnOver said"))
             // Marks only went with a report, so they mounted up (13 on one Mac, a tester's too, 13 Oct 2026): forget them here.
             items.append(MenuItem(n == 1 ? "Forget the 1 marked moment" : "Forget the \(String(n)) marked moments", .action {
                 Feedback.clearMarks(); Speech.speakMessage(String(localized: "marked moments forgotten", comment: "Feedback: the marked moments cleared"))
             }, hint: "Starts the count again without sending anything"))
         }
-        items.append(MenuItem("Send a report with what TurnOver said", .action { Self.saveFeedback(includeSpeech: true) },
+        items.append(MenuItem("Save report with speech history", .action { Self.saveFeedback(includeSpeech: true) },
                               hint: "Best for finding a problem. It includes what TurnOver said in the last 15 minutes and around your marked moments, which may be the text of emails and pages you read"))
-        items.append(MenuItem("Send a report without what TurnOver said", .action { Self.saveFeedback(includeSpeech: false) },
+        items.append(MenuItem("Save report without speech history", .action { Self.saveFeedback(includeSpeech: false) },
                               hint: "Keeps what you were reading private"))
         return items
     }
 
     private func toolItems() -> [MenuItem] {
         var items: [MenuItem] = []
+        items.append(MenuItem("Reading macros", .submenu { ReadingMacros.menu() }))
+        items.append(MenuItem("Word count", .action {
+            if let s = ScriptHandler.findScript(named: "selectedTextStatistics"), let g = KeyboardGesture(identifier: "kb:turnover+f") {
+                ScriptHandler.clearLastScript(); ScriptHandler.executeScript(s, gesture: g)
+            }
+        }))
+        items.append(MenuItem("Instant Translate", .submenu { [
+            MenuItem("Translate selected text", .action { PersonalUtilities.translate(clipboard: false) }),
+            MenuItem("Translate clipboard", .action { PersonalUtilities.translate(clipboard: true) }),
+            MenuItem("Toggle live text translation", .action { PersonalUtilities.toggleLive() })
+        ] }))
+        items.append(MenuItem("Hotspots", .action { PersonalBookmarks.manager() }))
+        items.append(MenuItem("Proofreading mode", .action { Proofreading.toggle() }))
+        items.append(MenuItem("Prayer times", .submenu { [
+            MenuItem("Next prayer", .action { PrayerTimes.report(all:false) }),
+            MenuItem("Today's prayer times", .action { PrayerTimes.report(all:true) })
+        ] }))
+        items.append(MenuItem("Weather", .submenu { [
+            MenuItem("Current weather", .action { PersonalWeather.shared.report(0) }),
+            MenuItem("Hourly forecast", .action { PersonalWeather.shared.report(1) }),
+            MenuItem("Seven day forecast", .action { PersonalWeather.shared.report(2) })
+        ] }))
+        items.append(MenuItem("Advanced OCR", .submenu { [
+            MenuItem("Current window", .action { ScreenRecognition.shared.recognize() }),
+            MenuItem("Main display", .action { ScreenRecognition.shared.recognizeScope(1) }),
+            MenuItem("Focused object", .action { ScreenRecognition.shared.recognizeScope(2) }),
+            MenuItem("Import PDF, image or saved OCR text", .action { ScreenRecognition.shared.importDocument() }),
+            MenuItem("Cancel document recognition", .action { ScreenRecognition.shared.cancelFileRecognition() }),
+            MenuItem("Clipboard image", .action { ScreenRecognition.shared.recognizeClipboard() }),
+            MenuItem("Copied image or PDF file", .action { ScreenRecognition.shared.recognizeCopiedFile() })
+        ] }))
         if config.applications.perAppReaders {
             items.append(MenuItem("Apps TurnOver reads", .submenu { self.applicationItems() }, hint: "Which apps TurnOver reads, and which VoiceOver reads (readers per app, Settings, Experimental)"))
         }
         items += [
-            Self.copyVoiceOverItem,
-            MenuItem("Send feedback", .submenu { self.feedbackItems() }, hint: "A report in TurnOver's reports folder, and the problem form on GitHub"),
+            MenuItem("Save diagnostic report", .submenu { self.feedbackItems() }, hint: "Save a local report for troubleshooting"),
             MenuItem("Force quit an app", .action { ForceQuit.open() }, hint: "Lists the apps that are running; the Mac's own window is silent while TurnOver reads"),
         ]
         if let h = handOverItem { items.append(h) }
-        if Edition.includesPlugins { items.append(MenuItem("Plugins", .submenu { self.pluginItems() }, hint: "Make, install and reload plugins")) }
-        if Trackpad.available {
-            items.append(MenuItem("Gesture control", .toggle(get: { Trackpad.controlOn }, set: { Trackpad.set($0) }), hint: "The trackpad's gestures: VoiceOver's, or NVDA's in the Windows style. Also Command Control Comma, G"))
-        }
-        // 2 Dec 2026: Mouse tracking moved here from Verbosity, next to Gesture control (Oliver: "a setting for trackpad and mouse").
-        items.append(MenuItem("Mouse tracking", .toggle(get: { config.presentation.mouseTracking }, set: { config.presentation.mouseTracking = $0; MouseTracking.refresh() }), hint: "Reads what is under the mouse pointer as it moves"))
-        // Until the Settings window has a Braille section (a contributor's, 21 Oct 2026), braille stays here.
-        items.append(MenuItem("Braille", .submenu { self.brailleItems() }, hint: "Until braille has its section in Settings"))
+        if Edition.includesPlugins { items.append(MenuItem("Add-on Manager", .submenu { self.pluginItems() }, hint: "Make, install and reload add-ons and existing plugins")) }
         return items
     }
 
@@ -595,11 +633,7 @@ public final class TurnOverMenu {
                 let name = zip.deletingPathExtension().lastPathComponent
                 let where_ = includeSpeech ? String(localized: "Report saved in TurnOver's reports folder, open in Finder, as \(name). It includes what TurnOver said, which may be the text of emails and pages: issues are public, so attach it only if nothing private was read.", comment: "Feedback: where the report is, with speech; %@ is its name")
                     : String(localized: "Report saved on your Desktop, as \(name).", comment: "Feedback: where the report is; %@ is its name")
-                if Feedback.compose(with: zip, includesSpeech: includeSpeech) {
-                    Speech.speakMessage(String(localized: "\(where_) TurnOver's problem form is open in your browser: say what happened, and drag the report in if you like.", comment: "Feedback: %@ says where the report is"))
-                } else {
-                    Speech.speakMessage(String(localized: "\(where_) Report the problem at github.com/TurnOver-For-Mac/turnover/issues.", comment: "Feedback: %@ says where the report is"))
-                }
+                Speech.speakMessage(where_)
             } catch {
                 Speech.speakMessage(String(localized: "Could not save the report: \(error.localizedDescription)", comment: "Feedback: %@ is the error"))
             }
@@ -633,14 +667,15 @@ public final class TurnOverMenu {
             items.append(MenuItem("NVDA add-ons", .submenu { NVDAStoreMenu.items() }, hint: "Find an add-on in NVDA's store and convert it into a draft plugin for your own AI tool or you to finish. Asks NVDA's store only after you agree"))
         }
         items.append(MenuItem("Open the plugin guide", .action { DispatchQueue.main.async { PluginAI.openGuide() } }))
-        if Trackpad.available {
-            items.append(MenuItem("Gesture control", .toggle(get: { Trackpad.controlOn }, set: { Trackpad.set($0) }), hint: "The trackpad's gestures: VoiceOver's, or NVDA's in the Windows style. Also Command Control Comma, G; or hold the TurnOver key and turn two fingers, clockwise for on"))
-        }
-        // 2 Dec 2026: Mouse tracking moved here from Verbosity, next to Gesture control (Oliver: "a setting for trackpad and mouse").
-        items.append(MenuItem("Mouse tracking", .toggle(get: { config.presentation.mouseTracking }, set: { config.presentation.mouseTracking = $0; MouseTracking.refresh() }), hint: "Reads what is under the mouse pointer as it moves"))
         if PluginTry.anyConsent {
             items.append(MenuItem("Stop AIs trying keys", .action { PluginTry.revokeAll() }, hint: "Making a plugin let an AI try keys in that app for three hours; this ends it now"))
         }
+        items.append(MenuItem("Install add-on package by path", .action { DispatchQueue.main.async { PluginAI.installAddonPackage() } }, hint: "Type the path to the downloaded archive"))
+        items.append(MenuItem("Install copied add-on package", .action { DispatchQueue.main.async { PluginAI.installCopiedAddon() } }, hint: "Copy the archive in Finder or copy its full path first"))
+        items.append(MenuItem("Enable JavaScript add-ons on next launch", .toggle(get: { UserDefaults.standard.bool(forKey: "pluginScripts") }, set: { value in
+            UserDefaults.standard.set(value, forKey: "pluginScripts")
+            Speech.speakMessage("Restart TurnOver to apply this setting. Each script still needs its own approval.")
+        })))
         items.append(MenuItem("Install my plugin from its folder", .action { DispatchQueue.main.async { PluginAI.installStarter() } }, hint: "The starter folder you are writing in"))
         items.append(MenuItem("Install a plugin from the clipboard", .action { DispatchQueue.main.async { PluginAI.installFromClipboard() } }))
         items.append(MenuItem("Reload plugins", .action {
@@ -677,6 +712,11 @@ public final class TurnOverMenu {
                     ]
                     // With plugin scripts on (stage B, 16 Nov 2026): the plugin's options, and who to tell about a problem with it.
                     if Edition.includesPluginScripts { sub += ScriptPlugins.pluginItems(for: m) }
+                    if !shipped, FileManager.default.fileExists(atPath: PluginChecker.previousVersion(m.id).path) {
+                        sub.append(MenuItem("Restore previous add-on version", .action {
+                            PluginAI.install(folder: PluginChecker.previousVersion(m.id))
+                        }, hint: "Reinstall the previous package; scripts must still be approved"))
+                    }
                     if !shipped { sub.append(MenuItem("Remove", .action { Self.removePlugin(at: folder, name: m.name) }, hint: "Moves it to the Trash; put it back from there to have it again")) }
                     return sub
                 }))
@@ -825,55 +865,6 @@ public final class TurnOverMenu {
         return bundle
     }
 
-    /// Braille: the table (macOS's own, the ones VoiceOver offers) and the word at the cursor.
-    private func brailleItems() -> [MenuItem] {
-        let current = BrailleOutput.tableIdentifier
-        var tables = TOBrailleTranslatorTables.forUser()
-        if tables.isEmpty { tables = [("", String(localized: "Computer braille", comment: "A braille table"))] }
-        return [
-            MenuItem("Bluetooth displays", .toggle(get: { config.braille.bluetooth }, set: {
-                config.braille.bluetooth = $0
-                if $0 { Speech.speakMessage(String(localized: "Looking for a paired braille display. macOS may ask whether TurnOver can use Bluetooth.", comment: "Bluetooth braille displays turned on")); BrailleDisplays.shared.lookNow() }
-            })),
-            MenuItem("Braille table", .submenu {
-                @MainActor func item(_ t: (id: String, name: String)) -> MenuItem {
-                    MenuItem(verbatim: t.id == current ? String(localized: "\(t.name), current", comment: "The braille table in use") : t.name, .select {
-                        config.braille.table = t.id; config.save(); Braille.refreshSoon()
-                        Speech.speakMessage(t.name)
-                    })
-                }
-                return tables.map(item) + [MenuItem("Other languages", .submenu {
-                    TOBrailleTranslatorTables.otherLanguages().map { lang in MenuItem(verbatim: lang.language, .submenu { lang.tables.map(item) }) }
-                })]
-            }),
-            MenuItem("Typing on the braille keyboard", .cycle(options: [String(localized: "contracted, a word at a time", comment: "A choice in the TurnOver menu"), String(localized: "uncontracted, letter by letter", comment: "A choice in the TurnOver menu")],
-                get: { config.braille.contractedInput ? 0 : 1 }, set: { config.braille.contractedInput = $0 == 0 })),
-            MenuItem("Speak braille typing", .cycle(options: [String(localized: "words", comment: "A choice in the TurnOver menu"), String(localized: "characters", comment: "A choice in the TurnOver menu"), String(localized: "characters and words", comment: "A choice in the TurnOver menu"), String(localized: "off", comment: "A choice in the TurnOver menu")],
-                get: { ["words", "characters", "both", "off"].firstIndex(of: config.braille.inputEcho) ?? 0 },
-                set: { config.braille.inputEcho = ["words", "characters", "both", "off"][$0] })),
-            MenuItem("Messages", .submenu { [
-                MenuItem("Messages on the display", .cycle(options: [String(localized: "for a time", comment: "A choice in the TurnOver menu"), String(localized: "until a key is pressed", comment: "A choice in the TurnOver menu"), String(localized: "off", comment: "A choice in the TurnOver menu")],
-                    get: { ["timeout", "indefinitely", "off"].firstIndex(of: config.braille.showMessages) ?? 0 },
-                    set: { config.braille.showMessages = ["timeout", "indefinitely", "off"][$0] })),
-                MenuItem("How long", .number(get: { Double(config.braille.messageSeconds) }, set: { config.braille.messageSeconds = Int($0) },
-                    step: 1, min: 1, max: 30, format: { Int($0.rounded()) == 1 ? String(localized: "1 second", comment: "A time") : String(localized: "\(Int($0.rounded())) seconds", comment: "A time") }), hint: "For each display's width of message"),
-            ] }),
-            MenuItem("Keep words whole", .toggle(get: { config.braille.wordWrap }, set: { config.braille.wordWrap = $0; Braille.refreshSoon() }), hint: "A word is not split across the end of the display"),
-            MenuItem("Cursor", .submenu { [
-                MenuItem("Show the cursor", .toggle(get: { config.braille.showCursor }, set: { config.braille.showCursor = $0; Braille.refreshSoon() })),
-                MenuItem("Blink", .toggle(get: { config.braille.blinkCursor }, set: { config.braille.blinkCursor = $0; Braille.refreshSoon() })),
-                MenuItem("Blink rate", .number(get: { Double(config.braille.blinkRateMs) }, set: { config.braille.blinkRateMs = Int($0) },
-                    step: 100, min: 200, max: 2000, format: { String(localized: "\(String(Int($0.rounded()))) milliseconds", comment: "A time") })),
-                MenuItem("Shape", .cycle(options: [String(localized: "dots 7 and 8", comment: "A choice in the TurnOver menu"), String(localized: "dot 8", comment: "A choice in the TurnOver menu"), String(localized: "all dots", comment: "A choice in the TurnOver menu")],
-                    get: { ["78", "8", "all"].firstIndex(of: config.braille.cursorShape) ?? 0 },
-                    set: { config.braille.cursorShape = ["78", "8", "all"][$0]; Braille.refreshSoon() })),
-                MenuItem("Selection with dots 7 and 8", .toggle(get: { config.braille.showSelection }, set: { config.braille.showSelection = $0; Braille.refreshSoon() })),
-            ] }),
-            MenuItem("Stop speech while panning", .toggle(get: { config.braille.interruptSpeechWhileScrolling }, set: { config.braille.interruptSpeechWhileScrolling = $0 })),
-            MenuItem("Show the word at the cursor uncontracted", .toggle(get: { config.braille.expandAtCursor }, set: { config.braille.expandAtCursor = $0; Braille.refreshSoon() })),
-        ]
-    }
-
     /// The keyboard commands editor (NVDA's Input Gestures; VoiceOver's Keyboard and NumPad Commanders).
     private func userKeyItems() -> [MenuItem] {
         var items = [
@@ -887,6 +878,24 @@ public final class TurnOverMenu {
                     ?? String(localized: "\(key) now goes to the application", comment: "A key taken away: %@ is the key"))
             } }),
         ]
+        items.append(MenuItem("Shortcut conflicts in this application", .action {
+            var objects: [ScriptableObject] = [GlobalCommands.shared]
+            if let pid = API.focusPid { objects.append(AppModuleHandler.shared.appModule(for: pid)) }
+            if let page = API.focusTreeInterceptor, !page.passThrough { objects.append(page) }
+            if let focus = API.focusObject { objects.append(focus) }
+            var bindings: [String: Set<String>] = [:]
+            for object in objects {
+                for (id, script) in object.allBindings where script.isAvailable?() != false {
+                    bindings[id, default: []].insert(script.brief)
+                }
+            }
+            let rows = bindings.keys.sorted().compactMap { id -> MenuItem? in
+                guard let names = bindings[id], names.count > 1 else { return nil }
+                return MenuItem(verbatim: UserGestures.spoken(id) + ": " + names.sorted().joined(separator: "; "), .action {})
+            }
+            if rows.isEmpty { Speech.speakMessage("No overlapping active bindings found") }
+            else { TurnOverMenu.shared.openChooser("Overlapping shortcuts, context may intentionally resolve these", items: rows) }
+        }))
         let mine = config.keyboard.userGestures.sorted { $0.key < $1.key }
         if mine.isEmpty { items.append(MenuItem("No keys of your own yet", .action {})) }
         for (id, stored) in mine {
@@ -961,5 +970,59 @@ public final class TurnOverMenu {
                 get: { ["auto", "before", "after"].firstIndex(of: config.documentFormatting.roleOrder) ?? 0 },
                 set: { config.documentFormatting.roleOrder = ["auto", "before", "after"][$0] }), hint: "By keyboard style: after the words in the Mac style, before them in the Windows style"),
         ]
+    }
+}
+
+// Read-only command macros. No raw keystrokes, document text, typing or third-party handlers are stored.
+@MainActor enum ReadingMacros {
+    private static var recording: Int?
+    private static var commands: [String] = []
+    private static var playing = false
+    private static let reports: Set<String> = ["reportCurrentFocus","reportCurrentLine","reportCurrentWord","reportCurrentCharacter","reportCurrentSentence","reportCurrentParagraph","reportFormatting","reportDate","reportBattery","reportCaretLocation"]
+    private static let moves: Set<String> = ["moveByLine_back","moveByLine_forward","moveByWord_back","moveByWord_forward","moveByCharacter_back","moveByCharacter_forward","moveByParagraph_back","moveByParagraph_forward","moveByParagraph_back_nvda","moveByParagraph_forward_nvda","moveByItem_back","moveByItem_forward","startOfLine","endOfLine","topOfDocument","bottomOfDocument"]
+    private static func verified(_ name: String) -> Script? {
+        if reports.contains(name) { return GlobalCommands.shared.script(named: name) }
+        if moves.contains(name), let page = API.focusTreeInterceptor, !page.passThrough { return page.script(named: name) }
+        return nil
+    }
+    static func note(_ script: Script) {
+        guard recording != nil, !playing, commands.count < 40, !Speech.typingIntoSecretField,
+              verified(script.name) === script else { return }
+        commands.append(script.name)
+    }
+    private static func key(_ slot: Int) -> String { "nibras.readingMacro.\(slot)" }
+    static func menu() -> [MenuItem] {
+        if let slot = recording {
+            return [MenuItem("Save recorded commands", .action {
+                UserDefaults.standard.set(commands, forKey: key(slot)); recording = nil
+                Speech.speakMessage("Macro saved, \(commands.count) commands"); commands = []
+            }), MenuItem("Cancel recording", .action { recording = nil; commands = []; Speech.speakMessage("Recording cancelled") })]
+        }
+        return (1...5).map { slot in
+            let stored = UserDefaults.standard.stringArray(forKey: key(slot)) ?? []
+            return MenuItem("Macro \(slot), \(stored.count) commands", .submenu {
+                [MenuItem("Record", .action { recording = slot; commands = []; Speech.speakMessage("Recording reading commands. Use the reading commands, then Tools, Reading macros, Save.") }),
+                 MenuItem("Play", .action { start(stored) }),
+                 MenuItem("Clear", .action { UserDefaults.standard.removeObject(forKey: key(slot)); Speech.speakMessage("Macro cleared") })]
+            })
+        }
+    }
+    private static func start(_ names: [String]) {
+        guard !playing, !names.isEmpty, !Speech.typingIntoSecretField else { Speech.speakMessage("No macro available"); return }
+        playing = true
+        step(Array(names.prefix(40)), index: 0, keyAt: InputManager.lastKeyDownAt, pid: API.focusPid)
+    }
+    private static func step(_ names: [String], index: Int, keyAt: Date, pid: pid_t?) {
+        guard playing, InputManager.lastKeyDownAt == keyAt, API.focusPid == pid, !Speech.typingIntoSecretField else { playing = false; return }
+        guard index < names.count else { playing = false; Speech.speakMessage("Macro complete"); return }
+        guard let script = verified(names[index]), script.isAvailable?() != false,
+              let gesture = KeyboardGesture(identifier: "kb:f18") else {
+            playing = false; Speech.speakMessage("Macro command unavailable here"); return
+        }
+        ScriptHandler.clearLastScript()
+        ScriptHandler.executeScript(script, gesture: gesture)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            step(names, index: index + 1, keyAt: keyAt, pid: pid)
+        }
     }
 }

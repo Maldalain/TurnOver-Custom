@@ -7,6 +7,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// Focus VariBraille command, only for the five documented firmness levels; nil rejects other values.
+FOUNDATION_EXPORT NSData *_Nullable TOFocusFirmnessPacket(NSInteger percent);
+
 /// Releasing a display is distinct from asking for it: a driver may still be inside a poll, write or unload.
 typedef NS_ENUM(NSInteger, TOBrailleReleaseState) {
     TOBrailleReleaseStateOpen,
@@ -27,6 +30,18 @@ typedef NS_ENUM(NSInteger, TOBrailleReleaseState) {
 /// Displays paired with the Mac over Bluetooth whose names a driver lists (asks for Bluetooth permission once).
 /// Connecting takes a few seconds, on TurnOver's braille thread; the answer comes back on the main thread.
 + (void)detectBluetoothWithCompletion:(void (^)(TOAppleBrailleDisplay *_Nullable display))completion;
+/// Paired devices matching Apple's braille driver names; this does not open a connection.
++ (void)pairedDisplaysWithCompletion:(void (^)(NSArray<NSDictionary<NSString *, NSString *> *> *devices))completion;
+/// Add at most `limit` physical devices, skipping active/releasing/quarantined units. All I/O stays on the
+/// existing braille thread. Bluetooth addresses are explicit; an empty list never connects Bluetooth here.
++ (void)connectDisplaysWithAddresses:(NSArray<NSString *> *)addresses includeUSB:(BOOL)includeUSB
+                         excluding:(NSArray<NSString *> *)excluded limit:(NSInteger)limit
+                        completion:(void (^)(NSArray<TOAppleBrailleDisplay *> *displays, NSString *report))completion;
+/// Invalidate discovery and wait for its I/O to finish, then release undelivered handles before handover.
+/// No callback waits for main. As with close, a hung private driver can keep this wait pending.
++ (void)cancelPendingConnections;
+@property (readonly) NSString *connectionIdentifier;
+@property (readonly) NSString *deviceName;
 /// What happened on the last Bluetooth look, for TurnOver's log.
 @property (class, readonly) NSString *lastBluetoothReport;
 @property (readonly) NSString *modelIdentifier;   // "com.apple.scrod.braille.driver.humanware.vario.ultra.20"
@@ -35,6 +50,9 @@ typedef NS_ENUM(NSInteger, TOBrailleReleaseState) {
 @property (readonly) BOOL isLoaded;
 /// Connected over Bluetooth.
 @property (readonly) BOOL isBluetooth;
+/// Experimental: send a Focus VariBraille command on the owning braille thread. Sent means transport success,
+/// not a device acknowledgement. No connection is opened, no firmware is changed, and nothing runs automatically.
+- (void)applyFocusFirmnessPercent:(NSInteger)percent completion:(void (^)(BOOL sent, NSString *detail))completion;
 /// Cells as ISO 11548-1 bytes (dot n is bit n-1).
 - (BOOL)writeCells:(NSData *)cells;
 /// The same without waiting: written on the braille thread, frames sent faster than the display takes them give way

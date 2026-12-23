@@ -102,7 +102,7 @@ nonisolated package struct WebBufferCollection: Sendable {
             // A provider-specific attribute list must not exclude the structure and labels needed to read its
             // children. Ignore surplus metadata instead of ending the entire document (review, 6 Nov 2026).
             let priority = [kAXRoleAttribute, kAXSubroleAttribute, kAXChildrenAttribute, kAXValueAttribute, kAXTitleAttribute,
-                            kAXDescriptionAttribute, kAXParentAttribute, kAXWindowAttribute, kAXTitleUIElementAttribute]
+                            kAXDescriptionAttribute, kAXParentAttribute, kAXWindowAttribute, kAXTitleUIElementAttribute, "AXVisited"]
             let first = priority.filter { names.contains($0) }
             var wanted = first + names.filter { !first.contains($0) }.prefix(max(0, limits.attributes - first.count))
             let subrole = knownSubrole ?? element.string(kAXSubroleAttribute)
