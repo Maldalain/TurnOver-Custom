@@ -1,0 +1,4632 @@
+{
+  "edition": "2026.1 RC10",
+  "bundle_version": "2026.1.14",
+  "baseline": "2026.1 RC9.2",
+  "archive_sha256": "d18ac15d86ae2a82237558f64d900e8674f0e58ba3086666d76bf641c9f1add1",
+  "files": {
+    ".github/CODEOWNERS": {
+      "sha256": "f465ad26d7c9e380289ecb48c814e49257f72caa140cca84ad5d76be21c00643",
+      "mode": 420
+    },
+    ".github/FUNDING.yml": {
+      "sha256": "ed1ea65711922f34f64a03b3fb15ce3a7814fb393fc8a5edc1af7fc87217dfa1",
+      "mode": 420
+    },
+    ".github/ISSUE_TEMPLATE/building-block.yml": {
+      "sha256": "71b11a5aca81fb9b970a4d7dde5d8e1da7b5172d0a0a00da412b1c87ff708177",
+      "mode": 420
+    },
+    ".github/ISSUE_TEMPLATE/config.yml": {
+      "sha256": "773a013e243a6cfd06c2a1c7092f32ed0acc06ef5b8f28da0286f5b5e27d2aea",
+      "mode": 420
+    },
+    ".github/ISSUE_TEMPLATE/idea.yml": {
+      "sha256": "c9d828088e05691a4ffdd7b3adf1b56106da6f60019ac6e09608592ea3bc5f9c",
+      "mode": 420
+    },
+    ".github/ISSUE_TEMPLATE/problem.yml": {
+      "sha256": "13e9b4d7fd29e8f1474ae3918890994ac7c54ebed881de592734e02c58f1ef84",
+      "mode": 420
+    },
+    ".github/ISSUE_TEMPLATE/share-a-fix.yml": {
+      "sha256": "960ed2ac5593cc4de4d815922b1583792395a1a86b91fe4d0da5cdb93b4f7fbe",
+      "mode": 420
+    },
+    ".github/ISSUE_TEMPLATE/work-on-an-app.yml": {
+      "sha256": "0d471ade2abd2eb032388a88bf1cf384c1f2866916f4916fd4eb7052d1f229fc",
+      "mode": 420
+    },
+    ".github/fence-maintainers.txt": {
+      "sha256": "71cfd441b3107b22bb087f95613323995137e9ca02ce38fbee2efac4edb1f1b2",
+      "mode": 420
+    },
+    ".github/nibras/apply-rc5.sh": {
+      "sha256": "1db8012a43e6a657602fbfad911177566e8ba30dc5c2a2ce97690e18cbaf6b5a",
+      "mode": 493
+    },
+    ".github/workflows/.github/workflows/editor-tools.yml": {
+      "sha256": "eaad7a6b54be0204fca60df7699f82f29e6ce3c711150beb42aef2f3bba396f6",
+      "mode": 420
+    },
+    ".github/workflows/Nibras-2026.1-RC2-Workflow.yml": {
+      "sha256": "1676f8a5621d1c821007bfed7729936e773ea113d3c511e5cedea5f9b31d1d71",
+      "mode": 420
+    },
+    ".github/workflows/build.yml": {
+      "sha256": "0c9ded7d56a1dac0308c12a1ffaf2c669328f4147fd69e9bc697641ba4eaa9d6",
+      "mode": 420
+    },
+    ".github/workflows/editor-tools.yml": {
+      "sha256": "8eb34bf76502589b8d057caddf624d83cbd133dc25873cb6f2044d605d2cfe1c",
+      "mode": 420
+    },
+    ".github/workflows/editor-tools.ymlpbcopy < \"$HOME/Downloads/TurnOver-Editor-Tools-Workflow.yml\"": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "mode": 420
+    },
+    ".github/workflows/module-fence.yml": {
+      "sha256": "6b73e4b278327de098194f86f523dca5a23432c7cffcd42fa722939314ffcc9c",
+      "mode": 420
+    },
+    ".github/workflows/nibras-rc2.yml": {
+      "sha256": "1676f8a5621d1c821007bfed7729936e773ea113d3c511e5cedea5f9b31d1d71",
+      "mode": 420
+    },
+    ".github/workflows/nibras-rc3.yml": {
+      "sha256": "2265b7006f5dfaea32d0778446f83fee0fe69ecc5eb3dbba328e3cb006812253",
+      "mode": 420
+    },
+    ".github/workflows/nibras-rc4.yml": {
+      "sha256": "ea94f97ac70f8b4c45a2d417eb57ae6fa44359c6e457e228d7f627c136e85d73",
+      "mode": 420
+    },
+    ".github/workflows/nibras-rc5.yml": {
+      "sha256": "f33546130d4432d7938e73bfbd3856f245ab26ae25fbdb4d86f53035b52bfb6a",
+      "mode": 420
+    },
+    ".github/workflows/nibras-rc6.yml": {
+      "sha256": "8a224be634f4c86e175778964b33a45d9ce8b0b9fc48445539a5009f939046c2",
+      "mode": 420
+    },
+    ".github/workflows/nibras-rc7.yml": {
+      "sha256": "da3d6fcc33fa4a290b82774e073fcca89d2d9af14ea201e1f16e2e8cd6617eac",
+      "mode": 420
+    },
+    ".gitignore": {
+      "sha256": "4fd4bc4d6727ff236f88b70da35483fdff91f3886a6913c447c3304505881a3f",
+      "mode": 420
+    },
+    "AGENTS.md": {
+      "sha256": "d54ff17d5504e415086903bf0925f904b7aeb7d2f9bf59564e43931476790eef",
+      "mode": 420
+    },
+    "AI-CONTRIBUTOR.md": {
+      "sha256": "51345a6a272ce7577242db15fcbe4d195fdc97dbc8fb0c7cc055e916018ba342",
+      "mode": 420
+    },
+    "ARCHITECTURE.md": {
+      "sha256": "047f88c992da7fa910e590c3db3c21ea9cea735c970b1e083c8249bd9d924bdc",
+      "mode": 420
+    },
+    "CHANGELOG.md": {
+      "sha256": "c1c273d858c78db6ab23e0d86a85ea167e4ec31066f508741a3623282fb9c42f",
+      "mode": 420
+    },
+    "CLAUDE.md": {
+      "sha256": "918b1c90559355ef78f33fdf3562f2b021ef8bdfd8a5c8415e5decd44934de55",
+      "mode": 420
+    },
+    "CODE_OF_CONDUCT.md": {
+      "sha256": "9fec5ea7b0395bd0cbed89bbc13af89a6a6465640ba28a98f88fa84acb2a8207",
+      "mode": 420
+    },
+    "CONTRIBUTING.md": {
+      "sha256": "06ffb23a2fb8fc6864aac0b8a704201c5755b563562611cbbc7399e211ef42bd",
+      "mode": 420
+    },
+    "CUSTOM-BUILD-README.txt": {
+      "sha256": "d8faa0e9b7cb3012939e692bc97528c2aca7969b9bdeef666cc1f7ca15f7ab22",
+      "mode": 420
+    },
+    "Guides/00-how-to-use-turnover.md": {
+      "sha256": "4b79532b63f914fc8bfd4d0b1fb671bb43c9a659cd3bd86735c71267af33bda9",
+      "mode": 420
+    },
+    "Guides/01-getting-started.md": {
+      "sha256": "37238b7dc0f75815c0ec6bf510153241f813b1c9aa3bf303c1d4105d635aeb6b",
+      "mode": 420
+    },
+    "Guides/02-the-turnover-layer.md": {
+      "sha256": "693aa1f2ce33d8643f730bbe2af9f7f15698ece5bea16fb0a1184b3c1f11ca2e",
+      "mode": 420
+    },
+    "Guides/03-reading-and-say-all.md": {
+      "sha256": "8c5eb916446bca0432946fad2afad8fb3273c866c1fde3c91cf4d2e59db9b2e5",
+      "mode": 420
+    },
+    "Guides/04-the-apps.md": {
+      "sha256": "fc55de88a9fd1aa53a8c5c2ad396faa71dfb3689202d3626894fc46cf966c82e",
+      "mode": 420
+    },
+    "Guides/05-keyboard-styles.md": {
+      "sha256": "8c3c42b9af5f89cb25b150cc491f0f3c9ddf65caf1c39e9f93045134ed2f8f64",
+      "mode": 420
+    },
+    "Guides/06-coexist.md": {
+      "sha256": "ebb57b493f2f361cdf4e5063585ad6cf54ec1b08cfc2a5ee5bbfa7042ef94901",
+      "mode": 420
+    },
+    "Guides/07-troubleshooting-and-feedback.md": {
+      "sha256": "a0d53f7b32e46586d627977a4f09dbe960963a9c9a72e8dee031a990c44e2d24",
+      "mode": 420
+    },
+    "Guides/08-privacy-and-security.md": {
+      "sha256": "461570bdd4f2e613ab3be5fba509e7aef7cbdaea564dfad33eeebe3fac2919b6",
+      "mode": 420
+    },
+    "Guides/09-keys-voiceover.md": {
+      "sha256": "a8445013b55245c6ba01abb538728e083e808d903ec96a514f2238b8c1f0d058",
+      "mode": 420
+    },
+    "Guides/10-keys-nvda.md": {
+      "sha256": "a29d3987d53a40bd7257cdfdca74e0202a88898591c8e6fd56ff161f7109ffa2",
+      "mode": 420
+    },
+    "Guides/11-keys-jaws.md": {
+      "sha256": "d683063f08681e73784b828772c4aaee8c37ceede6ff828df150ae2373c9e9ba",
+      "mode": 420
+    },
+    "Guides/12-plugins.md": {
+      "sha256": "a8395ab47061d3b2499d08dd2637b7a3027648455650fa0f00bdb5b8b9bb0030",
+      "mode": 420
+    },
+    "Guides/13-helping-turnover.md": {
+      "sha256": "af1d998073fec9bbd031afb72924cae3b94ea410d2d72fb9d5715e1fd2a160bf",
+      "mode": 420
+    },
+    "Guides/Brailliant-Connection-0.1.md": {
+      "sha256": "26c2bbf90f26cc2596c5b2cdf4f1e6402cafb9d549c982de199a648d75949da3",
+      "mode": 420
+    },
+    "Guides/Nibras-RC9.1-Selection.md": {
+      "sha256": "6bf1da333286d9f6475d773d78a94c925bcf97b445ba4df5c0f1e0335f8d8764",
+      "mode": 420
+    },
+    "Guides/index.md": {
+      "sha256": "c626f691d3054b98b1f74812285e08437fe9ca96231514a52bf45f525d4221be",
+      "mode": 420
+    },
+    "Guides/ru/00-how-to-use-turnover.md": {
+      "sha256": "fb0b5ec6c31abc53379d1c9848a4005f665954b213ab2ff82b604fe2a2dda93e",
+      "mode": 420
+    },
+    "Guides/ru/01-getting-started.md": {
+      "sha256": "7b167badcba8f8587b80e1758ef14e88b7dc9728079df79a49b343e9fda705a2",
+      "mode": 420
+    },
+    "Guides/ru/02-the-turnover-layer.md": {
+      "sha256": "140869a5c8d32bbacb75f4af99b2db831609ab69c9d868fbb6156dd91b7a8849",
+      "mode": 420
+    },
+    "Guides/ru/03-reading-and-say-all.md": {
+      "sha256": "ec8144251aef5e1930adf09172f0a1ff202ab44f94f87cf595d42cc5b26d09ec",
+      "mode": 420
+    },
+    "Guides/ru/04-the-apps.md": {
+      "sha256": "e8d8147bd8170c1689db8d928067b6f27b3f6908ea93dc92fb9e4bd19a2e4cad",
+      "mode": 420
+    },
+    "Guides/ru/05-keyboard-styles.md": {
+      "sha256": "61c0c79a9abc5138eeddb6932b9ae7f9a7005da265964a51ff7864df8f7bb4c2",
+      "mode": 420
+    },
+    "Guides/ru/06-coexist.md": {
+      "sha256": "67db1de09dd3eb2dd3e828b910728eedd3fcbff8c656f76b88a795534e073eed",
+      "mode": 420
+    },
+    "Guides/ru/07-troubleshooting-and-feedback.md": {
+      "sha256": "169722b6aaff9a6e4c2e1705cf818afbb44bce7f064452ae48aae76554544c8d",
+      "mode": 420
+    },
+    "Guides/ru/08-privacy-and-security.md": {
+      "sha256": "51134ee5bf2f4505410eac43a41d86d968b94ff16f4177843e64f45bd8a405ba",
+      "mode": 420
+    },
+    "Guides/ru/09-keys.md": {
+      "sha256": "0ac1f7e5d246462d74a723ba264cb5a240eeec3662ba0a277273a5b9dfc25c6a",
+      "mode": 420
+    },
+    "Guides/ru/12-plugins.md": {
+      "sha256": "86e7fb233f8153760bfa33e12bf380a7a3ff0cd8d4f0a1bb93c6340b5d9d1268",
+      "mode": 420
+    },
+    "Guides/ru/13-helping-turnover.md": {
+      "sha256": "9b5783548e3087846eac21765b7f97f003f3e03ba4d59dcea85ea0993370c57e",
+      "mode": 420
+    },
+    "Helpers/steam-speech/Package.swift": {
+      "sha256": "124e5a43d48a5d148bc5c2de370e78a48c6281759e67269a102e23642f8b77b5",
+      "mode": 420
+    },
+    "Helpers/steam-speech/README.md": {
+      "sha256": "e6f76cb3643d26acc1f8de16c11843b936d8e9e2c6b9f7c629001bb8a658c364",
+      "mode": 420
+    },
+    "Helpers/steam-speech/Sources/steam-speech/Scripts.swift": {
+      "sha256": "c52388aea1e91403b480c6ea49c7c197b2b05d68b098294bc32f09830ebf1079",
+      "mode": 420
+    },
+    "Helpers/steam-speech/Sources/steam-speech/main.swift": {
+      "sha256": "97005be011246cbc1aa3ff2e2d02427e977c0eb954f6eed0aea71aaa5b11da5e",
+      "mode": 420
+    },
+    "Helpers/trackpad-gestures/Package.swift": {
+      "sha256": "6a9cad60427ab0eef64ba45352aaa1fb25a2da8cad4199d6ed77acce9f56b5b8",
+      "mode": 420
+    },
+    "Helpers/trackpad-gestures/Sources/trackpad-gestures/Haptics.swift": {
+      "sha256": "117d20a72833263b91b25743299dfd3b1e53a010108385e1f6c8ed67cb32bb94",
+      "mode": 420
+    },
+    "Helpers/trackpad-gestures/Sources/trackpad-gestures/Recogniser.swift": {
+      "sha256": "8b377cc7b74c6a19cdcdce7f11248d63a9c7db15c702993cb93d0ba94237f0ee",
+      "mode": 420
+    },
+    "Helpers/trackpad-gestures/Sources/trackpad-gestures/SelfTest.swift": {
+      "sha256": "f930005f563955e16fea62b1be4f2ccc221c66e2ac3bf9984b7f3aeb2f6f89a0",
+      "mode": 420
+    },
+    "Helpers/trackpad-gestures/Sources/trackpad-gestures/main.swift": {
+      "sha256": "c548db260d09d514ea78257f8d170fc6314bfe0f99e6ea84d8d0f5ecf2cc09e0",
+      "mode": 420
+    },
+    "Helpers/voiceover-quiet/LICENSE": {
+      "sha256": "e281d8bb2ac568f37f7b7fe4f25d55279c91a5c01bd5e75e3e80c0dd1b31840a",
+      "mode": 420
+    },
+    "Helpers/voiceover-quiet/Package.swift": {
+      "sha256": "a52a8d3ac07039a4e2546d6665b8ae471f21a34873e02199db958252f83734eb",
+      "mode": 420
+    },
+    "Helpers/voiceover-quiet/README.md": {
+      "sha256": "98a1b38b35b17044727c5363421846dd02b71ed8cbe5f8ab437431f82d4c1ffa",
+      "mode": 420
+    },
+    "Helpers/voiceover-quiet/Sources/voiceover-quiet/main.swift": {
+      "sha256": "2d41d08aa460097158b15642377d1444dcd411ddc338149e74b848baea190d26",
+      "mode": 420
+    },
+    "LICENSE": {
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "mode": 420
+    },
+    "MODULE-GUIDE.md": {
+      "sha256": "dfce0f42a9a434967a65952ac9552a1aa9ed8af37d2139fd3f36d0d0956aa52a",
+      "mode": 420
+    },
+    "NOTICE.md": {
+      "sha256": "de4b98cc4a90a1a7f4e820994eb985cf4067989df1c05f6cf80503bf33bbd9fe",
+      "mode": 420
+    },
+    "PATTERNS.md": {
+      "sha256": "00d71a1d5d9f2981a65d1b436c589bbe385083f4c624000510e6de45ef2be352",
+      "mode": 420
+    },
+    "PLUGIN-GUIDE.md": {
+      "sha256": "b8d39176ec66c913d0fadc736800b65000c7aed0fd45de88a809c2287ab6f97f",
+      "mode": 420
+    },
+    "PUBLIC-ROADMAP.md": {
+      "sha256": "9f998bddaaada0bb6eb0aae27ab4f5e68907ea5dd3fa5ee0aab664fb2d07ce54",
+      "mode": 420
+    },
+    "Package.resolved": {
+      "sha256": "44370a704a00901a505e56fe2542eee70322f33ca1812a2d72a85544d1e8da74",
+      "mode": 420
+    },
+    "Package.swift": {
+      "sha256": "f86fe12331f29cfded69b3914a15b92bc5e9e7abbbf43115a22cd7b4657a3b2e",
+      "mode": 420
+    },
+    "README.md": {
+      "sha256": "c92dfe58d828b0aee14db97cf3a356e270e3abb505d7a67a0a23e4939a64b9eb",
+      "mode": 420
+    },
+    "Resources/Assets.xcassets/Contents.json": {
+      "sha256": "b4ba3cf33edd56e31a972e4f490aa3b9bb09384d67ad5db08c2ca74188664582",
+      "mode": 420
+    },
+    "Resources/Assets.xcassets/MenuBar.imageset/Contents.json": {
+      "sha256": "d35c3c801193b5fe7f667c60fc96d890de5f8c17a64765bf4336198b367afc5d",
+      "mode": 420
+    },
+    "Resources/Assets.xcassets/MenuBar.imageset/MenuBar.svg": {
+      "sha256": "5e4c805889c1f3626bd44b3020853ad684d8e4862d08b915e20f8d321e423927",
+      "mode": 420
+    },
+    "Resources/BrailliantConnection-Info.plist": {
+      "sha256": "0e61a7d8e57699354b3d4d8f6f395a0267723d7edaf2b1df4b9d76d00ed0f775",
+      "mode": 420
+    },
+    "Resources/Info.plist": {
+      "sha256": "b61a5f4b167dc9ba202710244d1e16c2cab853e895f25e79da152b6b77fe05cf",
+      "mode": 420
+    },
+    "Resources/InfoPlist.xcstrings": {
+      "sha256": "c2d2393971c6c4452be61eeb07e8b9c5d7f71ae540cd957ca498c2a4a538eff5",
+      "mode": 420
+    },
+    "Resources/Localizable.xcstrings": {
+      "sha256": "c4ecb2ed2ec3ed9e596f5ad3960654e1c35de53d2569b2d93ba800a8fe11e89c",
+      "mode": 420
+    },
+    "Resources/Sounds/announcement.wav": {
+      "sha256": "c0d41dbb11a81d4bc977a864713a0455b3d2c64d18ffb1f194af017431a715f5",
+      "mode": 420
+    },
+    "Resources/Sounds/blockquote.wav": {
+      "sha256": "206d6cd18c1ceb85b0ec501a905c39b2255051394c809a2ce43058169e3f2dd3",
+      "mode": 420
+    },
+    "Resources/Sounds/braille_off.wav": {
+      "sha256": "f34bdcaedff59f80ef132de2331201447c0b9beabf69717224fba666a6bd75f4",
+      "mode": 420
+    },
+    "Resources/Sounds/braille_on.wav": {
+      "sha256": "9b7a742dae2522732cde68933f7265b4de9c2ba40867730ef8bbb76d3d9845bc",
+      "mode": 420
+    },
+    "Resources/Sounds/browse_mode.wav": {
+      "sha256": "e9ac02a8fb6477b69472eb2a9a49e06d92a1330364850a03cac7b6cbf3879226",
+      "mode": 420
+    },
+    "Resources/Sounds/comment.wav": {
+      "sha256": "e98c7ac776ad1b39003dc04ff25cdcde64d3a7a80df12c5dc574fe5e96fc7617",
+      "mode": 420
+    },
+    "Resources/Sounds/done.wav": {
+      "sha256": "36576369c2dd8a383fa95773ac054bdb1261088969d5f071d783ec0125cc83b9",
+      "mode": 420
+    },
+    "Resources/Sounds/drill_in.wav": {
+      "sha256": "1579883e5b37a73ecdde8000a50ab8ca959116ef4a7356f27a8a8bc1c99cf70a",
+      "mode": 420
+    },
+    "Resources/Sounds/drill_out.wav": {
+      "sha256": "7b08fe7c7c513573d1c0de49d3c0acd63f465124c8044aaf29dddd85dddf59b9",
+      "mode": 420
+    },
+    "Resources/Sounds/edge.wav": {
+      "sha256": "7bf916ed6eb97d135b41830f9d47fd061e80302c6aaa0883f39e8cc5eab675a2",
+      "mode": 420
+    },
+    "Resources/Sounds/empty.wav": {
+      "sha256": "e6ec8ea13f19b3c7ddb4e7ebee734931366b170061ecb95186d72d1ac1f54608",
+      "mode": 420
+    },
+    "Resources/Sounds/focus_mode.wav": {
+      "sha256": "dd103eecb426b3303fd32e50e5d6848bde6b7c121d7e122b47b78851d0e8b5cf",
+      "mode": 420
+    },
+    "Resources/Sounds/graphic.wav": {
+      "sha256": "3112c3110d29dfd713c2a96e33c04e52bf16ca0d359177d3bfd4def63d9fecb1",
+      "mode": 420
+    },
+    "Resources/Sounds/hand_back.wav": {
+      "sha256": "a4e5a7bc57d9a6b61add361e8269e31611a4df8ca8291292f1019c7227315949",
+      "mode": 420
+    },
+    "Resources/Sounds/heading1.wav": {
+      "sha256": "4069410d2181c4605d3fb89eeea498e443c391d80108527288f7e4519c4cbbe7",
+      "mode": 420
+    },
+    "Resources/Sounds/heading2.wav": {
+      "sha256": "4cc98dbb28fe8015e5494835c27fba630d468b40c6a34311eb1b6c5de36c3f35",
+      "mode": 420
+    },
+    "Resources/Sounds/heading3.wav": {
+      "sha256": "68cacdf33012decb5eb273a464993c43d2c27b01b7bed6d3d86f4a9ef0958bdc",
+      "mode": 420
+    },
+    "Resources/Sounds/heading4.wav": {
+      "sha256": "46b469a089be4036f385f25c6204b0ab1976f56a3f03138bb546e29ce75af0f4",
+      "mode": 420
+    },
+    "Resources/Sounds/heading5.wav": {
+      "sha256": "6c9c98a0c9b442646ec8f27bebf03b06aba4ce510e78ee4a8b41c637163aa59c",
+      "mode": 420
+    },
+    "Resources/Sounds/heading6.wav": {
+      "sha256": "6fc952e0328db62483e8905971fcc5246ce8c9b7fc120c88093fa39e339d2231",
+      "mode": 420
+    },
+    "Resources/Sounds/landmark.wav": {
+      "sha256": "a71fb1639f9510a8ae482745dac3924e285f30d5d43a65e04d837ce12ff2bdc6",
+      "mode": 420
+    },
+    "Resources/Sounds/link.wav": {
+      "sha256": "662d95beaf03b06376b9f8dbb097f64a01d884def4d31596e94c9895ea21b003",
+      "mode": 420
+    },
+    "Resources/Sounds/list.wav": {
+      "sha256": "714bef7adce211562a4713afb86d6147c2d55965e6b49eed16b2c31f036caa65",
+      "mode": 420
+    },
+    "Resources/Sounds/marked.wav": {
+      "sha256": "e97fce02cecfdf2a0491a1ca79bcc3b08940ec45579d6f14625ec3cd52828cec",
+      "mode": 420
+    },
+    "Resources/Sounds/page_loaded.wav": {
+      "sha256": "782c6e35d9c4b4e22de649507d34b14f4ae4690e50f74b41e3299f04a27d4228",
+      "mode": 420
+    },
+    "Resources/Sounds/popup.wav": {
+      "sha256": "23798371fec8c4b22a72035dc215810eefcf84f24e0cc013ad1f98098ad3e279",
+      "mode": 420
+    },
+    "Resources/Sounds/press.wav": {
+      "sha256": "62ec32b00f15e9e1286ea1f8889d15370ee78fd9af927f162811b0a2178c3629",
+      "mode": 420
+    },
+    "Resources/Sounds/quicknav_off.wav": {
+      "sha256": "ba8c58d519e4cc31b598c9165202deca71c89c7885e9c656100b56f2d2cbfef9",
+      "mode": 420
+    },
+    "Resources/Sounds/quicknav_on.wav": {
+      "sha256": "7afcba7eadf2cf58e10177ca40ccf486fc60f802db5f85501a12a2a628e96b85",
+      "mode": 420
+    },
+    "Resources/Sounds/secure.wav": {
+      "sha256": "ce391aec56b539109be6194b4f703a74d0c512936478ee18d1592b48c63b877d",
+      "mode": 420
+    },
+    "Resources/Sounds/spelling.wav": {
+      "sha256": "43a24e023e4dcfc919d9ca06e8e06b1a1edef1a58042e95b00f288f6384c5f78",
+      "mode": 420
+    },
+    "Resources/Sounds/startup.wav": {
+      "sha256": "20d4be3a13f7d6d592355155a03b709a5e0ee4c2fe6f9d272685cba03904fbe4",
+      "mode": 420
+    },
+    "Resources/Sounds/table.wav": {
+      "sha256": "3ae1e36d50df1917b913a7424776edf18e72e0a5a44e2e44b6bf7c72778e7f2a",
+      "mode": 420
+    },
+    "Resources/Sounds/take_over.wav": {
+      "sha256": "3f567c9a755f589dc012a7ed96890c9f0960dcdc56b11902e35da1b2c49b04e6",
+      "mode": 420
+    },
+    "Resources/Sounds/tick.wav": {
+      "sha256": "2a5893f12fe55d0fa795de36a724fa8589e8aebc100992b9464d3ede52fe4f25",
+      "mode": 420
+    },
+    "Resources/Sounds/tracking_off.wav": {
+      "sha256": "763302e1df607e4f40ddaad19ebc0a05411186970e1091ee4e758d27fd255bef",
+      "mode": 420
+    },
+    "Resources/Sounds/tracking_on.wav": {
+      "sha256": "7bea7be960814be2d33d39ef917442f6e64295d078a1f984cf4fcdec31f5521b",
+      "mode": 420
+    },
+    "Resources/TrustKeeper.entitlements": {
+      "sha256": "f0bc7d2eb64c93a2f82751c55322693eec39db9632f751f1aebb59cc339242a5",
+      "mode": 420
+    },
+    "Resources/TurnOver Guide ru.txt": {
+      "sha256": "0b67f5ec7eb1915d2349f2952b6d7fb5381717da644851ae0012c936955bb073",
+      "mode": 420
+    },
+    "Resources/TurnOver Guide.txt": {
+      "sha256": "c461580033a993580deee84c507a1cbf76ac034e1b06ecfdda8ba52193864b84",
+      "mode": 420
+    },
+    "Resources/TurnOver.entitlements": {
+      "sha256": "f588642e9ab1bf14ebc601b54f254b9cdad77fd18443ec60ebac45aa68762c29",
+      "mode": 420
+    },
+    "Resources/TurnOver.icon/Assets/01 Focus.svg": {
+      "sha256": "855a213e0563b5376c09a62291604eb1fdbf3578c9761513e557903d34deb01a",
+      "mode": 420
+    },
+    "Resources/TurnOver.icon/Assets/02 Speech.svg": {
+      "sha256": "5ba397388c4e6b4a8965622312b27c0ad785dcfc159052775c6cd87b49c14e6c",
+      "mode": 420
+    },
+    "Resources/TurnOver.icon/icon.json": {
+      "sha256": "63a9dd04d4fb763e935a916305aa86b5df6bc652af7a0a19214d280e2a30bdc5",
+      "mode": 420
+    },
+    "Resources/TurnOverKey-Info.plist": {
+      "sha256": "eb95b115df1ddbf96656f46740a523f1685d19d18fa380f53e5529c1c2909b95",
+      "mode": 420
+    },
+    "Resources/TurnOverSettings-Info.plist": {
+      "sha256": "7fe4836712dbc4311f1f03143ecadead789300419df8e997f2c89eee6ad1ca46",
+      "mode": 420
+    },
+    "Resources/fixes/README.md": {
+      "sha256": "6ea757d719f868f5654c51f494192f4490b769c1b5ada83216e0fb075b7163a5",
+      "mode": 420
+    },
+    "Resources/keymaps/jaws.json": {
+      "sha256": "956919f41274725e6ab38204068a121549cf818ed00eeff2993c830e4673ba7b",
+      "mode": 420
+    },
+    "Resources/keymaps/narrator.json": {
+      "sha256": "b82782efeac8efefa6883951c5fb1ff36ce3a61ef822948bfeacf6c877a98c86",
+      "mode": 420
+    },
+    "Resources/official/appstore.json": {
+      "sha256": "94dba11a50528036a0fa7f3c520b13143915f5c7ad1baf4a1f3cefae9fc9d8a9",
+      "mode": 420
+    },
+    "Resources/official/chat.json": {
+      "sha256": "1367a71e2d916d8e9cf74db64a082860e2d5719cf14cea94846174c643c6edfb",
+      "mode": 420
+    },
+    "Resources/official/chrome.json": {
+      "sha256": "cf72eab7f48b7da0872ae938ecec99f1c7cc0455b91b765d9cb3496090e03192",
+      "mode": 420
+    },
+    "Resources/official/claude.json": {
+      "sha256": "ff5648e35dbed56919638e62a85fa5e39f37feb10c0a397aad630c13fe0659f9",
+      "mode": 420
+    },
+    "Resources/official/excel.json": {
+      "sha256": "2ab7dbfad4b1ed67b8ed829028f89416834f08546ae7683acdbfb3e8e2974e90",
+      "mode": 420
+    },
+    "Resources/official/finder.json": {
+      "sha256": "b2b901ab7c7a459eddfab04c8d2f2b07d2e5e4b2ae4087fb56895f53e0e2c145",
+      "mode": 420
+    },
+    "Resources/official/mail.json": {
+      "sha256": "05da47b9c2d574dff82969fdb16f282ecd7b8ede7ddb8b2fe5de9aff0b35a549",
+      "mode": 420
+    },
+    "Resources/official/media.json": {
+      "sha256": "218821ad2cf5b0e9ab68da8416c34196eb6f4b81e5968b720edb0071597c8867",
+      "mode": 420
+    },
+    "Resources/official/safari.json": {
+      "sha256": "46b101689b0669c428ef531dcf7fbf042ea39922997e2a4e770c7d02cadac839",
+      "mode": 420
+    },
+    "Resources/official/system-settings.json": {
+      "sha256": "d592b755e37ca522cb120717a1b562bed592fe48e33d48461b29a485b32911b2",
+      "mode": 420
+    },
+    "Resources/official/terminal.json": {
+      "sha256": "4ba40f246233d7ceddffb6253533d7581ec8fb6a39e592e68aaccd5adfa140e4",
+      "mode": 420
+    },
+    "Resources/official/word.json": {
+      "sha256": "cc2dc5831a8c4688513484378fe4c44ed7586a43605e563dbe847d8cb438bc63",
+      "mode": 420
+    },
+    "Resources/plugin-schema/manifest.schema.json": {
+      "sha256": "df953998de1beb4ad01f6d9d13930fc1ad00df7e80042d001846d3ab041d4e86",
+      "mode": 420
+    },
+    "Resources/plugin-schema/profile.schema.json": {
+      "sha256": "91e3eeca6722d97dca0fd90b3600d99b8e834c3e3dba5a711b861d161083a432",
+      "mode": 420
+    },
+    "Resources/plugin-schema/turnover.d.ts": {
+      "sha256": "afcd862436ee11b3d56101f1f2ebba59839ed2164d82ce06c7fefde10f330aa9",
+      "mode": 420
+    },
+    "Resources/recipes/com.apple.MobileSMS.json": {
+      "sha256": "9d0fe032b3f0821349790c438fe3cc746b44e80b53fb6a553178a212dcd06e97",
+      "mode": 420
+    },
+    "Resources/recipes/com.apple.Music.json": {
+      "sha256": "100fe18a03bc69c33ad2f56015e3e97ef0a3b18f4bc8c36ac85bed7b7c97d803",
+      "mode": 420
+    },
+    "Resources/recipes/com.apple.Notes.json": {
+      "sha256": "4c2b0eec08f6f6d0ce3ef6015da1f7e8443ae42bc00e13c43b38c93f819db761",
+      "mode": 420
+    },
+    "Resources/recipes/com.apple.TV.json": {
+      "sha256": "916027dcf102096e2d67ef482f8260ad820fb5d064f89385cc84e1e349c0d53f",
+      "mode": 420
+    },
+    "Resources/recipes/com.apple.podcasts.json": {
+      "sha256": "18631cdd2b78046a4fbc72c87ccba999a849c1642d0b0217a4f1e6e23efb5141",
+      "mode": 420
+    },
+    "Resources/recipes/com.hnc.Discord.json": {
+      "sha256": "b96c1b56dc84facd844df2ad17d4074d2ef772504a1297e240fda14893e8b83f",
+      "mode": 420
+    },
+    "Resources/recipes/net.whatsapp.WhatsApp.json": {
+      "sha256": "5d985221585f2059033be577c2e52475764f1e0d7e03a7221b13062e0fd5a017",
+      "mode": 420
+    },
+    "Sources/AXFixtures/AXFixtures.swift": {
+      "sha256": "cd15e25f4885abd1c31b9d4e7c76f4d055c23a35bbb6d894c69ec6965596fea8",
+      "mode": 420
+    },
+    "Sources/AXReplayShim/AXReplayShim.c": {
+      "sha256": "50fa5f5a82b358bb18838017305feb71f50914fb6830383ada2318c38aaa6d57",
+      "mode": 420
+    },
+    "Sources/AXReplayShim/include/AXReplayShim.h": {
+      "sha256": "7e5c168aa37df711ccc9ea66eea4e8a29b1a9535040737eba687cf2405f9f27b",
+      "mode": 420
+    },
+    "Sources/Apps/ActivityMonitor/Experiments/2026-10-30-regression.md": {
+      "sha256": "28aff102d69f9bbbff769205221664803cd02513f5a6c8e2d09a061b7a39da8a",
+      "mode": 420
+    },
+    "Sources/Apps/ActivityMonitor/Experiments/2026-10-historical-checks.md": {
+      "sha256": "4389444321352b6e3e2367f42e731bdfa88ce654d05ee5491ea3cff9bb329b25",
+      "mode": 420
+    },
+    "Sources/Apps/ActivityMonitor/STATUS.md": {
+      "sha256": "eeb8c788ffd40caa9857f2217a37d479c06d90b009feab89b67e85b7d543bedc",
+      "mode": 420
+    },
+    "Sources/Apps/AppFlowy/Experiments/2026-10-historical-checks.md": {
+      "sha256": "e60c0fefeef4e528f9167051704c51d47b707faef3913a5fe7a9fccdf791e7df",
+      "mode": 420
+    },
+    "Sources/Apps/AppFlowy/STATUS.md": {
+      "sha256": "252ecaa9f54aef52d85575650db339f938aa5ede947f80cef6a7f926b3394817",
+      "mode": 420
+    },
+    "Sources/Apps/AppStore/AppStoreAppModule.swift": {
+      "sha256": "92547cf24430c961c86ca316f0d8163f35cd276f33b550edeb659f859137c7af",
+      "mode": 420
+    },
+    "Sources/Apps/AppStore/AppStoreFlat.swift": {
+      "sha256": "b9199688b7450e52be67901b80534c7610620e71b1ba06b66abeda44b400468a",
+      "mode": 420
+    },
+    "Sources/Apps/AppStore/AppStoreModel.swift": {
+      "sha256": "1b6bccce33df9408b4efaaa740be93535759e767a190e9626084e3aa0ebc5fb5",
+      "mode": 420
+    },
+    "Sources/Apps/AppStore/AppStorePageBuilder.swift": {
+      "sha256": "5df103a3b282f0db0a9615caf723cada8657c17cdcc213fa19077a75cd0f9991",
+      "mode": 420
+    },
+    "Sources/Apps/AppStore/AppStorePurchaseConfirmation.swift": {
+      "sha256": "bf763e82fc728471bd80d60f21d59dd8787c673d3da39537e794b6e7555210b5",
+      "mode": 420
+    },
+    "Sources/Apps/AppStore/AppStoreView.swift": {
+      "sha256": "d105d0a9564ce4ef5b90796a4f9f00a647d95cf9efd56b7fbf32adb57f96439f",
+      "mode": 420
+    },
+    "Sources/Apps/AppStore/Experiments/2026-10-30-regression.md": {
+      "sha256": "3cdc4b781a504670a6450aa2fee8bc4914b1d063257dbd72649c87a018c44c07",
+      "mode": 420
+    },
+    "Sources/Apps/AppStore/STATUS.md": {
+      "sha256": "1da9d19fb3a5450b5cb4fe0191e69ecf83f18aa3b63139339c58ab4de27a9949",
+      "mode": 420
+    },
+    "Sources/Apps/AppleGames/Experiments/2026-10-historical-checks.md": {
+      "sha256": "5554c45c4f4f404bee0c69a220fcde35e06ced2ff5c91a6641a3935c3678b211",
+      "mode": 420
+    },
+    "Sources/Apps/AppleGames/STATUS.md": {
+      "sha256": "601ae47caa66146f4ef293f72285a81d52bc7f8cdf04d6cb9b3d787e16576282",
+      "mode": 420
+    },
+    "Sources/Apps/Audacity/Experiments/2026-10-historical-checks.md": {
+      "sha256": "7076b9d7323b8da891567956dd7d068889293327fb1cf9775a989713dc50f4b1",
+      "mode": 420
+    },
+    "Sources/Apps/Audacity/STATUS.md": {
+      "sha256": "8efe1330a3c22627b77f07acc137afc2f6ae9c06ddbafdf769ee15017d0ea874",
+      "mode": 420
+    },
+    "Sources/Apps/Audible/Experiments/2026-10-30-regression.md": {
+      "sha256": "67977ca5fdc32742aaf9d8ab7c56a6bc3efab62cea2fd33d6487346aa7a71cd4",
+      "mode": 420
+    },
+    "Sources/Apps/Audible/Experiments/2026-10-historical-checks.md": {
+      "sha256": "83c714ad1814b2b51c1892f5c8d8519ade7f67dd2a1fdfd22169b247fd938bc3",
+      "mode": 420
+    },
+    "Sources/Apps/Audible/STATUS.md": {
+      "sha256": "a11dd24483b5babde5bd77d2d216fab35fcc73fda51ab534eb01ac4c56a998ce",
+      "mode": 420
+    },
+    "Sources/Apps/BambuStudio/Experiments/2026-10-30-regression.md": {
+      "sha256": "c2e512189c5403822267e1d66b6f2f9b07e234c65d70d59c56b2f4c95df1dd43",
+      "mode": 420
+    },
+    "Sources/Apps/BambuStudio/Experiments/2026-10-historical-checks.md": {
+      "sha256": "775a1fc3b2da20770f800c34420ffc7b7795668039bf992ea11e10598ad33c51",
+      "mode": 420
+    },
+    "Sources/Apps/BambuStudio/STATUS.md": {
+      "sha256": "30a7a2e7ba8a74d6bbda9c10e55fa432b875affc9864773afd41660327680f9f",
+      "mode": 420
+    },
+    "Sources/Apps/Books/BooksAppModule.swift": {
+      "sha256": "2cbf6bca33b1dec1e159844974276bb4784761b0fb1cc689bd301316c22e678d",
+      "mode": 420
+    },
+    "Sources/Apps/Books/Experiments/2026-10-30-regression.md": {
+      "sha256": "012adeb0753ae435d3da126cb2eaade64682c72e770abffb74ef80fe331be4c4",
+      "mode": 420
+    },
+    "Sources/Apps/Books/STATUS.md": {
+      "sha256": "fed8a133b67f7796976e5e456d7536ddeedb690eef8ee6b4afb1b74293b1d972",
+      "mode": 420
+    },
+    "Sources/Apps/Byword/Experiments/2026-10-30-regression.md": {
+      "sha256": "40c4b4143bed334789dac6a9f6a9803d2cf29eb704daedb8975507550d30bd62",
+      "mode": 420
+    },
+    "Sources/Apps/Byword/Experiments/2026-10-historical-checks.md": {
+      "sha256": "74d23fd15049e29255ebea9bc8b4e1e6f89540835c04bc7b629a412385669e35",
+      "mode": 420
+    },
+    "Sources/Apps/Byword/STATUS.md": {
+      "sha256": "03ed49db3ddc7a536027101fcc20a7af8daaa442af37f5825b2a6fb6ded50560",
+      "mode": 420
+    },
+    "Sources/Apps/Calculator/CalculatorAppModule.swift": {
+      "sha256": "83e6508ba28a399d4b24f28b3f0750070ea1926be25f09d7b2bf755de9a0558e",
+      "mode": 420
+    },
+    "Sources/Apps/Calculator/Experiments/2026-10-30-regression.md": {
+      "sha256": "f68ed7154a2109e6a26d56a2394640ee5a9775881c3c94478594efa7c396d98e",
+      "mode": 420
+    },
+    "Sources/Apps/Calculator/STATUS.md": {
+      "sha256": "ee848ffbc4cc45be9e51e56178d9fd93cc7f6687a3e25bb019f2c35e07cc7f68",
+      "mode": 420
+    },
+    "Sources/Apps/Calendar/CalendarAppModule.swift": {
+      "sha256": "f543124c4c8d929d6211bc0801085b9193733251deb2ab32ac7e8acda29cc6f9",
+      "mode": 420
+    },
+    "Sources/Apps/Calendar/Experiments/2026-10-30-regression.md": {
+      "sha256": "7b00ed3e0bf788ddf873a74741650136e6163182599f9914e4fbef41a260f89c",
+      "mode": 420
+    },
+    "Sources/Apps/Calendar/STATUS.md": {
+      "sha256": "05b2360636f652c34c154ea00d2c6536f3e917f8a0124486c89179ee32e4c4d6",
+      "mode": 420
+    },
+    "Sources/Apps/Catalog/Catalog.swift": {
+      "sha256": "1d8b86dadc969390dc1a5e27b9b82ae09130ce93441515fbaebae77ee2ea17d8",
+      "mode": 420
+    },
+    "Sources/Apps/Catalog/README.md": {
+      "sha256": "e8bb38c0973c2ea343107b7694791de45d2584750f03127d18825bb0599a0a3d",
+      "mode": 420
+    },
+    "Sources/Apps/Chat/ChatAppModule.swift": {
+      "sha256": "0ddf4073ea3d7712255b5283cce08ca11c916ee015573291f33e66b4075e6cf0",
+      "mode": 420
+    },
+    "Sources/Apps/Chat/ChatView.swift": {
+      "sha256": "3c3076d729205953258063a457b6da0c12b619d5e9164c2d09c3cb7d2307f08a",
+      "mode": 420
+    },
+    "Sources/Apps/Chat/README.md": {
+      "sha256": "a8b21faa70f8325a6da52db3eef381fde6265c4031f35d8c1698725c1466804c",
+      "mode": 420
+    },
+    "Sources/Apps/Chrome/Experiments/2026-10-historical-checks.md": {
+      "sha256": "bad77bb8e49cc6bd4dd64f1578556cf43f028ea32b70e392538819f82a1b64a8",
+      "mode": 420
+    },
+    "Sources/Apps/Chrome/STATUS.md": {
+      "sha256": "7e45e031c6bae179e6258347eede0d5116111d09fb2e746f45fdc8c0cc4f8bb9",
+      "mode": 420
+    },
+    "Sources/Apps/Claude/ClaudeAppModule.swift": {
+      "sha256": "df54c3cf6f5e759ebc86440bef60adb2569ca1d79c4400a3721791d2bcfb4b7a",
+      "mode": 420
+    },
+    "Sources/Apps/Claude/ClaudeBrowserReturn.swift": {
+      "sha256": "85208b0b1edd99c73fbadece7035ba49ce4fc2fc2037bd13a79b9d9a8b0b2c35",
+      "mode": 420
+    },
+    "Sources/Apps/Claude/ClaudeConversationSwitch.swift": {
+      "sha256": "e833133edcab0898fe59256b7903a4d6250d590da9c34b68baf14548000551f8",
+      "mode": 420
+    },
+    "Sources/Apps/Claude/ClaudePromptText.swift": {
+      "sha256": "7557ef5d99fc2ee38a7743124249234dd72c59714d5fecaee9b08200c73fa272",
+      "mode": 420
+    },
+    "Sources/Apps/Claude/ClaudeSessionDeletion.swift": {
+      "sha256": "7477d8d651c7328f8bcdce124c75822e50d1fcd2b03661d97a88cf85aa853123",
+      "mode": 420
+    },
+    "Sources/Apps/Claude/ClaudeTranscript.swift": {
+      "sha256": "07cdf5bb9ce8373be802a36a3063f52c6e487a290d3a51ea19137214c4a57273",
+      "mode": 420
+    },
+    "Sources/Apps/Claude/STATUS.md": {
+      "sha256": "dfb503b8c17e4e23d763e25f6ab9a2839a681864802ba504a746baf2abf4e5ee",
+      "mode": 420
+    },
+    "Sources/Apps/Clock/Experiments/2026-10-historical-checks.md": {
+      "sha256": "4f449589a836ae2f48c7223466fdf2ad0dd33d17a16c8fc045a3467f47551207",
+      "mode": 420
+    },
+    "Sources/Apps/Clock/STATUS.md": {
+      "sha256": "2035f803db705275d1e3d9bc7b4acea56bc603233e939c7986eb5edf3e4adebe",
+      "mode": 420
+    },
+    "Sources/Apps/Console/Experiments/2026-10-30-regression.md": {
+      "sha256": "f9fb4f308fdca80644f9c3c65acf0dc918b5e25a64aa7e6db7eee7b536b36388",
+      "mode": 420
+    },
+    "Sources/Apps/Console/Experiments/2026-10-historical-checks.md": {
+      "sha256": "9bfd6ad0740caeb03ef88b64dc5530e312449be36a51046b2eeeb2ceeb878b49",
+      "mode": 420
+    },
+    "Sources/Apps/Console/STATUS.md": {
+      "sha256": "b7b05a53f9d3a0d808ce5a0cf8d06338240274c68f6ca1e3bf821ded9e7a5cc4",
+      "mode": 420
+    },
+    "Sources/Apps/Contacts/ContactsAppModule.swift": {
+      "sha256": "94bead731676064ab8787b5d0d19310dbb211a9085ff2f5ff2ee34b973bdeb30",
+      "mode": 420
+    },
+    "Sources/Apps/Contacts/Experiments/2026-10-30-regression.md": {
+      "sha256": "0fb75a7fd028e480735394aee81d13b984a78033b8128a19ed172484a8df6602",
+      "mode": 420
+    },
+    "Sources/Apps/Contacts/STATUS.md": {
+      "sha256": "12357b959dd9599b1dded77454233181839de618fa4faa47ada2a48edf7c32af",
+      "mode": 420
+    },
+    "Sources/Apps/Cyberduck/Experiments/2026-10-30-regression.md": {
+      "sha256": "311f95360e7d001bfab5a22f8b9032243030213b17579f2dc00d8bea8c7f1517",
+      "mode": 420
+    },
+    "Sources/Apps/Cyberduck/Experiments/2026-10-historical-checks.md": {
+      "sha256": "e77d766ccdc05b0167a32ca197e11353769da3086f363e18320c33ddaa26ad39",
+      "mode": 420
+    },
+    "Sources/Apps/Cyberduck/STATUS.md": {
+      "sha256": "34b7626c2f48b71d06b379974e0f89998fe470c083e63ba94e88b4768a4b1a2a",
+      "mode": 420
+    },
+    "Sources/Apps/Discord/Experiments/2026-10-historical-checks.md": {
+      "sha256": "d6b027a0d3df47225fcc3884cc4859ecaea8c09d8a9ba645627c662cc5655e48",
+      "mode": 420
+    },
+    "Sources/Apps/Discord/STATUS.md": {
+      "sha256": "1432877f9f7c89eff3ab730ccb3d261304a27b41e436496ef1aea4a1f8f30e68",
+      "mode": 420
+    },
+    "Sources/Apps/DiskUtility/Experiments/2026-10-30-regression.md": {
+      "sha256": "4e1e5a39ca65be9f1948f7842b7a3982aed4bf0cabec0e38c921081e3a4c6a5b",
+      "mode": 420
+    },
+    "Sources/Apps/DiskUtility/Experiments/2026-10-historical-checks.md": {
+      "sha256": "90f69633dca713eb16651b3a98706b9f16658f039f9a7563b1cba4d845e3ab77",
+      "mode": 420
+    },
+    "Sources/Apps/DiskUtility/STATUS.md": {
+      "sha256": "d2543a460c037fe29809797b0151d8c2b17d0431a1b2e2bd24747ab4862f0681",
+      "mode": 420
+    },
+    "Sources/Apps/Dock/DockAppModule.swift": {
+      "sha256": "3f5a1f15dea40d7d1e982004154664c33e9062d9641df034f21c21cefe8e74c4",
+      "mode": 420
+    },
+    "Sources/Apps/Dock/STATUS.md": {
+      "sha256": "b78dbb662daed01a65405e70f5d87c1b07cc22a3ac8e8295c924ca4189f4510b",
+      "mode": 420
+    },
+    "Sources/Apps/Dropbox/Experiments/2026-10-historical-checks.md": {
+      "sha256": "2973a25cdac6bcf8c5a943ffc2c70535bc5a68c4b2c8bd1a15e099cdc6b8b92d",
+      "mode": 420
+    },
+    "Sources/Apps/Dropbox/STATUS.md": {
+      "sha256": "e5f9e2fbc8c0df692261b45ce57e31328173e7cd22c39e50d19ac3b5368c2073",
+      "mode": 420
+    },
+    "Sources/Apps/Edge/Experiments/2026-10-historical-checks.md": {
+      "sha256": "3ec586b8a56a2a6a2dcc9a846b118caaf5b6bdad538e5ab9448024b3a6f34b4e",
+      "mode": 420
+    },
+    "Sources/Apps/Edge/STATUS.md": {
+      "sha256": "53fad731ac0d525e1bca0a9613dcc23e6b7004702c0d1878010162362fc877e8",
+      "mode": 420
+    },
+    "Sources/Apps/Excel/ExcelAppModule.swift": {
+      "sha256": "03c2dff0d85b59698c065381e4ad1804ba8acbb0564fd7a5ab3832c56cf10ead",
+      "mode": 420
+    },
+    "Sources/Apps/Excel/ExcelNVDAKeys.swift": {
+      "sha256": "3556969859c2ec36b03cdd6e4c81e35f0d2aae8f08a1b335d0425ace8e23d169",
+      "mode": 420
+    },
+    "Sources/Apps/Excel/Experiments/2026-10-30-regression.md": {
+      "sha256": "eb11d8f0c31ab80e6e27561b973a413affc8ebe0463054bcd2c52bfa3d722af6",
+      "mode": 420
+    },
+    "Sources/Apps/Excel/Experiments/2026-10-historical-checks.md": {
+      "sha256": "669d662f5af9aa2708ebc025dba2dc8024577b63a28be10e7360d6352d3dd075",
+      "mode": 420
+    },
+    "Sources/Apps/Excel/STATUS.md": {
+      "sha256": "a20753d52ba19e31747d5bfc760325d08617e43bf9aab01d3b90260f98cfab84",
+      "mode": 420
+    },
+    "Sources/Apps/FaceTime/FaceTimeAppModule.swift": {
+      "sha256": "cbd4904cc7fb7e24ac46a679d67751390978d224855d219275853d976f4869b6",
+      "mode": 420
+    },
+    "Sources/Apps/FaceTime/STATUS.md": {
+      "sha256": "04dee0fed5e6e6ba48eb8ac870bb206fd53e28b8ed727df5be5b6a61bf53a04a",
+      "mode": 420
+    },
+    "Sources/Apps/Finder/Experiments/2026-10-30-regression.md": {
+      "sha256": "2df5652abd66de95cfb75fa7864c2ab181133baa020569002c5de6dfe7e8eeb1",
+      "mode": 420
+    },
+    "Sources/Apps/Finder/FinderAppModule.swift": {
+      "sha256": "5e3ad58ed91bf0da8a4f518a146b5c9fd79cc3daf8659f6efed6d475b14a7c78",
+      "mode": 420
+    },
+    "Sources/Apps/Finder/STATUS.md": {
+      "sha256": "7fd599752c9c0107409e85734af846940a264a81bd9098e3fb7bf4b491470935",
+      "mode": 420
+    },
+    "Sources/Apps/Firefox/Experiments/2026-10-historical-checks.md": {
+      "sha256": "a61bc870aa16b299e8383c8023c1f1685deca0f0e1ba7bb73fac75c8ac65f857",
+      "mode": 420
+    },
+    "Sources/Apps/Firefox/STATUS.md": {
+      "sha256": "a5788556ba8928bbcacca6c6f260f98d2e92185143e9b1152528e004f932443f",
+      "mode": 420
+    },
+    "Sources/Apps/Freeform/Experiments/2026-10-30-regression.md": {
+      "sha256": "987a8f309dba01fc7c0580be6c990f2c170b7f682bb8d59a909b6018886e28f2",
+      "mode": 420
+    },
+    "Sources/Apps/Freeform/FreeformAppModule.swift": {
+      "sha256": "c679d0328b7f27304007eeedf8ec1dead2649c22d0d98b6b7d2a49fc411dedd0",
+      "mode": 420
+    },
+    "Sources/Apps/Freeform/STATUS.md": {
+      "sha256": "17a300a902432c023a7595e72919d44cc4f0db191b0eca0348acbea2a14a8c8f",
+      "mode": 420
+    },
+    "Sources/Apps/Games/Games.swift": {
+      "sha256": "edf0b082e07f3fecb0c76da1fedfb694c62e8d17ec3257772e031bad5c5067bd",
+      "mode": 420
+    },
+    "Sources/Apps/Games/README.md": {
+      "sha256": "56cd679079e0aed1e45a47d69b7241725366122c7f0b8dfb91410bf21f22d4a5",
+      "mode": 420
+    },
+    "Sources/Apps/GarageBand/Experiments/2026-10-historical-checks.md": {
+      "sha256": "fff98a36152cbe7112cf43021a02fa76d95ac39491bb65e9a0fd4bfc2b23aa27",
+      "mode": 420
+    },
+    "Sources/Apps/GarageBand/STATUS.md": {
+      "sha256": "048160fe9dca3834135c7a849b5689211bb1f4c42de357336adc0413099fa4c7",
+      "mode": 420
+    },
+    "Sources/Apps/GoogleDocs/GoogleDocs.swift": {
+      "sha256": "89796c3d114322a7793b38b7fca533191131751102e7ee9a00a736cf381a0beb",
+      "mode": 420
+    },
+    "Sources/Apps/GoogleDocs/README.md": {
+      "sha256": "d1ba1932c7ebff156bcd7cfdd81468254457cdf7375273e8fa12a79829727705",
+      "mode": 420
+    },
+    "Sources/Apps/Home/Experiments/2026-10-historical-checks.md": {
+      "sha256": "b84a8f9fbcf383ed3eb7645ee2d7d0cb8769395e4479c6481a8ffafd6db4e6cf",
+      "mode": 420
+    },
+    "Sources/Apps/Home/STATUS.md": {
+      "sha256": "9e2d731cd00e8e15c734c448df81b7ccdf8c25330fb7460986c463cb948add3e",
+      "mode": 420
+    },
+    "Sources/Apps/IntelliJIDEA/Experiments/2026-10-historical-checks.md": {
+      "sha256": "0d6db2555e56ec4678269ff1f0fbc9c4023c70b428e900956bf6f27a199dfd2a",
+      "mode": 420
+    },
+    "Sources/Apps/IntelliJIDEA/STATUS.md": {
+      "sha256": "bd48d26589f1e92ad0cf9a9b40f3f274929f07b5f2140eedc3e846899fc5f531",
+      "mode": 420
+    },
+    "Sources/Apps/Journal/Experiments/2026-10-historical-checks.md": {
+      "sha256": "489d499b0d940db797e83f57b9b8b2b947970be4e5ca38ea72ae88e694decbe3",
+      "mode": 420
+    },
+    "Sources/Apps/Journal/STATUS.md": {
+      "sha256": "254daa86b5f250966938b88dfafd08ccfcf915931b509b9ade52338bfa6712c9",
+      "mode": 420
+    },
+    "Sources/Apps/KeePassXC/Experiments/2026-10-historical-checks.md": {
+      "sha256": "9abae4a5a7c51ca22679eb4515a847d21ba87866623618905d79b3035cc51d19",
+      "mode": 420
+    },
+    "Sources/Apps/KeePassXC/STATUS.md": {
+      "sha256": "408f2f2920437ea0dc991f8e749ba036111282bcee4e85932163a3ae7415ce05",
+      "mode": 420
+    },
+    "Sources/Apps/Keynote/KeynoteAppModule.swift": {
+      "sha256": "d565c07eb9ba80df99594e9d0d567770ac22c0dbd8de7e188ee7315ea1d39d07",
+      "mode": 420
+    },
+    "Sources/Apps/Keynote/STATUS.md": {
+      "sha256": "18968597a58883f8a5fea81dd0c303932aa7b41cd6d047dc5d00eb6e6b8a8930",
+      "mode": 420
+    },
+    "Sources/Apps/Kindle/KindleAppModule.swift": {
+      "sha256": "0c491859bdcc3f405725cdac0cfad585ad62266aea40d32861b6849586c7973a",
+      "mode": 420
+    },
+    "Sources/Apps/Kindle/STATUS.md": {
+      "sha256": "85a395e186e05fe02a74aecb64259ee347b22ab0b134b1c45f4f7bb9137b96d1",
+      "mode": 420
+    },
+    "Sources/Apps/Libation/Experiments/2026-10-historical-checks.md": {
+      "sha256": "2641560a46474c2dc94ef15a14b073a270a9ee46bb76b14848811459296b7cc0",
+      "mode": 420
+    },
+    "Sources/Apps/Libation/STATUS.md": {
+      "sha256": "9fae27c51c5a7e4a043b95a435e9e713023f2c4ef29e4647cb973cf8b2d3d870",
+      "mode": 420
+    },
+    "Sources/Apps/LibreOffice/Experiments/2026-10-historical-checks.md": {
+      "sha256": "e5ef965f2115dfd9e3785b3f220c0bc49d801822ca0d8b90f7f4e15629c7b612",
+      "mode": 420
+    },
+    "Sources/Apps/LibreOffice/STATUS.md": {
+      "sha256": "c565fe6ec4f2cbfeeb1ef801fbf0ca073ff3bbd9945f7991b83608d0874f20c1",
+      "mode": 420
+    },
+    "Sources/Apps/LocalSend/Experiments/2026-10-historical-checks.md": {
+      "sha256": "fcbbc9c28f3a96a10ff717985e879b86314017db7a08eacd794035086d8c4428",
+      "mode": 420
+    },
+    "Sources/Apps/LocalSend/STATUS.md": {
+      "sha256": "e6e6fe81f62a1a581755d0446ee9d49987b71664f609c8616c69993387125dbc",
+      "mode": 420
+    },
+    "Sources/Apps/Mail/Experiments/2026-10-30-regression.md": {
+      "sha256": "9ad52295438ac4b0eedab3a550a3e8bbff26b9ca1f13f966a8c5b02c67286590",
+      "mode": 420
+    },
+    "Sources/Apps/Mail/MailAppModule.swift": {
+      "sha256": "f0df4914b03c234f6622124d437a9816aa9dd303e56aed0a7f5598bb28af8e41",
+      "mode": 420
+    },
+    "Sources/Apps/Mail/MailReadAhead.swift": {
+      "sha256": "1c9886497911335eb601ac4bfefc4003643eb4c7c633129a36d2c48e501da217",
+      "mode": 420
+    },
+    "Sources/Apps/Mail/STATUS.md": {
+      "sha256": "295763416e2aa11381eeac92c2f857f712bbcfaa2d254ebd7d36084d340c8bb1",
+      "mode": 420
+    },
+    "Sources/Apps/Maps/MapsAppModule.swift": {
+      "sha256": "a8408acf4729300923bf9daf1a51bda19dede0dd2d4e260166984ee402ab8330",
+      "mode": 420
+    },
+    "Sources/Apps/Maps/STATUS.md": {
+      "sha256": "9b9054f11e4204dc44eb1053ceabb0d0b4bda656971da3def4f4916fdf76e28b",
+      "mode": 420
+    },
+    "Sources/Apps/Media/MediaAppModule.swift": {
+      "sha256": "22583de8555cb44894876522da7dc5f635b3022736e96cb59bc04bc60a0ac0bc",
+      "mode": 420
+    },
+    "Sources/Apps/Media/MediaShelfReadiness.swift": {
+      "sha256": "a7fef552975ce22c3c1321ec8f2f5188d915da9a933ec299b19a9413cfe48bed",
+      "mode": 420
+    },
+    "Sources/Apps/Media/MediaSidebarSelection.swift": {
+      "sha256": "a2632ccb869bfde1c451285b7b52aed77ded529e3e56ebf1ea11daea8e3cff8b",
+      "mode": 420
+    },
+    "Sources/Apps/Media/MediaView.swift": {
+      "sha256": "8163e94adf0749935cc47014484411c97abffd9d6a214d56773ce9dd194d51be",
+      "mode": 420
+    },
+    "Sources/Apps/Media/MediaWorkOwner.swift": {
+      "sha256": "77ccf1b2b75567eb536a8ab1f5c51cab660eba1cca98400be3e8a017115848dd",
+      "mode": 420
+    },
+    "Sources/Apps/Media/README.md": {
+      "sha256": "6d0610e3ac79f06034627b86f1dd151ba1472531839471804fdb0d0d1d5a40d3",
+      "mode": 420
+    },
+    "Sources/Apps/Messages/Experiments/2026-10-30-regression.md": {
+      "sha256": "cdd082425258a27a1a91e12aff2ac2eeea6ee28bf23f33823cba6c1cc399ee31",
+      "mode": 420
+    },
+    "Sources/Apps/Messages/Experiments/2026-10-historical-checks.md": {
+      "sha256": "1489b0b29403294e6e2339140b98e275d383d7273ed26bd6b3661c321fcb7353",
+      "mode": 420
+    },
+    "Sources/Apps/Messages/STATUS.md": {
+      "sha256": "886a43c336d6a3d82ba4db8f6c06d8a2e5676d58f86cc45b931c99996e8a0ead",
+      "mode": 420
+    },
+    "Sources/Apps/MuseScore/Experiments/2026-10-historical-checks.md": {
+      "sha256": "e8ac60c1ce3a7c20b9466ae78cd4a5a6eead2a2bf9b87a72e76c7f694c0237b5",
+      "mode": 420
+    },
+    "Sources/Apps/MuseScore/STATUS.md": {
+      "sha256": "61f9908a6841bd9eb9de848a703feee75e58c830fc814d76b71a3128706dd4d5",
+      "mode": 420
+    },
+    "Sources/Apps/Music/Experiments/2026-10-30-regression.md": {
+      "sha256": "f8dc9fc5bb5524002f2b51e8aea0f16eec60788f26d98481e0613f26d9345259",
+      "mode": 420
+    },
+    "Sources/Apps/Music/STATUS.md": {
+      "sha256": "07b16e17f1cff20d2e589a140bc37ac158904a6581818ca24b7f66fc05788848",
+      "mode": 420
+    },
+    "Sources/Apps/Notes/Experiments/2026-10-historical-checks.md": {
+      "sha256": "62dc312ecc9efc5b376d996413d2c8cf05eaf643aabe65709d155ae45371a115",
+      "mode": 420
+    },
+    "Sources/Apps/Notes/NotesPaneNavigation.swift": {
+      "sha256": "9f52119e626663a1ad8bdce0031b00660e6729a8d7fd516ec56437ff99271b06",
+      "mode": 420
+    },
+    "Sources/Apps/Notes/STATUS.md": {
+      "sha256": "8d48c1dbcb6770ae74b6bfbf9e7d04a0dc8b9e9655af744d7443f8a780e3a1a8",
+      "mode": 420
+    },
+    "Sources/Apps/Numbers/NumbersAppModule.swift": {
+      "sha256": "1cf1a977eb35e1639bb936089952ade1d98e45d8a0108b69735677838ecc29f1",
+      "mode": 420
+    },
+    "Sources/Apps/Numbers/STATUS.md": {
+      "sha256": "f4f69349e2c855bc6d95f74f3952301abd8c7c5b1b9ebbaaacfd1c0c67e0090e",
+      "mode": 420
+    },
+    "Sources/Apps/OBS/Experiments/2026-10-historical-checks.md": {
+      "sha256": "d47c1dc0524d99db9690a1e474569d5c252d8a2940b42713643c861bbc4b0534",
+      "mode": 420
+    },
+    "Sources/Apps/OBS/STATUS.md": {
+      "sha256": "2a58d7760eb3d995c793c9a2bd056d195f88eb04660757544151164b0c9ae168",
+      "mode": 420
+    },
+    "Sources/Apps/Obsidian/Experiments/2026-10-historical-checks.md": {
+      "sha256": "2b47bb2b2fc040ae90643088d908c7f29bd8dd9e44cc6f6c5db3c54e2e8bb177",
+      "mode": 420
+    },
+    "Sources/Apps/Obsidian/STATUS.md": {
+      "sha256": "847cb21a929908faf2c73fb65671128d2bd260cc3bedd323aee54614dcf28eaa",
+      "mode": 420
+    },
+    "Sources/Apps/Outlook/Experiments/2026-10-historical-checks.md": {
+      "sha256": "3a0e9ac0e2cd50ea07f25182ed03d4206635318c90992fbc73d1bd4ffc7c5160",
+      "mode": 420
+    },
+    "Sources/Apps/Outlook/STATUS.md": {
+      "sha256": "46f1bd424bc3874e44b561aa6a2c88f83fb2c8d32d473b1c015c895802c37dba",
+      "mode": 420
+    },
+    "Sources/Apps/PDFsam/Experiments/2026-10-historical-checks.md": {
+      "sha256": "ff6cab87c4e6e09d1cecabd6f04aa2713ab097189d66579f8f8151a41e3f72ae",
+      "mode": 420
+    },
+    "Sources/Apps/PDFsam/STATUS.md": {
+      "sha256": "5a76fcbd1cef7e4f29e252a7a6e02969a874197d387a3aa097233d10dd3f3c1c",
+      "mode": 420
+    },
+    "Sources/Apps/Pages/PagesAppModule.swift": {
+      "sha256": "d51c630aa3b4db8ce4d6c322f5736a34366ac7dd972f5533741fc176e40d3bee",
+      "mode": 420
+    },
+    "Sources/Apps/Pages/STATUS.md": {
+      "sha256": "be2bc392116c29e01f5456fcca585dd67e44822567f2de24dce0ff221918025c",
+      "mode": 420
+    },
+    "Sources/Apps/Panes/PanesAppModule.swift": {
+      "sha256": "90a5b45a86d4621a4a33418d62f509b9535f25cca0e827d6dca2aef47f865cd4",
+      "mode": 420
+    },
+    "Sources/Apps/Panes/README.md": {
+      "sha256": "ee55f8dff28cf96cf57f0fd70416f547c74d67d9f0ee4d17ba284df4007629ff",
+      "mode": 420
+    },
+    "Sources/Apps/Passwords/Experiments/2026-10-30-regression.md": {
+      "sha256": "9b5e25167703d46be5c66889b420fe4a85d26471ffdfffa8b4c4a2fa482e078c",
+      "mode": 420
+    },
+    "Sources/Apps/Passwords/Experiments/2026-10-historical-checks.md": {
+      "sha256": "8567c27d291c932d05af67afed5ff92e99661317f1205a1d07350fd6c166310e",
+      "mode": 420
+    },
+    "Sources/Apps/Passwords/STATUS.md": {
+      "sha256": "1cc1f75ff081b51a85e988697e78cfeda6eeb3f82b53cae232922f54440d1a82",
+      "mode": 420
+    },
+    "Sources/Apps/Photos/PhotosAppModule.swift": {
+      "sha256": "a6ea38c791fbe9cc12db15ce40d6f1ca02b3a372b4d7e3b929ba1e2019bf2471",
+      "mode": 420
+    },
+    "Sources/Apps/Photos/STATUS.md": {
+      "sha256": "c50fcc0fd18ffad3a48af1696eb0e30d074559f0b71fcff9e4d28679258cd345",
+      "mode": 420
+    },
+    "Sources/Apps/Podcasts/Experiments/2026-10-29-capabilities.md": {
+      "sha256": "c00223134df21e81aa30c20e2e6c501079806d2103fc31ac677c57acaabfc469",
+      "mode": 420
+    },
+    "Sources/Apps/Podcasts/STATUS.md": {
+      "sha256": "2b2452fb4addd46b8f91973125be194078aef5220b34182408fafbf74b680ea7",
+      "mode": 420
+    },
+    "Sources/Apps/PowerPoint/PowerPointAppModule.swift": {
+      "sha256": "e23d965326a83caa8b5c5fc54dd60c97fa72d55afa404d9ddf4b672b6166582e",
+      "mode": 420
+    },
+    "Sources/Apps/PowerPoint/STATUS.md": {
+      "sha256": "ecd6d8deb4b68fbfa85205e834c5b1a05c77c68de5a4c510bb3d3acbb19fc86f",
+      "mode": 420
+    },
+    "Sources/Apps/Preview/Experiments/2026-10-30-regression.md": {
+      "sha256": "97d6566a37e030b955dc330fead2a1b7a1d2e96bc0eab1d60eee4d5464273383",
+      "mode": 420
+    },
+    "Sources/Apps/Preview/PreviewAnnotations.swift": {
+      "sha256": "8467d8a5d0054e21fddc21d613d2d282a74d5ccee1eb0a04d5be937da3560746",
+      "mode": 420
+    },
+    "Sources/Apps/Preview/PreviewAppModule.swift": {
+      "sha256": "8be717fcb4c48d6cf7637f3d4abafe9f2d1275c63703a28168f0a4713599a00c",
+      "mode": 420
+    },
+    "Sources/Apps/Preview/STATUS.md": {
+      "sha256": "54de67996758eea146de53c253993073b5d23d3a331469af2e92fee74a978670",
+      "mode": 420
+    },
+    "Sources/Apps/QuickTime/Experiments/2026-10-30-regression.md": {
+      "sha256": "ab0f2f954ec9bce30e78a17110db9e6bcb77bf46f1f76fd0334ee32d52b86fe6",
+      "mode": 420
+    },
+    "Sources/Apps/QuickTime/Experiments/2026-10-historical-checks.md": {
+      "sha256": "b3a0781e53b6fe01e568ba426aad0af164ea417e18f8c0925310156d4cbf00dd",
+      "mode": 420
+    },
+    "Sources/Apps/QuickTime/STATUS.md": {
+      "sha256": "2a3e2b000ceb0b5010cbec2713f6faa1dcc66f2ed082c044d84d7531fe40f802",
+      "mode": 420
+    },
+    "Sources/Apps/README.md": {
+      "sha256": "3b4b6502bc1b3ee4fa3f6730909b7ed5fe422b42cbdd3c99e3672d83ba852717",
+      "mode": 420
+    },
+    "Sources/Apps/REAPER/Experiments/2026-10-historical-checks.md": {
+      "sha256": "d3fe4870112a6bf514caebc932b3b04aaa4ec91adfd5b629b23955fe47e870b7",
+      "mode": 420
+    },
+    "Sources/Apps/REAPER/STATUS.md": {
+      "sha256": "8338f326711b093b4ae36c104fa52df1d32c50b210d98d83741e5d3a8475c206",
+      "mode": 420
+    },
+    "Sources/Apps/Reminders/Experiments/2026-10-30-regression.md": {
+      "sha256": "814a77903d02824eb767de46953905f7948d57efc8596befc4480b2ae7c78976",
+      "mode": 420
+    },
+    "Sources/Apps/Reminders/RemindersAppModule.swift": {
+      "sha256": "c1a2b59d7e474a10bfca342d418a2d32cf2264e5c60ff50d18b2ff2ea56aaada",
+      "mode": 420
+    },
+    "Sources/Apps/Reminders/STATUS.md": {
+      "sha256": "d911781372815397dfcdde9370c13b76eaa94f5bd708871f5bb4db50984777b5",
+      "mode": 420
+    },
+    "Sources/Apps/Safari/Experiments/2026-10-29-capabilities.md": {
+      "sha256": "6b7be16f94e95a86440b447002a4ecc64a32b2cc371d638e8190a9809906c1a1",
+      "mode": 420
+    },
+    "Sources/Apps/Safari/STATUS.md": {
+      "sha256": "64621b26660644a7d1279c0880885586a069ec236fb0a53ecbf4a79bde4bb84a",
+      "mode": 420
+    },
+    "Sources/Apps/Safari/SafariAppModule.swift": {
+      "sha256": "997c305863d983fe385d5f9d34fa715da3e1c4f66c1d66b66b18b15dc199f935",
+      "mode": 420
+    },
+    "Sources/Apps/Safari/SafariReplyEnvironment.swift": {
+      "sha256": "00773037e2cce613809bb3a9e59b5bb696eaec355b0af13980aba1171c8364ec",
+      "mode": 420
+    },
+    "Sources/Apps/ScriptEditor/Experiments/2026-10-30-regression.md": {
+      "sha256": "50fe8bd29830d55d873ccb65513df03e4dc3f754c7b855ddb80c0add830bc6dd",
+      "mode": 420
+    },
+    "Sources/Apps/ScriptEditor/Experiments/2026-10-historical-checks.md": {
+      "sha256": "0e4136dacd9721c64855f227fc04d5204e58e882a624f09a02f3c8c56d6b71d5",
+      "mode": 420
+    },
+    "Sources/Apps/ScriptEditor/STATUS.md": {
+      "sha256": "fd71ddcfe40d6a7b3fede8cc491705be9068488a5b16446067504e9ed3673d13",
+      "mode": 420
+    },
+    "Sources/Apps/Shortcuts/Experiments/2026-10-30-regression.md": {
+      "sha256": "7ea986f8c924a8f60f486cd12200609ea5b1914d2e00396f87b65080f476b545",
+      "mode": 420
+    },
+    "Sources/Apps/Shortcuts/STATUS.md": {
+      "sha256": "79f2c4a45d4f24b5c9a471a6efd7d08bd4258198b591258147aed557cfbdb52c",
+      "mode": 420
+    },
+    "Sources/Apps/Shortcuts/ShortcutsAppModule.swift": {
+      "sha256": "ca8626381dd508fb978e1bd96ac03b5b2a697b9517413a3ccd4d441001d83c51",
+      "mode": 420
+    },
+    "Sources/Apps/Slack/Experiments/2026-10-historical-checks.md": {
+      "sha256": "537ad1a97b50811416d221bd4dfa0f62be61466e5cde3fff8c42a3b5d2c3ef7e",
+      "mode": 420
+    },
+    "Sources/Apps/Slack/STATUS.md": {
+      "sha256": "2848ceea0e8d7287556f67a49fdc3b3bc630b5c112648b8b15e82c6a623c281a",
+      "mode": 420
+    },
+    "Sources/Apps/Spotify/Experiments/2026-10-historical-checks.md": {
+      "sha256": "63c62b5da9115856a596f1ec2c2bebd06c9eccf82677ef1da3f1aaa47eaadecc",
+      "mode": 420
+    },
+    "Sources/Apps/Spotify/STATUS.md": {
+      "sha256": "3cd83b7d1468c4fefbec26fc8387c94f71b7c7e136f0ca7bc465ea66956f02bb",
+      "mode": 420
+    },
+    "Sources/Apps/Spotify/SpotifyAppModule.swift": {
+      "sha256": "2ec3a07d13327adb8c49a563d6072a8d6f187d4b7605514fa87a0de29071ff04",
+      "mode": 420
+    },
+    "Sources/Apps/Spotify/Tests/README.md": {
+      "sha256": "1e349173cfb74eef0a820a4b555c7023274d8d2a2b5690df9a1e9860053f4d84",
+      "mode": 420
+    },
+    "Sources/Apps/Spotlight/STATUS.md": {
+      "sha256": "bb8f8ccc6da452daf994a7526747fb8ca4c679a263bf9597b5b2d06a7494da53",
+      "mode": 420
+    },
+    "Sources/Apps/Spotlight/SpotlightAppModule.swift": {
+      "sha256": "435466144a00dfecff2cbfc1f6f3e9364935e1715fe00b68d013f4bc42ad3145",
+      "mode": 420
+    },
+    "Sources/Apps/Steam/STATUS.md": {
+      "sha256": "a9d5f537bd49d750fa74be3fb59d362bc4648a9d232a4db9657d670233cef086",
+      "mode": 420
+    },
+    "Sources/Apps/Stocks/Experiments/2026-10-historical-checks.md": {
+      "sha256": "76a597f31ad3bb9b3d63924c3854e32ccb89934fddc5b4d39fb8c479f8903d98",
+      "mode": 420
+    },
+    "Sources/Apps/Stocks/STATUS.md": {
+      "sha256": "70325210347c673f7dc96ca9851f653a21cd14d6675bea8520b77f660d370bed",
+      "mode": 420
+    },
+    "Sources/Apps/SystemSettings/Experiments/2026-10-30-regression.md": {
+      "sha256": "386dc1de1fb3601282b3384ea32311d9c1d4f865d49aee5480992d5bfa6943e0",
+      "mode": 420
+    },
+    "Sources/Apps/SystemSettings/STATUS.md": {
+      "sha256": "f7f6e8f99c2c319f2ead3b97cbbf67eab098ba051e9da31fa229d4480f379e31",
+      "mode": 420
+    },
+    "Sources/Apps/SystemSettings/SystemSettingsAppModule.swift": {
+      "sha256": "d541b9bda6b0478d28e1575c82326f53ff7cd1bafef84c92442bcf16dc618a0d",
+      "mode": 420
+    },
+    "Sources/Apps/SystemSettings/SystemSettingsLabels.swift": {
+      "sha256": "02415c626a38c85b789824957adc11b3c4c6ff6c66517b7435da5806cafe0cc7",
+      "mode": 420
+    },
+    "Sources/Apps/SystemSettings/SystemSettingsParts.swift": {
+      "sha256": "c6f7402227646d3d9b752de1c2f3177410c216ab104a4de72a628e8cb0422355",
+      "mode": 420
+    },
+    "Sources/Apps/TV/Experiments/2026-10-29-capabilities.md": {
+      "sha256": "71928334f343be6af8ae037e37c6e6d411d0173a1c2aca5371ef2609dd4a2d85",
+      "mode": 420
+    },
+    "Sources/Apps/TV/STATUS.md": {
+      "sha256": "bfbb304d497b4ab5adec5128b8ec9f913d305cd6f48c3fba964a98d98a664715",
+      "mode": 420
+    },
+    "Sources/Apps/Terminal/Experiments/2026-10-30-regression.md": {
+      "sha256": "fa9d6f0e86de76a600fa35ad55b53ff7e40bb49861033136b501a13bbe4e6294",
+      "mode": 420
+    },
+    "Sources/Apps/Terminal/STATUS.md": {
+      "sha256": "bceb74a38f373c944e718e2373fbd6f86af5382b7bcb4abd7fdd79f671c74926",
+      "mode": 420
+    },
+    "Sources/Apps/Terminal/TerminalAppModule.swift": {
+      "sha256": "37604bf88294fa4e8af817efb18e4d43067bef6b90de61747840071d62c9f340",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Experiments/2026-10-29-menu-navigation.md": {
+      "sha256": "bb193a97991ca33558b9b5cbe69b56d94cb777c1085039ff22b9fb49cde65715",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Experiments/2026-10-30-regression.md": {
+      "sha256": "1093e63674cb3e4d11dbadda4b693cb868661ee3441d25374aa866fc0242108a",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Experiments/2026-11-01-formatting-feedback.md": {
+      "sha256": "9db53b1321eaedcd9233b57e719f89a8fa05b00ba7e956292f8b3609b3bc0c3c",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Experiments/Evidence/after-file-closed-metadata.txt": {
+      "sha256": "ae2c231925bb106a7c01001ab1659f4925e6a981d7624df372a46a80cd9080d8",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Experiments/Evidence/closed-menu-metadata.txt": {
+      "sha256": "b67e493521d603e31dbf8a2e7c1aa2c17fc1096973d4306ecac5b3f7e4b2bdb0",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Experiments/Evidence/open-edit-metadata.txt": {
+      "sha256": "288c175a12e61c0276a445b53a4276c126cdc07463268f5e73cdaca7a12a6988",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Experiments/Evidence/open-file-metadata.txt": {
+      "sha256": "e45ca3ebc23665d3e9a91326992584ac2b415360c9e1b9b67df5ce01a78d51ba",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Experiments/Evidence/reader-routing-summary.json": {
+      "sha256": "c3891b569f61213709c6d5c9558a83a3fc254ae2e624299d3f539f0ccb82c6c0",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/STATUS.md": {
+      "sha256": "18b9c18a2ce8f25d791f4feb5fe650f71fa6eab9770bc7b3c33d4e2772343260",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/Tests/README.md": {
+      "sha256": "4a669787a5157e7c5fcba1c8962593e0d0effa141e4c00f90d1cf6b4a9c4b755",
+      "mode": 420
+    },
+    "Sources/Apps/TextEdit/TextEditFormatting.swift": {
+      "sha256": "8305b2d6822693d12db98c414258dea0d5d252cac5bb8e3c90ce036a249c61d3",
+      "mode": 420
+    },
+    "Sources/Apps/Thunderbird/Experiments/2026-10-historical-checks.md": {
+      "sha256": "ae705e7c0f7d0c7a167493cea4f92a4e0e936b486eec3a40677bfb0e0ee5deca",
+      "mode": 420
+    },
+    "Sources/Apps/Thunderbird/STATUS.md": {
+      "sha256": "bfd2dcdc50f3bf31457b16a7c1c8d6bb7da4672ad6f610dea09c5892c7c1c364",
+      "mode": 420
+    },
+    "Sources/Apps/Tips/Experiments/2026-10-historical-checks.md": {
+      "sha256": "2b2c302fa26af995db067f90d46545c65f66148021d944cb23d6327724db43a4",
+      "mode": 420
+    },
+    "Sources/Apps/Tips/STATUS.md": {
+      "sha256": "cf772c5ed7046aee11ce14a7d0b594690579644ea174db35ffb57798ffda81ee",
+      "mode": 420
+    },
+    "Sources/Apps/TurnOverSettings/STATUS.md": {
+      "sha256": "3be136cdf732c1a495eef60f90245085bcc740e80eca0c49ac6c1d3b0a13b9dc",
+      "mode": 420
+    },
+    "Sources/Apps/TurnOverSettings/TurnOverSettingsAppModule.swift": {
+      "sha256": "2eceac33303affb0f3ca4a958fdf32cddcce1151b2e744dc709f318b4f86d219",
+      "mode": 420
+    },
+    "Sources/Apps/Ulysses/Experiments/2026-10-30-regression.md": {
+      "sha256": "ea84a4f48f620c638f90e62f3cd793f0f5bc522139af5f3c78946f0ca40d3ef9",
+      "mode": 420
+    },
+    "Sources/Apps/Ulysses/Experiments/2026-10-historical-checks.md": {
+      "sha256": "fe7d3e86b1e61b4393048cd5ecf41f804a5df7b1e2a9daa2960eb9999c001ab0",
+      "mode": 420
+    },
+    "Sources/Apps/Ulysses/Experiments/2026-11-01-formatting-feedback.md": {
+      "sha256": "2f0f3411d6d01c8f914228a65b0544953e5cf72dec28fee299e8f69749b3f15c",
+      "mode": 420
+    },
+    "Sources/Apps/Ulysses/STATUS.md": {
+      "sha256": "a25415902b78809b6166b2c744a396b44bff3ea2f63c72fe3f1a2c66cd9fa24b",
+      "mode": 420
+    },
+    "Sources/Apps/Ulysses/UlyssesFormatting.swift": {
+      "sha256": "d841d9661340c37432af1f489e5206c99bd6b072c84327b683d7f7abb5711d54",
+      "mode": 420
+    },
+    "Sources/Apps/Ulysses/UlyssesFormattingSyntax.swift": {
+      "sha256": "2c323911dfd00fd15541cb94a3fabb8b7b3e2b7d7b26d2e31bb23ed2d53d7f91",
+      "mode": 420
+    },
+    "Sources/Apps/VSCode/Experiments/2026-10-historical-checks.md": {
+      "sha256": "d35531159fe8e20764c851aa4c5870339812b4fb21280763655bb5b2a92e8d61",
+      "mode": 420
+    },
+    "Sources/Apps/VSCode/STATUS.md": {
+      "sha256": "6050f02e6ecc94da3d6c29c7f048bd99c3468da265087d62dfdcb155e83a750f",
+      "mode": 420
+    },
+    "Sources/Apps/VoiceMemos/Experiments/2026-10-30-regression.md": {
+      "sha256": "894c2f1a99581a0d9330aa7a8defd1ad663e5a31713949ddc42cc3593db01d50",
+      "mode": 420
+    },
+    "Sources/Apps/VoiceMemos/Experiments/2026-10-historical-checks.md": {
+      "sha256": "a3b78843eca89b2b64d27b793f863ee8ab2adb78a651bb6cca71c391fa8b3632",
+      "mode": 420
+    },
+    "Sources/Apps/VoiceMemos/STATUS.md": {
+      "sha256": "c1a9886497e4a7edfb939b41b20fb2d8c13ba6c9ff24ad7319a499db7737bcd0",
+      "mode": 420
+    },
+    "Sources/Apps/Weather/Experiments/2026-10-historical-checks.md": {
+      "sha256": "b2082b6fcb6b664175075f0be004903706bc04f1fedaf979d9f0d4ad9c8b9d80",
+      "mode": 420
+    },
+    "Sources/Apps/Weather/STATUS.md": {
+      "sha256": "ae5c4dca4a0ed8f732ac5a28bb91963369f15a64a299f27e263b44ec7eab0278",
+      "mode": 420
+    },
+    "Sources/Apps/WhatsApp/Experiments/2026-10-30-regression.md": {
+      "sha256": "78faed10bb888375770831e28b9aab536c87612a58ce2307a41b8722c76ea77c",
+      "mode": 420
+    },
+    "Sources/Apps/WhatsApp/Experiments/2026-10-historical-checks.md": {
+      "sha256": "c222e22ba8f37395c3840930a89fd89bab7408f8561c232b85e6d6ce3701a8bf",
+      "mode": 420
+    },
+    "Sources/Apps/WhatsApp/STATUS.md": {
+      "sha256": "af359bf19a8bc6832d52beee79bbb4acbe08703d8b4b8d2d259e2ce18dfc4e05",
+      "mode": 420
+    },
+    "Sources/Apps/Word/Experiments/2026-10-30-regression.md": {
+      "sha256": "476ff7bf0abc686cb0a7e2a51d3e52c45efc0ef92115b70d537270d6657d594f",
+      "mode": 420
+    },
+    "Sources/Apps/Word/STATUS.md": {
+      "sha256": "a920f536640976e2c578fd29e80775f5312de514c7a954c88694777a3c1ce77d",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordAppModule.swift": {
+      "sha256": "62077fd7051e8d5bd040c4194a1c5128e528cf221b9c57bf1a3d101bc0c0fc47",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordDialogControls.swift": {
+      "sha256": "70d5df168e31834e63ccfbfab8922ca496567a64b332a87e74c888bc1a214587",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordDocument.swift": {
+      "sha256": "cb444713a652d31277ae043455912a4d4bed9b1df5268176161505cbdaca0a05",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordHeaderFooter.swift": {
+      "sha256": "4fc8fd58404f16c6d6ca16e507f71e68655df0ed36526136d6d3a58cb8164f91",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordScripting.swift": {
+      "sha256": "33e9fd2a1cd1f164b6d1d02e1c7fdabe88bf413e3e0c75e6bf79b25811aff980",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordSpelling.swift": {
+      "sha256": "4a77e99f0772c8ffd3da7d31963c5c58234beeca3d8d087d685ac1f2f57d905b",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordTableCell.swift": {
+      "sha256": "653ea2640d2bda5cae96838a92220e8854aa081eadbdb78eb29878d2ff564f9e",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordTableNavigation.swift": {
+      "sha256": "c6aac6069bc84fd19c0bf1874eff6c8612122431e481870d28d49af69d6372a7",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordTextArea.swift": {
+      "sha256": "68e85fd2970c1fc964065e16a6f15b19586eb40301b3ebfe060252dc3f8282ed",
+      "mode": 420
+    },
+    "Sources/Apps/Word/WordTextInfo.swift": {
+      "sha256": "66ba03501116191b039aab38165f708f0de280154ade0b310eb948cabdca7486",
+      "mode": 420
+    },
+    "Sources/Apps/Xcode/Experiments/2026-10-30-regression.md": {
+      "sha256": "9ad72a051a182724600c841dc4521087b049d3122934fb7a71f089150a3fefa9",
+      "mode": 420
+    },
+    "Sources/Apps/Xcode/Experiments/2026-10-historical-checks.md": {
+      "sha256": "312dfa95ad06bbbb5e9ff8d0fe122819c09023a77920385a0f3153f5183548ba",
+      "mode": 420
+    },
+    "Sources/Apps/Xcode/STATUS.md": {
+      "sha256": "358b2d914744b1610ad438457ad4d41eac3bc1011101596051bd1a3b46682f98",
+      "mode": 420
+    },
+    "Sources/Apps/Zoom/Experiments/2026-10-historical-checks.md": {
+      "sha256": "37d6ced12422bc957159f1398f46d1c729af9dace55966a85629af19a8027023",
+      "mode": 420
+    },
+    "Sources/Apps/Zoom/Experiments/2026-11-13-meeting-window.md": {
+      "sha256": "6d902500f814e457af91650f8437280be7c25da174f803c43794e338bb6ef7b5",
+      "mode": 420
+    },
+    "Sources/Apps/Zoom/STATUS.md": {
+      "sha256": "d9d233c21ee21e7d8c6ac02bca1f406b148bc5a0e842f6399aadf65aed3670c1",
+      "mode": 420
+    },
+    "Sources/Apps/Zoom/Tests/README.md": {
+      "sha256": "c07696fe8dd84e76b7189c7d69039c21c934d5ebd4f878f51c305168e8961ac6",
+      "mode": 420
+    },
+    "Sources/Apps/Zoom/ZoomAppModule.swift": {
+      "sha256": "5b8bf2c3983a55050e4aa2f985aa6422bcc3fa076da80be4b6d01e44280dbc94",
+      "mode": 420
+    },
+    "Sources/Apps/Zoom/ZoomWords.swift": {
+      "sha256": "f2f4aebac59a8d38edd69300e7f1900c06f4b048db723b832bae5654c2279cd9",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/2026-10-29-developer-service-network.md": {
+      "sha256": "97090f1e5aaf2621308fd656906d8b79840a9ecf15c2d0d3e71001ef5f584ffe",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/2026-10-29-developer-service-usb.md": {
+      "sha256": "55a2b3ca4186bf2cc5886cbdcd38a796bfd8c0e3dd8d25bb87363b81ff1c305b",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/2026-10-29-mac-accessibility-tree.md": {
+      "sha256": "0ab18bfada52d2220a36f155ac38ea5705a67fbcd985bad69863c741fe77978e",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/2026-10-29-phone-voiceover-keyboard.md": {
+      "sha256": "e52bb131f17749a3baa26dc0a99757e95080fde6fcedaf6a60b93ed4a7a2898a",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/2026-10-29-screen-recognition.md": {
+      "sha256": "22ff5c436f80c2b439ffb61d0279be40ec9f5db13589f5d63757968556161dd2",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/README.md": {
+      "sha256": "941c95e1fe4fd285202a0803f1905180400872b8c04d6e331fff3d8117a3d776",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/SHA256SUMS.txt": {
+      "sha256": "b2692f9cdd03a3f3d32b5552eaf280e732ec4e7f3cb5ba982fd12f168dce0b4b",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/SUMMARY.md": {
+      "sha256": "9a5c20b2f718c8359d5c53b5c433d0aba68d04bf94a52db483f523c62f3b88e4",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/native-paired-ax-service-result.json": {
+      "sha256": "3db14e24187945856086b9db2ec171db897e6383b5ff7c9cb7be2ffddb4c785f",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/native-paired-netcat-dtx-diagnostic-result.json": {
+      "sha256": "dcb7c9b18f28ca4e3b9153889e1e4c96668ff3142cae3bcd51ad554de9d70055",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/native-paired-netcat-dtx-result.json": {
+      "sha256": "84b0973ecfcfe5acedfb012fb06e43eb3c44c046c1e8c518ddfc863f746a87fa",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/native-paired-remotectl-result.json": {
+      "sha256": "169782c75c21ad6d9522b1d04eb241af7ba56abe50603b1e44dfe8b67f6020f8",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/native-paired-shim-capabilities-result.json": {
+      "sha256": "f81e91b4c1f3318e1fa59dd3e0067af6066cc0b48c0c52ba77dfc096292e1808",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/turnover-iphone-dtx-calculator-clear-result.json": {
+      "sha256": "dd856c7ba965ea7f5257278fec08719796ecbc95c2716edbf3c4fb0a08dea131",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/Evidence/turnover-iphone-dtx-calculator-native7-verified-result.json": {
+      "sha256": "678d02052fc5ad427fa498d879189eac4f4ecf02e48356eef49e5f280b586113",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/README.md": {
+      "sha256": "ad3cb10a7c3e824fd6b65a4df8cff0277e820afc0675fe72d56979bae56e0a35",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/Experiments/to-try-voiceover-on-the-mac.md": {
+      "sha256": "bec1aaca0ff4fcca1b8591666aa2c5dee40f6382ac8ab146ba2ea0a46679ffcb",
+      "mode": 420
+    },
+    "Sources/Apps/iPhoneMirroring/STATUS.md": {
+      "sha256": "a883855a85b387c2d98dba10ac50e8e6ae6d618f4838b611706b95ba5e77d72e",
+      "mode": 420
+    },
+    "Sources/Apps/iTerm2/Experiments/2026-10-historical-checks.md": {
+      "sha256": "9152424d98e950f3bf70d366fe36f632b649357c868714acda066c81baa2068d",
+      "mode": 420
+    },
+    "Sources/Apps/iTerm2/STATUS.md": {
+      "sha256": "ddee7c2e6cdd3eb2eb0bebe8f1469f0faa8c748d676ca7a9899b028def46594f",
+      "mode": 420
+    },
+    "Sources/BrailliantBluetooth/BCBluetooth.m": {
+      "sha256": "8cfc5add45bbd319c31dacd0e7244940b0a7fdc76072fc3274c4af19d6613245",
+      "mode": 420
+    },
+    "Sources/BrailliantBluetooth/include/BCBluetooth.h": {
+      "sha256": "99bcc8d6c5fe71b5d3df7e6c8c63e5573f21b252b365abcf270c595098b2b1c1",
+      "mode": 420
+    },
+    "Sources/BrailliantConnection/ConnectionModel.swift": {
+      "sha256": "c900ad0369ba6891446f6c0bfabf9e46ec4cc3fa02439a6340907d97eaf45ead",
+      "mode": 420
+    },
+    "Sources/BrailliantConnection/ConnectionPolicy.swift": {
+      "sha256": "96523d9c6dcbd455114e910d22124e6a1779bcc64c072e7f3e0d0610cefec21a",
+      "mode": 420
+    },
+    "Sources/BrailliantConnection/main.swift": {
+      "sha256": "bc8ea57e4d6eb1bfb9cc9c4f19dc173b013f7cd363694f4c69ed0e07e2bcd110",
+      "mode": 420
+    },
+    "Sources/Core/API.swift": {
+      "sha256": "21134471961ade2a29541ed6cf124f9c645c206d8f0a8eb62a76fc98f6fd71eb",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/AXHandler.swift": {
+      "sha256": "3853ebb5357b1b7882426b628347a56ba3eb693f59667447230302cfc1066ba4",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/AXHandlerApplications.swift": {
+      "sha256": "8d05a332a07fb36e32d93f466ff9ba7f84148e6e6a18f71a08c3ef27fcfe7d48",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/AXHandlerNotifications.swift": {
+      "sha256": "d0284d176cad1d62e16b53ec9610d466aff2933fdd5628a6842eede5937dba4b",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/AXWalk.swift": {
+      "sha256": "db6fcffc4b60509eb29602631e891033f8b659f897d22b0555f36eba6ef6320a",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/ContextMenuWatch.swift": {
+      "sha256": "f7a91fb875aeacee5af30099af648064c576a71277009e2f26b1cf2d29c3d01e",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/Events.swift": {
+      "sha256": "a793271f47e0f0eb9207b4fae79b119e06a021448a46ede3d41fa3b6680a4755",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/FocusChanges.swift": {
+      "sha256": "1b3af66276d3ad8c1ea6bd72059c5a50f9f866b5efa7b9b2bf7261f9eaffc551",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/SilentArrowWatch.swift": {
+      "sha256": "b23dbc0f94c35681fd86b831754461c9b96ff059530989b032066eaca137e22d",
+      "mode": 420
+    },
+    "Sources/Core/Accessibility/SwitcherCloseWatcher.swift": {
+      "sha256": "f14f3977ca2d8619eb81fae14d3073f78e02815cfa554b9b572632d51e25c0fc",
+      "mode": 420
+    },
+    "Sources/Core/AppModule.swift": {
+      "sha256": "c3654e571773cb1edf0528631cc97642a72b8ca50d3db0e69c8f8ab6eb99c9fa",
+      "mode": 420
+    },
+    "Sources/Core/Braille/AppleBraille.swift": {
+      "sha256": "df6520fb4f8f58b45ca4efd60f8ac6a8042ee7317ba9dfd8ad4380c31a89875c",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BaumHID.swift": {
+      "sha256": "f217ef0d5e6d1d720be0b5d13022b12469fac51fadc3a7c2964af241e3656853",
+      "mode": 420
+    },
+    "Sources/Core/Braille/Braille.swift": {
+      "sha256": "82ef0959f3c2f5b5e5a461a681197e7799984af8e069e701d28444846be1d95b",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleCellLayout.swift": {
+      "sha256": "bc1fc21acfa74b9f5696b4aa11f6dc085f76dc6064d3f8cfcf625d08697bbed2",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleCommands.swift": {
+      "sha256": "6af932c67fa9a8f5cdca40ababdd1d5009c6d16e9003dc7b0f304635a7a3dce0",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleCompanionBridge.swift": {
+      "sha256": "00970a918e9c94bf0e29aa0b4c6c44825ba4c971c32ea701a24b3517000c92cc",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleHelp.swift": {
+      "sha256": "43c7d6d040cb9697b21e4dc90fdac65849d4bd39c6f64b09d91d84bbb7d3b783",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleInput.swift": {
+      "sha256": "e803fdddb88bedf1a91398d81fd276ccbcef5746a2e0740ab14983f152e13035",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleKeyboardState.swift": {
+      "sha256": "86d19104a493b7f12393af93fc69420a968fedb16ebfe3297d8ed3f63981715b",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleNavigation.swift": {
+      "sha256": "ba51d82bd8a05e40bcf71474e503e386eaf68bcfb7b265c0276416ce6ade1941",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleOutput.swift": {
+      "sha256": "cc722707b45cec0779157fcdd932e99426a8669308504143cad24579a813f306",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleTable.swift": {
+      "sha256": "e9a4c7583b4a0efde9bd97f30db373ce6ebf1e1e7940fa65b7c2a56b50067838",
+      "mode": 420
+    },
+    "Sources/Core/Braille/BrailleWorkspace.swift": {
+      "sha256": "64354be1e3d687cf81953b133d5522ce5c22b45513ad61b4e14327fce1a51e92",
+      "mode": 420
+    },
+    "Sources/Core/Braille/FocusFirmness.swift": {
+      "sha256": "81e6582fbeda8656534d77f24525f1e35ebed618138628b73e7fdf82cff0d696",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseMode.swift": {
+      "sha256": "d7c6777aba7099aa525d376d8de2ed73778640e45fc294d0874da63faa1ae4f8",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeActivation.swift": {
+      "sha256": "4b7677ba2667feb591e17656b34b40912957e9058734eec49f87b87e8e055c0b",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeActivationRecovery.swift": {
+      "sha256": "3268918a3fc9e5a5623795e23dd3c0cad211497844a231b86287f492feacb78d",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeBuffer.swift": {
+      "sha256": "51c72079a0c667bfbb5d35ab929353cb34db3dd00665c6acaa6a8e6c7b62d3c6",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeEvents.swift": {
+      "sha256": "ccccb1880d67ce7000d425e73c955c3af66db73aae6afde86da16b466ef17538",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeHandler.swift": {
+      "sha256": "069f41beb0732c0f7445d00fe3eee08410277be3ee70e38ff5b6a9cd39866e46",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeHiddenFocus.swift": {
+      "sha256": "68e5f3f528f4f602645e8f21e17566877e775000a7ab152c03278812ef22ef1c",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModePassedTab.swift": {
+      "sha256": "f03af6c352873ae56a0d7586eb34c6dfbd3181bb67290258d7d7aa9cd7306bd7",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeQuickNav.swift": {
+      "sha256": "15be5f0e8fb48c65b4f46783bc9d9d7aa8d7b210e4bb9addc052616482b50181",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeRoot.swift": {
+      "sha256": "025a024fc86561fd3e0fce9f3d72ab92a6ccd599ce7d2614f8329998a2806a0d",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/BrowseModeSelection.swift": {
+      "sha256": "971896206527c7bb0de2a9aa24c0d49c0bc3dbbf6b0672cd5afc330445e94c02",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/FocusModePolicy.swift": {
+      "sha256": "a835675238a2488fcf15ec69ac4944fcb455046444c276505c5b40751731cb82",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/HiddenControlSearch.swift": {
+      "sha256": "f496db05bc28abdd2de381f3b073d4c69120349f1da863a76597565603f96f79",
+      "mode": 420
+    },
+    "Sources/Core/BrowseMode/ModeAnnouncement.swift": {
+      "sha256": "4fd8a83fddfde421b33f185cccc71696f4bdfc7539791ab9a45d203ef6c8263e",
+      "mode": 420
+    },
+    "Sources/Core/Core.swift": {
+      "sha256": "a40fc70efe8db0094fda3dc7ab06afca444e03e5b6bfb664a558e582071968ff",
+      "mode": 420
+    },
+    "Sources/Core/Edition.swift": {
+      "sha256": "427d0e27dcede9debd06f070216806976da541b6fbfe302c09e25db739081878",
+      "mode": 420
+    },
+    "Sources/Core/EmbeddedResources.swift": {
+      "sha256": "74ce3e845ec930615e0324f94f86ccb5ec0cbe4b8022eb2e9f24c53e67558d58",
+      "mode": 420
+    },
+    "Sources/Core/Keys/DictationController.swift": {
+      "sha256": "a2a1cdeb450d6c9dd980f26d311fcb070f773a079e05b24bc0a5c267c13cf388",
+      "mode": 420
+    },
+    "Sources/Core/Keys/Gestures.swift": {
+      "sha256": "449f9534c83c20064e8dc8ce09a8e5a34f968413f2e2d33265e793840be37d43",
+      "mode": 420
+    },
+    "Sources/Core/Keys/GlobalCommands.swift": {
+      "sha256": "f305a33b4122dc2614ea1864e0cf30ae3f53131a74ef6919a48d35f6a1e1d143",
+      "mode": 420
+    },
+    "Sources/Core/Keys/InputManager.swift": {
+      "sha256": "5c4d9a0bd507cb44c109d683c7c64b1589f86cf53ea548c80d183e26f614085f",
+      "mode": 420
+    },
+    "Sources/Core/Keys/InputSourceAnnouncer.swift": {
+      "sha256": "c05d4f2a452a734eac466dd9338b372450f3cfe6f36f2c7441ba4d357e7f0516",
+      "mode": 420
+    },
+    "Sources/Core/Keys/KeyAssignmentEditor.swift": {
+      "sha256": "00dec28341f047b0d839c979a84afaeb579f59e4a72c0be4b8a61fc0fe092d97",
+      "mode": 420
+    },
+    "Sources/Core/Keys/KeyExplainer.swift": {
+      "sha256": "4c727c26dd3a6ae4ace74fafa054c111f206eca327bc71cc07905075d4caa7bf",
+      "mode": 420
+    },
+    "Sources/Core/Keys/KeySettings.swift": {
+      "sha256": "20fedba25813ada34a135f0a801e3427a526a2cc453f1fd247382fd3c1b68c0d",
+      "mode": 420
+    },
+    "Sources/Core/Keys/KeyboardActivation.swift": {
+      "sha256": "7e5e422de0a36fc4232ab350131f8165b5afdd27534f965616b2e7fc5dffc7ff",
+      "mode": 420
+    },
+    "Sources/Core/Keys/KeyboardModifierDiagnostics.swift": {
+      "sha256": "62ac3c86aacae4e05b9a684a5b8f35eff91ec2ced7a6a5b5f8253b796706c5e1",
+      "mode": 420
+    },
+    "Sources/Core/Keys/KeyboardSessionState.swift": {
+      "sha256": "2e1d65064b0fc59b9e7084661a838194776e291b8a1779cc06bf88affbaeeeb9",
+      "mode": 420
+    },
+    "Sources/Core/Keys/Keypad.swift": {
+      "sha256": "e23c4df362af5cd0de3f93eb70d7cc0578117b4d9dc15220c5975dd14d7e380e",
+      "mode": 420
+    },
+    "Sources/Core/Keys/LoneModifier.swift": {
+      "sha256": "e2b1590552ce46fdc971952954cbc426c1b0bfe9b3767ad038759ac1c334feb0",
+      "mode": 420
+    },
+    "Sources/Core/Keys/MultiSelection.swift": {
+      "sha256": "8c370d331c7e0118d63fa6973cebe729128a2b33ddf70ee9d9f278f50045052b",
+      "mode": 420
+    },
+    "Sources/Core/Keys/NVDAParity.swift": {
+      "sha256": "f88b42957bfdc5db0bc576388793db0ce1b03afd7b687267001c4f62bc8f24cf",
+      "mode": 420
+    },
+    "Sources/Core/Keys/NavigationSelectionModel.swift": {
+      "sha256": "33a94acf8b9323b6e8b66b3a6900754043780b0819ed5af671d8fce46fc9739f",
+      "mode": 420
+    },
+    "Sources/Core/Keys/QuickRotor.swift": {
+      "sha256": "7a7044151516dec4e4de18ad206c6c0c01f4e05aab174ce7179cd412ecf07239",
+      "mode": 420
+    },
+    "Sources/Core/Keys/ScriptHandler.swift": {
+      "sha256": "049ea2d6207e7adbdf8e9672957fdf6892fd80e966dbd647c934282a55410f96",
+      "mode": 420
+    },
+    "Sources/Core/Keys/Scripts.swift": {
+      "sha256": "a6796ee7d0c0b0ded01d2dd484b6a7e411284df9ba31ff3b24c35f1c2a094898",
+      "mode": 420
+    },
+    "Sources/Core/Keys/StyleKeymap.swift": {
+      "sha256": "b64ca0081841b7f2f9a1cc4b32ea48d9220a35ba5706e1a4b21bccb54c87d5a6",
+      "mode": 420
+    },
+    "Sources/Core/Keys/SwallowedReleases.swift": {
+      "sha256": "e29485e25f08a4d9f8ce3ab52a40da0be518cef64ef93edeb097f1f5c865f1c8",
+      "mode": 420
+    },
+    "Sources/Core/Keys/ToolbarKeys.swift": {
+      "sha256": "2aa82bdea9cb0cf6b127dc5124d3342518825ef978256df16416b2387d26efce",
+      "mode": 420
+    },
+    "Sources/Core/Keys/Trackpad.swift": {
+      "sha256": "61fff49779393532e754a3de16bf9cb7d7b4071197a0bcf00037e08086ea7adf",
+      "mode": 420
+    },
+    "Sources/Core/Keys/UserGestures.swift": {
+      "sha256": "3428e1a54875d06665c57681a8d2aa73c87602c220cf15a02aba7930687b5545",
+      "mode": 420
+    },
+    "Sources/Core/Keys/VoiceOverCommands.swift": {
+      "sha256": "39a897846542ff365ecd5b74685bd616f49bfd86fbb0e0c6b020037df8a22343",
+      "mode": 420
+    },
+    "Sources/Core/Keys/VoiceOverDecisions.swift": {
+      "sha256": "8f74b5503b70cf56f2b90dc6f48a32977bf2d1bafdeae708d4b28178ddc4072a",
+      "mode": 420
+    },
+    "Sources/Core/Keys/VoiceOverKeys.swift": {
+      "sha256": "50d9c6e91861aa23b7f9eedf56f58ab78fe182da9e3c36eff156eefc168c1e02",
+      "mode": 420
+    },
+    "Sources/Core/Keys/VoiceOverParity.swift": {
+      "sha256": "5ae0f6d7b25bf45668f9c3f53c8ab71ba7fb4ce3a0ca38ad631d975f048a9506",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/Coexist.swift": {
+      "sha256": "44385850613fb7e5048895f72a62d72ebc1fa9db1bf8df4eb067f8b8dd9b3397",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/HandOverSettle.swift": {
+      "sha256": "2b228c8062f6fb222f5e57a9da0785942c63a8ef26b40ac9dd8dee30cb58d65d",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/LeadPolicy.swift": {
+      "sha256": "95c1cb8a22baede423bfbf4a10009558efb283783226553061625360165d568a",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/ModeSpeechDelivery.swift": {
+      "sha256": "c82efed68923abafa9aa38cd04b1c20010c039945b1f159c9bee7846ef005799",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/ModeSpeechPolicy.swift": {
+      "sha256": "19998695cc776ddf45ca82d0791c6c5f68ded1e32f7f9af4fff3f882560b08fa",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/OwnVoiceOverStart.swift": {
+      "sha256": "3acb304701b4f2a0807b0f041d33fc06862ad16ea70953327355907190e7999c",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/ReaderShutdown.swift": {
+      "sha256": "6a82fe0b4e9e49c8f759993bb20f7cda32a4eb6be4e21e211effa09651339df5",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/VoiceOverActivity.swift": {
+      "sha256": "dac1ce4c5c84659a5cffe0b62cacf40527d8eda060fb076d59d166b2b09dfbd9",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/VoiceOverChangeOrigin.swift": {
+      "sha256": "c398eb639e04dcfb70032ad3bc256b6b2806bb8441f3ce76a0668dc35feb8585",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/VoiceOverGoneWatch.swift": {
+      "sha256": "f1ab11149af1fb0df5830c3cba30acf65a5623ca29d2a47aad50683c686ab794",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/VoiceOverMuteConfirmation.swift": {
+      "sha256": "06b525a66f2f8ad0085e65bc8d771e61a038dc379897962901ea1f6c84d2732a",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/VoiceOverStart.swift": {
+      "sha256": "f3b179bba23561aab96255b4120222a17d9e19f5f9a915a8e57f0b605ee0d1c1",
+      "mode": 420
+    },
+    "Sources/Core/Lifecycle/WakeRestoration.swift": {
+      "sha256": "77eacfbaffcc2f9d24243c096c499eacee6c7c252c9fbb5dc9919eedf8983003",
+      "mode": 420
+    },
+    "Sources/Core/Objects/ControlTypes.swift": {
+      "sha256": "48acae08968f5ae48935deb44f55381e26428ae37ee3b676adb0cc656e1b28d9",
+      "mode": 420
+    },
+    "Sources/Core/Objects/Dialog.swift": {
+      "sha256": "dc212724360d5542bfebde53bb1bb5398536f3f5674073e9c251ba0053a89469",
+      "mode": 420
+    },
+    "Sources/Core/Objects/Find.swift": {
+      "sha256": "417112debccda78d56cba8414455c74c499ebcda22682b5dbc77611e2bdbcbb2",
+      "mode": 420
+    },
+    "Sources/Core/Objects/HeldList.swift": {
+      "sha256": "0956a14498535b0d193dd366fa1ac971e8a2c1189f889ed29e47660c3b6d6a36",
+      "mode": 420
+    },
+    "Sources/Core/Objects/ImageNames.swift": {
+      "sha256": "e2703bc9fa0f9d40068cd565530e9a3f56cabded1792396a54bb94effd009d0f",
+      "mode": 420
+    },
+    "Sources/Core/Objects/ItemChooser.swift": {
+      "sha256": "bc2d35e1df8dddcbce8858e799a69983382304503bcb552a3f50d629a1c1dd09",
+      "mode": 420
+    },
+    "Sources/Core/Objects/LongMenuPosition.swift": {
+      "sha256": "076e8f92d555f64403f86c9c45ac7acb9dc2d6ff24c8f557436669353639206c",
+      "mode": 420
+    },
+    "Sources/Core/Objects/MouseTracking.swift": {
+      "sha256": "30169943a9b586741cc87a927c5ecc0a176b846651b1dbd7ed25d05d7ab1e851",
+      "mode": 420
+    },
+    "Sources/Core/Objects/ObjectNavigation.swift": {
+      "sha256": "328b33bf6c02b17316fd4239e7a27d8be8cc236532f1359cdb2b7563e1705a55",
+      "mode": 420
+    },
+    "Sources/Core/Objects/PointerReader.swift": {
+      "sha256": "2f818022f806fe4150c2968996ddc45c5ac98421b987840ef37470db57325bf1",
+      "mode": 420
+    },
+    "Sources/Core/Objects/PreferenceTab.swift": {
+      "sha256": "f60aa02b3c116500f7fa15359721af5b4e37133a948fb979ca62175838b50d0a",
+      "mode": 420
+    },
+    "Sources/Core/Objects/ProgressWatch.swift": {
+      "sha256": "3ef1b3430cbff5546040b9be6fe55da4bf68aa6cd77ece8c6596d92c5565cf8f",
+      "mode": 420
+    },
+    "Sources/Core/Objects/ReviewRecovery.swift": {
+      "sha256": "ef03865b0b3a7295d34ead8131e7ebe9cdf39a09826aefdd6a6b5c689b82ac0f",
+      "mode": 420
+    },
+    "Sources/Core/Objects/SelectableList.swift": {
+      "sha256": "2a430e591ad9241e117eaa3a4053b54f4aedb4f2f13e7af27584b95d59ab3505",
+      "mode": 420
+    },
+    "Sources/Core/Objects/SettingsPane.swift": {
+      "sha256": "aaabe93175fd424e844a20824f99c9c754cf0db356c44d57869c7fb113418dc0",
+      "mode": 420
+    },
+    "Sources/Core/Objects/Slider.swift": {
+      "sha256": "214bee3bf0d58e2bdcd458362cdec2763a902d99e7f60ebf32915a24550c8778",
+      "mode": 420
+    },
+    "Sources/Core/Objects/SnapshotItems.swift": {
+      "sha256": "1146b7301eb082d821eb8f92b3fd53f1a3958eeb79c239b864d9d06ed8ded146",
+      "mode": 420
+    },
+    "Sources/Core/Objects/TurnOverObject.swift": {
+      "sha256": "41c3fdc84d1c91f188c2d3e8cc9579ae1ac42f716951bdd6d2fa6cc3f438a39a",
+      "mode": 420
+    },
+    "Sources/Core/Objects/WindowKindSearch.swift": {
+      "sha256": "9217518ce2450befedf3a97121e1e910a20998e0aade46eab939741a86f9fdd7",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/GlobalPlugin.swift": {
+      "sha256": "b14a17dd835cebb13dc2602866c56c7fbfb04d1f27832f81f7bb1ee5ffc47e01",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/NVDAStore.swift": {
+      "sha256": "c9512729e6434524f290cb999ecf6c1b1ab49fa8dd559ddfa67814579e5dfdd4",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/NVDAStoreMenu.swift": {
+      "sha256": "387e23538c7c3edb3dfe415132d24d51e0ba63bbf014c79a5601b246dbaf20c9",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginAI.swift": {
+      "sha256": "60da801414bc3adaba239c9a4451816a107c06795f2602de0aafd76c3421ac9d",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginArchive.swift": {
+      "sha256": "c6b556f89253c22daffd193a5a45f78a30e681a7c34be9107373fc15a9286cb5",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginBrief.swift": {
+      "sha256": "fa6fe19723ed967ca2332c5d49981831c9d8bfbed9ce53ebd37cecbfb58994c5",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginChecker.swift": {
+      "sha256": "d20356c79c30c55a632206a103aa6852fdc90576227e85cb19b19d408a3a54ae",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginConversion.swift": {
+      "sha256": "614102c0e5828a92230ee542594ab030deca462d7ed9175f0ea1771ca5b308bf",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginFormat.swift": {
+      "sha256": "920889cbfc39dbf476ad151a37774329f8ce00a204ac2fcb03023f6fda37a6a5",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginLibrary.swift": {
+      "sha256": "f7da922e47a808d3df482b1aa0ee43680fb36d8d08424c082fffd6323c623c34",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginListing.swift": {
+      "sha256": "535191ae97b6ae947be0f74f858c3efe83469a62d95996a31a20cd42314f6417",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginMaker.swift": {
+      "sha256": "df805798fe0750d8314d9e720c6be72253da12508f96648c0ad9140ed05307e4",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginPolicy.swift": {
+      "sha256": "59436cdeee16e3a9f6919b9fc2de6fa969624f18b7135291ef6ce767e35ef943",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/PluginTry.swift": {
+      "sha256": "8cb60c8af3fd395dc7d6daf83e84d92453d6f2bd7eb1d68752b5407b5bfaaf94",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Profiles.swift": {
+      "sha256": "40de8b99bfe5cefbdb151ca2520a0e06c51e19954295bfca8deb94a0a159de67",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Recipes.swift": {
+      "sha256": "ebccd6613a43f817b226d2a8381b986a0289cced7a358a6d34c5c5596be0f9ad",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/AXScriptBroker.swift": {
+      "sha256": "39ac6eb6fced5f2683546961fcea995eee975e98deb9901b83a07a3efe8b73b9",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptAbilities.swift": {
+      "sha256": "648e19cfa23f915c4b9687226246378f8842cc05aa1558ff40918628513bd0db",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptBroker.swift": {
+      "sha256": "9797b4fe970b809dbbcdb182d6b545ed9bf2a57e27a1ba272c1e8bbe2e809df2",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptFormat.swift": {
+      "sha256": "8c9c841d4f282285ffdfe33aa32213d7426166ff034cdbf6aeafb3ccccd9bb89",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptHost.swift": {
+      "sha256": "32f8b89b4a65946beacf57ae18238a1aa8a6a8a852d0ba37f04910d4fff9c9ea",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptItems.swift": {
+      "sha256": "026aa8970f066266f6ac68bf76d337a6297e84675795f2ad25669ff9e9fd90b9",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptLimits.swift": {
+      "sha256": "c3a9bd7dd4d432756e4f2770f9fc9fb1c1567626426658c2cb63bd93d820b2f1",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptOptions.swift": {
+      "sha256": "961fcc5121b63b7e00c9771bb3a1e238a48d284be17041d6b78a62484c516176",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptPlugins.swift": {
+      "sha256": "4f950e8549f7a2158e6c323a69c2640e2b6bd883b01cf2f58b455c23f92f9fef",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptReview.swift": {
+      "sha256": "f779db6f0eff2042152b9e74f8fbfed34ee2523946423df1845fb3feca758dba",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptStartupDeadline.swift": {
+      "sha256": "ded18a4f48c566eeaf979e1a98233b2dfac88f39f264cf38b3f301c4301098ad",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptSupport.swift": {
+      "sha256": "d51853e8d928bfa1afeb7f20216f838b2fe3d161992fd5288b6f2d389180ec6d",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/Scripts/ScriptTrust.swift": {
+      "sha256": "3b04122cd2c7ab9b1289a4c40b211d4eb9c635b279bbf6cfc2a1874f05ee1061",
+      "mode": 420
+    },
+    "Sources/Core/Plugins/TurnOverParts.swift": {
+      "sha256": "277a2949c79ad1f58f36fcc1e69466eabe83563b128a54c4df6b50251e7baa04",
+      "mode": 420
+    },
+    "Sources/Core/README.md": {
+      "sha256": "6a9f02de4856dd8595bcd28ff44e5cc9d75f4a963fd1204a8fa14446ccc08bc9",
+      "mode": 420
+    },
+    "Sources/Core/ScreenRecognition/EmptyWindow.swift": {
+      "sha256": "cca66de66ed1ce393dc15a5cb43ff2403e4e7ccd258c6b4f69116afc5542c884",
+      "mode": 420
+    },
+    "Sources/Core/ScreenRecognition/ImageDescriber.swift": {
+      "sha256": "09edb3db938e682768c4039a1343838830e6cd051f2f3deaa0d477af8c887563",
+      "mode": 420
+    },
+    "Sources/Core/ScreenRecognition/ScreenInterface.swift": {
+      "sha256": "edc92f51d8dbee92d247731fb0da51599ee0d0d0fdf4eb4d0d29029bb3ea87a5",
+      "mode": 420
+    },
+    "Sources/Core/ScreenRecognition/ScreenRecognition.swift": {
+      "sha256": "05a4c9e1cd809ec344c787f73415bc8f6b7c758c200db05b293ea3050c66958b",
+      "mode": 420
+    },
+    "Sources/Core/Settings/Config.swift": {
+      "sha256": "bbe2c42f6b71e0488823a677914b98277d53679cb1efa585e4f794ffcd26a24d",
+      "mode": 420
+    },
+    "Sources/Core/Settings/ConfigGeneral.swift": {
+      "sha256": "420117cc3ed7110e79dd4e1f8702260934cad07f1a05d8da8037d50caf2224e9",
+      "mode": 420
+    },
+    "Sources/Core/Settings/DictionaryLayer.swift": {
+      "sha256": "5dd5f060efa8d288c5d3762ea9974859031510808cbddc58cc312e74d1797b23",
+      "mode": 420
+    },
+    "Sources/Core/Settings/PersonalUtilities.swift": {
+      "sha256": "bf68b85b2c6a873fba89db2c6b40e87a478d1516a1711b45a82755d0684f9363",
+      "mode": 420
+    },
+    "Sources/Core/Settings/PowerNotifier.swift": {
+      "sha256": "2f3d9a9b1d750a90f44aa909ce59c552c6642eb74959708090b34f1b34179851",
+      "mode": 420
+    },
+    "Sources/Core/Settings/PrayerTimes.swift": {
+      "sha256": "b927f729e9ae08d8eaea5d318999120e01b81982cae8c7dbd3d9f59bf1f55d85",
+      "mode": 420
+    },
+    "Sources/Core/Settings/Proofreading.swift": {
+      "sha256": "8b6ccda95c0e8afb678f7099d2595a2d08b3de24c7e54f6dac5d2f5fdd18a446",
+      "mode": 420
+    },
+    "Sources/Core/Settings/SettingsBridge.swift": {
+      "sha256": "154ca240dad8cac5dc41aba3cbab045c0d60de9820b3f35d2dd6e850553714f4",
+      "mode": 420
+    },
+    "Sources/Core/Settings/SettingsProfiles.swift": {
+      "sha256": "37aa5709b9abad575ef3642bd702da8ce5657689c5d3882fe6de6c1d9783ec69",
+      "mode": 420
+    },
+    "Sources/Core/Settings/TurnOverMenu.swift": {
+      "sha256": "b126c2406d919d8d8b6da8d3da281e77067652bb9d3205e69258ca63e575e96c",
+      "mode": 420
+    },
+    "Sources/Core/Settings/VoiceOverSettings.swift": {
+      "sha256": "0ce630a5c25d0f4d7126e790e7916099f63b5c2b74e38a25075bb9a92fced2d1",
+      "mode": 420
+    },
+    "Sources/Core/Speech/Ducking.swift": {
+      "sha256": "84137d96ef16439b646f6f5f348bc87db5c27a6790d35ddde5211389115f8526",
+      "mode": 420
+    },
+    "Sources/Core/Speech/Hints.swift": {
+      "sha256": "e77dfb73e88f75199c9abd1559c2cbc4fe080113419bf48c2f4f9fd26a375da4",
+      "mode": 420
+    },
+    "Sources/Core/Speech/KokoroVoice.swift": {
+      "sha256": "d0dd75688ce61a78419c8d2ca2164bd44f3861d7d935d0b52fd07f2670f4c431",
+      "mode": 420
+    },
+    "Sources/Core/Speech/Languages.swift": {
+      "sha256": "9759c3c17df620b7f00cfeb88064865b6bfb85d7c85f1c53004579660eda9643",
+      "mode": 420
+    },
+    "Sources/Core/Speech/NibrasSoundTheme.swift": {
+      "sha256": "2445fac467b54d2b0b952c7131a7c2b6bea6db44e39cfe9cc6f442cb97058900",
+      "mode": 420
+    },
+    "Sources/Core/Speech/OriginalSounds.swift": {
+      "sha256": "afdbd0a37e1c17af5f9781f07f6339e8f336993129ca2646cf27c431586fa96e",
+      "mode": 420
+    },
+    "Sources/Core/Speech/Phrases.swift": {
+      "sha256": "4e858f05782a367c6f26c7de77d8a48a5766b6e8e9e6d0a609007b5e09be9e82",
+      "mode": 420
+    },
+    "Sources/Core/Speech/ProgressOutput.swift": {
+      "sha256": "b0ad9b691f2d15596784232534a095fe274f0d5d40f9f3492c26584678f8eafc",
+      "mode": 420
+    },
+    "Sources/Core/Speech/PronunciationRules.swift": {
+      "sha256": "a3e15e57eb21a88a808efe756fcf29776a515d060f0dd054fc0c1881372be39e",
+      "mode": 420
+    },
+    "Sources/Core/Speech/SayAll.swift": {
+      "sha256": "367e8952684b455b410fbac360f57e81180c2982272e589b73293e7c297bc7ec",
+      "mode": 420
+    },
+    "Sources/Core/Speech/SelectionFeedback.swift": {
+      "sha256": "e6e2625d40912bde1ab31651c40e66f41fe52d526e27c95c0b03c5905568fd87",
+      "mode": 420
+    },
+    "Sources/Core/Speech/SoundCache.swift": {
+      "sha256": "f38e0128046a6ba2b001431b150718fd26dac1e86d29ad828a39df555bdc0301",
+      "mode": 420
+    },
+    "Sources/Core/Speech/SoundSets.swift": {
+      "sha256": "26dba6a49504891a53e26df482986a73e9189a8d1e8b889451286cf473026700",
+      "mode": 420
+    },
+    "Sources/Core/Speech/Speech.swift": {
+      "sha256": "7c18c5a3c37cb20dd3a3cbd3d2a83f86b4f8e9b2c6b6970d2a202a099edbba97",
+      "mode": 420
+    },
+    "Sources/Core/Speech/SpeechHistoryRetention.swift": {
+      "sha256": "fd88430e0007059d7ae32107b2e89be7b2b75bb71ec03928cbc9a4feb5ae90e9",
+      "mode": 420
+    },
+    "Sources/Core/Speech/SpeechOutputRecovery.swift": {
+      "sha256": "80f62c5a6796654ea7e64264db4e54439af3379d89eb69386d1e642c90796731",
+      "mode": 420
+    },
+    "Sources/Core/Speech/SpeechParity.swift": {
+      "sha256": "7988f32929eb032fa6a8475eecd78a0423532c58ea69eb357132912123c20427",
+      "mode": 420
+    },
+    "Sources/Core/Speech/SpeechPort.swift": {
+      "sha256": "3762418473dfc958bdd85983b9c747094507eef3ae6212e509e2d45b0d9ca8e6",
+      "mode": 420
+    },
+    "Sources/Core/Speech/Symbols.swift": {
+      "sha256": "93fc6d71193fcad192a4f91afa00a2be2c4a5ca79c0f13488d3a8c8af6f36a38",
+      "mode": 420
+    },
+    "Sources/Core/Speech/Tones.swift": {
+      "sha256": "90583f79d9a8b7bca26d40bbb421bc682a8832e29d8ce730a94a82f4813217d9",
+      "mode": 420
+    },
+    "Sources/Core/Speech/TurnOverSounds.swift": {
+      "sha256": "d380fd449a26e1d2cd9d3ce6c9b87b4e4340405e3873c35e95f47e8816fa6b2c",
+      "mode": 420
+    },
+    "Sources/Core/Speech/VoiceOverSounds.swift": {
+      "sha256": "3bf126d85a7f0826bb06303abed2efcf64664bd35c9b140a93b6cd623ac8ca81",
+      "mode": 420
+    },
+    "Sources/Core/Speech/VoiceTunings.swift": {
+      "sha256": "99e1903ed899fbad87ddb1877380dd41d893ba38400133229fb41aa7af4eefa1",
+      "mode": 420
+    },
+    "Sources/Core/Support/AppPaths.swift": {
+      "sha256": "ee99f60e429f45a03853a5170b13e2e640df8c8bb605799c2e48c5d3c0e87aaa",
+      "mode": 420
+    },
+    "Sources/Core/Support/AppRequest.swift": {
+      "sha256": "270557c900692ae65c584778f230a451080588cf78bb05513e080e599e697e06",
+      "mode": 420
+    },
+    "Sources/Core/Support/DeveloperSwitch.swift": {
+      "sha256": "385b6e2beff02381e58a9525f6fdfe0a012794f08a386e26819ae6aaa2697fb1",
+      "mode": 420
+    },
+    "Sources/Core/Support/DisclaimedSpawn.swift": {
+      "sha256": "92fb78818f2f4d74a400bd37893a7b1999e6bec00c47d6fbbb540964ee0ddf2d",
+      "mode": 420
+    },
+    "Sources/Core/Support/Feedback.swift": {
+      "sha256": "25995bf0b7d46f8f84465193dbaad7feb680ff331919f93aee6430a78ffb5e41",
+      "mode": 420
+    },
+    "Sources/Core/Support/HelpImprove.swift": {
+      "sha256": "68770fcd98399db8e878d84cc785ddbc761a5a2b72a4eb90ae496796b78d1a7e",
+      "mode": 420
+    },
+    "Sources/Core/Support/HelpMakeTurnOver.swift": {
+      "sha256": "e9aef2350325cb171d6f28132d60ec52ed5298127e235f8f993536a1f536d194",
+      "mode": 420
+    },
+    "Sources/Core/Support/HelperProgram.swift": {
+      "sha256": "bef891a472e67d498298725cca5dca81ef201c604da7c2e397ffd22989c9271b",
+      "mode": 420
+    },
+    "Sources/Core/Support/Locked.swift": {
+      "sha256": "793e62614f8c318be1f9ce8fc89b006a76881e7d69a00d6ed1b3169a45a7c9ae",
+      "mode": 420
+    },
+    "Sources/Core/Support/Log.swift": {
+      "sha256": "6913f7a540482c28676b37e9a084336324eb05c0d1516cc3446278aeff2aa85f",
+      "mode": 420
+    },
+    "Sources/Core/Support/LogRedactor.swift": {
+      "sha256": "7c92574d396c01a0a210b94dd20dd8925f3e0a94d3a7ac65de3ce51173561d0f",
+      "mode": 420
+    },
+    "Sources/Core/Support/NewToTry.swift": {
+      "sha256": "62f53d16c6128c7520e6f1a255f5df85cbf388513ffd9eadac7cac9b0b6cb7e5",
+      "mode": 420
+    },
+    "Sources/Core/Support/Poll.swift": {
+      "sha256": "174b9e95ef3212dcf10e1d72df424bae075b17c883afd6f7d8a7a5623113487f",
+      "mode": 420
+    },
+    "Sources/Core/Support/StallSample.swift": {
+      "sha256": "f0a70ee98f7358e532f2d0ba0ef31fdaef75ce3d699e7a374211eee6129132c0",
+      "mode": 420
+    },
+    "Sources/Core/Text/CharacterBoundaries.swift": {
+      "sha256": "547562c5cf6dd117f9c7cd91bdf8c962733c4cd041f5242976f0973f48444a25",
+      "mode": 420
+    },
+    "Sources/Core/Text/ClipboardAnnouncer.swift": {
+      "sha256": "2a429d0a7a4afe647e4b5047d6b3e94923cc7bdaa4ebc19c19e0d2e711369df7",
+      "mode": 420
+    },
+    "Sources/Core/Text/DocumentBrowse.swift": {
+      "sha256": "7bc029594438edd6d082e2f903ae57293839eb731c9d63ffc718eec0d433a13f",
+      "mode": 420
+    },
+    "Sources/Core/Text/DocumentNavigation.swift": {
+      "sha256": "bc7bf796df02de496db3abebb70e3b35d0fcc22c73c885c190c71a7efd6a6379",
+      "mode": 420
+    },
+    "Sources/Core/Text/EditableText.swift": {
+      "sha256": "563dda4be8a59a1742006e4a586f7cf17f4e698806d43b3eb2bf5d5d66a9c4a3",
+      "mode": 420
+    },
+    "Sources/Core/Text/FormatSearch.swift": {
+      "sha256": "ca4a6a98bbecff59fad26c516303b3117828f7e321a10db5cd8c026a6432ef40",
+      "mode": 420
+    },
+    "Sources/Core/Text/FormattingFeedback.swift": {
+      "sha256": "d1318bba5b0968d9e57d331a046988ec0201ec50bfd313649d4b46acda6d8eed",
+      "mode": 420
+    },
+    "Sources/Core/Text/FormattingQuery.swift": {
+      "sha256": "0133442fac15ba2894f16effc271b95fcaf43f7f150c4628b6297b0335bd4c32",
+      "mode": 420
+    },
+    "Sources/Core/Text/SecureEcho.swift": {
+      "sha256": "695361c42a01e6508c298f6304572b748f523fb4ee15ecee7d54d61fa0c170dd",
+      "mode": 420
+    },
+    "Sources/Core/Text/SentenceIndex.swift": {
+      "sha256": "bbba9dd1395b5fb48ac7dbc5d68caac4990ed1d7dba1b11670d95f98d1958cc9",
+      "mode": 420
+    },
+    "Sources/Core/Text/SpellingCorrections.swift": {
+      "sha256": "662c0b35ac6ae740c31e245566d815051a9e3fa8347ce88736aa7ec51c83ff4e",
+      "mode": 420
+    },
+    "Sources/Core/Text/TextInfo.swift": {
+      "sha256": "fa02a35c3669e4b21b35bdd402cedc40f30e6f6aebef0e622100801f95139f5d",
+      "mode": 420
+    },
+    "Sources/Core/Text/TextTables.swift": {
+      "sha256": "9b05d05dd475ccdb93891015fa888e8c080c2803ae16cb9e5570e3a7d90c2d03",
+      "mode": 420
+    },
+    "Sources/Core/Text/VoiceOverText.swift": {
+      "sha256": "d6274d0927c7bca3549a7ec399ed486ea77d57271ccc46f1a44467fc69da32ec",
+      "mode": 420
+    },
+    "Sources/Core/Text/WebTableNews.swift": {
+      "sha256": "e2a7bfdee08741ce3950e6ee1d4d0b1f6fe05f670664b0e0d061bbe2b13b77ea",
+      "mode": 420
+    },
+    "Sources/Core/Text/WebTextInfo.swift": {
+      "sha256": "872e15356cb25aaa9ff0afb97aeb750bb792949efce98459346d299eeb181f56",
+      "mode": 420
+    },
+    "Sources/Core/Text/WordTableWords.swift": {
+      "sha256": "1ee75d3eb04c6f9fb363232934c75ec0948b75a38702ae88734a0c2faf6dced1",
+      "mode": 420
+    },
+    "Sources/Experiments/README.md": {
+      "sha256": "8df83d358ec806adf963d0e4dc4c86bd95894b05a892455bdc89ed239ebb4d07",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertAddon.swift": {
+      "sha256": "6622fa477c87a7f78a34941c294c46cd57367b64a398208f06c3a693f20f62ca",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertBrief.swift": {
+      "sha256": "00b3ae9ade52fb399a26f211d28afad111023251dac766d82f0146b09f238d55",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertDraft.swift": {
+      "sha256": "8fb9f99529501f010f7b6a3adf73aa77b8515a50b205d3f3ea208b5bae1382f7",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertMapping.swift": {
+      "sha256": "fa8a5be34470faadd87aa4efc22384dd3a3a6060396f5e0f0ced8531aa4a3578",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertParse.swift": {
+      "sha256": "5ae1927f4825e2f4ebcf6e1219d4a4a2cf413cbcd526c2c113c2f25cbf4cb1bb",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertRun.swift": {
+      "sha256": "96476a35cc161e3e29118b8e289f01a0c80eadde671f4c41196a6ac5f834beca",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertSigns.swift": {
+      "sha256": "cb1a3d3aae462b9314d97a3f3d0c47492f8654dd444f9ee1742edcca4b5c4a4c",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertSource.swift": {
+      "sha256": "a9ccf75499eae6e1c074ed6c8d7d946d1192cc78816e6b46e7b3832dcc69b346",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/Convert/ConvertStore.swift": {
+      "sha256": "1fc321da233dc8913951018314b2ad62f13b3a76a3afbaa71d32c908066f3ef9",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/PluginScaffold.swift": {
+      "sha256": "f3a03aefea805253539453db4cb8961169a5b3a6c93cbc3ffa57a5f46045ea93",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/PluginTestRunner.swift": {
+      "sha256": "6cb3ddf85f3a7ee736d178120f93af3866d75a441b04abc1502454902744da29",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/ScriptChecker.swift": {
+      "sha256": "9328ac873cc8f9d280c5441e73c080de6e877098461057ec1aae14d68f441782",
+      "mode": 420
+    },
+    "Sources/PluginTestKit/ScriptScenarioRunner.swift": {
+      "sha256": "a6faea3b03678866e58cf7c261262bf3eaae09661a134e4ae5136c7edba83f5f",
+      "mode": 420
+    },
+    "Sources/README.md": {
+      "sha256": "7b3ff5f6aed4bde891601b62aaaf322d6505272c0d51cd5eed91e8c9539301f6",
+      "mode": 420
+    },
+    "Sources/System/AppWake.swift": {
+      "sha256": "256bf3758034b822cf1cf25ebc8ca5453a48e275674799cf51a74e42fb39822b",
+      "mode": 420
+    },
+    "Sources/System/ApplicationChooser.swift": {
+      "sha256": "8d7f357bfb72d0ee92571dd99201b62301b7cb135b67cfc82d0ab092241f77b4",
+      "mode": 420
+    },
+    "Sources/System/BuiltInModules.swift": {
+      "sha256": "c134dd1ea259dded92996c915d31c24f02ff0d15ec5af9b590a6627b48b247e1",
+      "mode": 420
+    },
+    "Sources/System/FilePanel.swift": {
+      "sha256": "13f20fcb469627ab0929ca3f42fdd12d568d4b9855a4935843ae018e723435cb",
+      "mode": 420
+    },
+    "Sources/System/ForceQuit.swift": {
+      "sha256": "c1f63abfb52156332b36613f437f31224b35732a469203a8ae9c74f5c593d503",
+      "mode": 420
+    },
+    "Sources/System/MenuNavigation.swift": {
+      "sha256": "997df3c6302cebb837a0c0ee6414fe77854e2e81f02861ac7a76b75a99ef939b",
+      "mode": 420
+    },
+    "Sources/System/NotificationBanners.swift": {
+      "sha256": "90428b109918a63574235b0c1c3d48710dcab7341caa0706cb65b8471dc21b7f",
+      "mode": 420
+    },
+    "Sources/System/NotificationCentrePanel.swift": {
+      "sha256": "9668d41d5f6ed597ee9c557b69b024da9899858f64b6ec76321e9671c61093bd",
+      "mode": 420
+    },
+    "Sources/System/README.md": {
+      "sha256": "fc3e29a9d0661f97b016826d24cec2a7397cb2fff209b5bd1d834f24c05f4ed0",
+      "mode": 420
+    },
+    "Sources/System/StatusMenus.swift": {
+      "sha256": "2bea2db09d09264070cc2f0921e25a1e2f619fcf4681855d3712868fb6b60040",
+      "mode": 420
+    },
+    "Sources/System/SystemPrompts.swift": {
+      "sha256": "cab8733326074bb0b4235fa3a100d9ee4ead21497faf007b1c3d332ab670f98b",
+      "mode": 420
+    },
+    "Sources/TurnOver/ActivityFlow.swift": {
+      "sha256": "3d80914c1afcfff0e8b46f154ac3666a13a8c265c4febf5c45f05ea5332086a8",
+      "mode": 420
+    },
+    "Sources/TurnOver/HandOver.swift": {
+      "sha256": "5785feb210c9ca9afb999c43f2703b3768fa2e15975558e8a39eb0e9cc10b777",
+      "mode": 420
+    },
+    "Sources/TurnOver/InputAccess.swift": {
+      "sha256": "a7bab52cc9b9861e581942e07ea5b0d579e1319aec857c605a5623ef3c8787a8",
+      "mode": 420
+    },
+    "Sources/TurnOver/KeyboardHandler.swift": {
+      "sha256": "d766c1ecde2021a1436e916ff62a32d072efcb09eeb4aaed44b0e803c8d8b949",
+      "mode": 420
+    },
+    "Sources/TurnOver/KeyboardPosting.swift": {
+      "sha256": "356a6606332bcf8cd378acaffac0d14a70fca47c618cc01d1b106596b935ded0",
+      "mode": 420
+    },
+    "Sources/TurnOver/LeadWatcher.swift": {
+      "sha256": "801e8d64826ebfc45f4b49c1b575a7d4649aa41075b6187a7c658122fe7fa832",
+      "mode": 420
+    },
+    "Sources/TurnOver/LeadWatcherModeSpeech.swift": {
+      "sha256": "418b46ad433adfb76f0e1e1b0f00a6668f5b5685f5e834e121550fa15f40f4e0",
+      "mode": 420
+    },
+    "Sources/TurnOver/MenuAnywhere.swift": {
+      "sha256": "6f2dafc295db59f12bd097ebfa7f4b1a3d923ab6bbeac39a55972ef7a07c7f42",
+      "mode": 420
+    },
+    "Sources/TurnOver/ScreenCurtain.swift": {
+      "sha256": "e4c80aac2deee801b976c8668a9e73fe524cbe0b38a9ebb4e43e6009bdf7a49f",
+      "mode": 420
+    },
+    "Sources/TurnOver/StatusItem.swift": {
+      "sha256": "5c6f043dfb5e47ab3bf1a662da1138033e0d68cc3027773ff3cb7dcb6a5c0137",
+      "mode": 420
+    },
+    "Sources/TurnOver/TurnOverApp.swift": {
+      "sha256": "c463063b99c435992865d8571b68d4706afb4fc70724fbb5c2618dc788da90a8",
+      "mode": 420
+    },
+    "Sources/TurnOver/Uninstaller.swift": {
+      "sha256": "ae85872f4cb953e46ad609840ac71b59495ea78d8c523ca484c2a25982247798",
+      "mode": 420
+    },
+    "Sources/TurnOver/Updater.swift": {
+      "sha256": "a6853d0767aced921696d0ae7e301b18c78a9058baf5aa776dd22556ae08df08",
+      "mode": 420
+    },
+    "Sources/TurnOver/VoiceOverTap.swift": {
+      "sha256": "f48056dfee152cfb42e232538adc6e41d2e80f9467e1aaa6c1b02030c1af2525",
+      "mode": 420
+    },
+    "Sources/TurnOver/Watchdog.swift": {
+      "sha256": "a927fea7831996914421d492af455107b058ffbf57a380b77722864355f7f9ca",
+      "mode": 420
+    },
+    "Sources/TurnOver/WelcomeWindow.swift": {
+      "sha256": "006f4eceda7e3e9cd02814456c950a3c594c89a8c81df9a7a73b059366c024cc",
+      "mode": 420
+    },
+    "Sources/TurnOver/WindowsKeys.swift": {
+      "sha256": "8750a104cf758823802a59aeb48dfaaa2b6beb66d56d669c055dae373af0b015",
+      "mode": 420
+    },
+    "Sources/TurnOver/main.swift": {
+      "sha256": "08ea39915b442867b88a33abc3a5e30f94fa9516c2ccb71613d78466f32117c7",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AX.swift": {
+      "sha256": "55b8cd425bdb61b79eb4965bf174ea915f9a2289f216fec33d0e4957f207a02d",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AXDiagnosticReport.swift": {
+      "sha256": "10646b0f0f0ff98d45888f0d2b4fab88429cc8aeb24d49e8effa78d8178cf6d9",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AXNavigationChildren.swift": {
+      "sha256": "ef0ff4fdeca9315a15a721dc326a4056303df70aa6a6a3610c828e8508291854",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AXProbeBudget.swift": {
+      "sha256": "bfb1f5e873217b3a01f57a374ae85084669c5a293c3fd65dd561d06187111705",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AXProbeDiscovery.swift": {
+      "sha256": "e4240280872182505f4a1e38539c9670c729436ae41eea630f5160a297b672bd",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AXQueryResult.swift": {
+      "sha256": "55f9e8a878236074dd314a93bacebca2ae2d5062105c36278130d0bbfc7dab67",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AXReadScope.swift": {
+      "sha256": "7e79705d684930c5285337fab8103688074b4a468bee799d7b1bd6d9e6817480",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AXSnapshot.swift": {
+      "sha256": "2ce20a2925f465693ad819b607cab29a2614ca63adfac5272f668df0b815704c",
+      "mode": 420
+    },
+    "Sources/TurnOverAX/AXWindowSnapshot.swift": {
+      "sha256": "25f2ccb94fddc215a11ad2349aa25639a0f72744ae7b8807c7be8f24486ba1b9",
+      "mode": 420
+    },
+    "Sources/TurnOverBraille/TOAppleBraille.m": {
+      "sha256": "d8600449371a8cde5621064ec1edd277f8058ce2c23735062568e9d0386ff770",
+      "mode": 420
+    },
+    "Sources/TurnOverBraille/include/TOAppleBraille.h": {
+      "sha256": "be715393bdd47302136f83aac4ff456869586ee6efc9041c570c027a4766b519",
+      "mode": 420
+    },
+    "Sources/TurnOverControl/ActiveReader.swift": {
+      "sha256": "039d88febe20115068e4a760060f21c864c69b68ba5250ce5559d308876e046f",
+      "mode": 420
+    },
+    "Sources/TurnOverControl/ControlChannel.swift": {
+      "sha256": "ffb98730eb9fd7debe0918841bf8d8fc14c1e514f59c00e598fd5cc58938490f",
+      "mode": 420
+    },
+    "Sources/TurnOverControl/ControlOutput.swift": {
+      "sha256": "1b2210b6c4bc0549e7325739fd6653d1b7fa1e5ed3b438e53896fc26d68e83c2",
+      "mode": 420
+    },
+    "Sources/TurnOverControl/ReaderWatch.swift": {
+      "sha256": "1e6c0237515d39a4d7d9d476319ed147ded81006b7b81eb62f01baf3244d94bd",
+      "mode": 420
+    },
+    "Sources/TurnOverCoreTest/main.swift": {
+      "sha256": "f72dac4eb9115ad7c5d0e668b2762176164ea7107f54632436db3718a1b0063d",
+      "mode": 420
+    },
+    "Sources/TurnOverKey/main.swift": {
+      "sha256": "233652552e1686a07b0c27b309b768b2100782b0bcec9af1a3dbe097e7bd5800",
+      "mode": 420
+    },
+    "Sources/TurnOverObjC/TOCatch.m": {
+      "sha256": "12ceb39badc8c6dd6745c6a2c89f0f822e845d5c42cb09b647a0eff198d77240",
+      "mode": 420
+    },
+    "Sources/TurnOverObjC/include/TOCatch.h": {
+      "sha256": "7b40d1bd31daec68529e5462482d1bc3ebf2cf1601b69479413cec460f0937a5",
+      "mode": 420
+    },
+    "Sources/TurnOverPlugin/main.swift": {
+      "sha256": "b11afd3b5914499e0cd0eae3ad966d634b80e8310877ed1a16f573d899c280d9",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginHost/InputReader.swift": {
+      "sha256": "a09cf65699ef0802e9e29d5ef9d1f2075719822eede3d2e8fce119029ba64da5",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginHost/Prelude.swift": {
+      "sha256": "57acdece4bb4ee13b4adaab0e1f0d9aea780b61965fe639cdb0b600af5fcd5b6",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginHost/Sandbox.swift": {
+      "sha256": "66f05aab8e22ef4318604c0e8f6fb75e8cc071b3772dc156df4403c2038989d3",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginHost/ScriptRuntime.swift": {
+      "sha256": "56712c20ca71235d59242047b434b659ef59c9443cff6bddd8f50eae30a0b5fa",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginHost/SelfTest.swift": {
+      "sha256": "5900f3e35160cf37aabb5551f2da4a4a5232dbd78b190898c8e03b168487567d",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginHost/main.swift": {
+      "sha256": "8ba941c6fc58718232bc9cc3cf0bad0ccb08dc8815dfd28d744b34e9d70ff70c",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginWire/CodeIdentity.swift": {
+      "sha256": "abc047eeb460d3fcaff3006db3adf7b66367ee1845f4e825ecd116450b97e786",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginWire/PluginWire.swift": {
+      "sha256": "fe723a7a0a9a4da386eb0094acf66c72e1ec5c1942a0bff39d7ee4b19e09c4d3",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginWire/TrustKeeperClient.swift": {
+      "sha256": "3b99c47547c942ce89f8756daf6a851598774d60baecf5d4d97f59abc1df415c",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginWire/TrustKeeperProtocol.swift": {
+      "sha256": "35e0ce20d14b0aa393df1bf7fe42c4f045e08717e466ecf7e31b62ddcea7e9da",
+      "mode": 420
+    },
+    "Sources/TurnOverPluginWire/TrustKeeperStore.swift": {
+      "sha256": "ce0360f42a828ad8f5810be901e5a627b0b2fc5276ed68e71abd9da606598385",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/AppStoreAXGate.swift": {
+      "sha256": "02c7b3655ceaca64d081a3c032a9cabd8dc37033401bf6a311961edc8dc52fd7",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/AppStoreNavigationGate.swift": {
+      "sha256": "d7dd5f13128057abf748da3ad9ae4edb74051f69f65a78b2a57e4e2fc3a9da6f",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/CapabilitiesBudget.swift": {
+      "sha256": "bd6dc78ad07ee8ae2c044d6ff147f56a810059008b262cde4b8bc31b90525363",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/CapabilitiesGate.swift": {
+      "sha256": "8dffbefb5e8eb49da8d7d05250bc114180f2ed28e7c4fdb638ddada336cb467a",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/CapsLockActiveGate.swift": {
+      "sha256": "df971319a8dd845365802e999860cb32f231fbeb9b1fdd61fee679a11fb8d2a9",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/CapsLockGate.swift": {
+      "sha256": "9bbd38c4b58f36c39828896a03831bb0fd80cc3e6da1e8a8ed81bfbcca1a642b",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/FormatStateGate.swift": {
+      "sha256": "ccd85bae9585c363e3bd1077b1f4b6f059672963dbde62d1550ee7e6aa13c72d",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/HandoverGate.swift": {
+      "sha256": "a72bd906d7a31457777ab58c114ec344be85c6734d32dd5151a80a0d35a62efd",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/IPhoneMirroringGate.swift": {
+      "sha256": "1559e13b9f13f6858a4efd60e325df60406fb4bedb8388408fb537dd147dcc13",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/InspectGate.swift": {
+      "sha256": "59133217d6d46963cf8ee3174e9ff9e57ec3af4d317ab7ebed8708a8120e94a4",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/KeysGate.swift": {
+      "sha256": "5cc7a38b889c41863f28aa863eec4dab6c6e9a757fb7e416cf77325a0b7fe2b1",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/LatencyGate.swift": {
+      "sha256": "193ca4d68bccc7b3d57019710ff15d7ca846a2ba0503e35828dda5a4a87e327c",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/Log.swift": {
+      "sha256": "1a0d8d34b0209330726d2265a5345b4d22cc45ba92061cf18c11c9ec0f30c92a",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/SnapshotGate.swift": {
+      "sha256": "5c2ad427e60a59bfa2f076a90a3e001de1aa5df07a58a6ae7440d1dd91c0b62f",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/SpeechGate.swift": {
+      "sha256": "a76dd31bb56d3c115b5b1fb4fa39e34014f50ed6e10c582ef58daffcefabfac9",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/TVStructureGate.swift": {
+      "sha256": "eb528f1c269c04b547ea321a8b5a9e0e657a5993cdc6873d438c3c0cbf097795",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/TextGate.swift": {
+      "sha256": "4ffccf8a629cbe111e9af55d2f956f17ec481815ecf963698e56208edbdc7406",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/WebReadGate.swift": {
+      "sha256": "62b2f3e63a6c23a3a84f569a1eac42c00d148f7b0a81d7ce3da5fda198fff15d",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/WordGates.swift": {
+      "sha256": "653a86d4b4ebd205d349bc1ce4a703117efc171069893f49b103c8f91c62fc3c",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/WordLoadGate.swift": {
+      "sha256": "2e822318f4d33001cf3c4e209bef36fb6f9f1aa113b84b5c66a4292c96974e1b",
+      "mode": 420
+    },
+    "Sources/TurnOverProbe/main.swift": {
+      "sha256": "ff5e09c3a29c38c6ca8bf6f08485e9c8af786e00fca24114a635898eec40801b",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/BrailleSettingsView.swift": {
+      "sha256": "8627a0176092ef49e0ac32b6cfcf2d519a5d7b2e437ea004c0eb391943cf62c8",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/BrailleWorkspaceSettingsView.swift": {
+      "sha256": "e1c0aded5f63fc69c4dacfad72aa695b4319cd2c9dfe61d1bc08b8364aef496d",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/GeneralSettingsViews.swift": {
+      "sha256": "c69285d3381c489bb2361240872851eead00262b6d103dd3b1376a64f1eef3e1",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/KeyboardView.swift": {
+      "sha256": "10e8f5e68b059e48e522006112853ed5283ca94e32378dfdc3b8db7e2ccec51f",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/Model.swift": {
+      "sha256": "857b27f1ab10674b69537356669609b2ad9239992e53cf508b1aff7550f14596",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/OCRImportView.swift": {
+      "sha256": "7f8d7a1e8089e1e258db52dc7b6776e2268c72597f1b9e43e518e12420b3c585",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/ReadAllPausesView.swift": {
+      "sha256": "db84c5b3d925377316038c2dd88e38c18343fc307d16e07731d76edc7414e98a",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/SettingsCatalog.swift": {
+      "sha256": "7eee2ed3433b2e05ec292c33dbf3a770d370b8ed6f0d3f07b1c9108ff7696f02",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/TrackpadMouseView.swift": {
+      "sha256": "f1075b2a17b9a0b900c6b6665a7798648957971c14c8622ba6d5fc15d0e5d33a",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/WeatherLocationView.swift": {
+      "sha256": "ed0f8a241666432f4c5b4bbe3b523feea3e6d600d02d60f3a77755b538ea676f",
+      "mode": 420
+    },
+    "Sources/TurnOverSettings/main.swift": {
+      "sha256": "87f9c8acb653071e697de5abe59d330ea0cbfa6ed07b76bd0f38d19ea4e04201",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/AudioOutput.swift": {
+      "sha256": "5318fcf49c5fadf3ac00487cac213ca6350903f1a614195caff6f00ec0cdcbc6",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/DictationEngine.swift": {
+      "sha256": "8cea4926927c791405457862e6abc53b8b211c0a81961e418fc8f09f698a394c",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/ReadAllPauseTiming.swift": {
+      "sha256": "4a5c4d82ea37990dc92a6c16424bbe3155f6ff75607984e013e7d0e8721a5c77",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/RecoveryWarning.swift": {
+      "sha256": "af1b125bc081baf2fb12d438baacac9d0263ff2ca83a83d6a9a84cd4cb433a19",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/SpeechEQ.swift": {
+      "sha256": "b64647ab5678eb89b37a2db5fb815468f6c12542de0d3c89dd12e1930b7a31de",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/SpeechOutputHealth.swift": {
+      "sha256": "7d019eefc7ec935010ac9d898226f4727d58655b0d94e55f4f1231f340224909",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/SpeechPlayer.swift": {
+      "sha256": "29764891d910bbc8bf0e5e9dae697b1ff3e59907c31d8ce7466992b6e1aa969b",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/SpeechQueueWatch.swift": {
+      "sha256": "14831033b9abc2e1791fc99f741047289da5d4d561b3e7ae50e8d03419dc00f8",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/SpeechRecoveryAttempt.swift": {
+      "sha256": "da64cb396242157b3fe3dd1b537c32300ca6be514db342642c93ae5c24d9915c",
+      "mode": 420
+    },
+    "Sources/TurnOverSpeech/SpeechRenderPolicy.swift": {
+      "sha256": "421c199485f4b0991ce1c449353ab45ac01d485d27f402a74dda2bb9f5799f93",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AXDiagnosticTests.swift": {
+      "sha256": "afc167f2300ba18b041f2034089d22802b02644cef101dc623af1645a152b83f",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AXNavigationChildrenTests.swift": {
+      "sha256": "e2f9b8f1b19d296fd4d6ad17ceac9b2541efe41e8a95fea564677b623545e416",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AXQueryResultTests.swift": {
+      "sha256": "a75f3f992b7d4656ce301fedbef9a0439ad41afbd76addc283042eabcb18aac5",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AXWalkTests.swift": {
+      "sha256": "94093f94dc0b4eb12723a623bdda86b6162bd42c3e82a2131998b4bbc236df17",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AXWindowSnapshotTests.swift": {
+      "sha256": "8313b030e4b5e8a7d31d2e262b09bfc0a92d4471762c9fcbc6b42facf102a048",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ActivationFeedbackTests.swift": {
+      "sha256": "20fa95620aba3e8b9360ac208da1ba0ad3c87009be666a51502ac5969bc7f8e4",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ActivationLineTests.swift": {
+      "sha256": "f0e6473f2cf216bc605f20a9ddb2853e8bd1f86634fa38a15d90e9fca69db74b",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ActivationRecoveryTests.swift": {
+      "sha256": "375eaa4b91ca25598b28dc9c7277562c4b11d278c09f6b28edef9a95f584cabe",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AppStoreFirstContentTests.swift": {
+      "sha256": "285aa09a1d70cec953edab1e46a1ebbce87a22c46172c464bb33621f90bd0f63",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AppStoreModelTests.swift": {
+      "sha256": "0717f47c3cb5bc88fcbec29f0a9f46f37fb3c4722286576372d862a777102640",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AppStoreNavigationModelTests.swift": {
+      "sha256": "dec1970c916a46903a12090a4f4fa7e20121b1e4336882f897cb428566cf1d49",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AppStorePurchaseConfirmationTests.swift": {
+      "sha256": "054dbf4587d7856c9004d495072492da3880af279a3d72d087fb85bc1339c2cb",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AppSwitcherDiagnosticsTests.swift": {
+      "sha256": "d2ba348f51bbe3dec6e8b48b9b560f889ad2e91d7f93bee3dc70f893caf7cff0",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/AudioMuteTests.swift": {
+      "sha256": "2257849607ee3ed2b807ed59d67bc8beecf16600cfdeaca2d0bcab0c27176f81",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/BrailleCompanionTests.swift": {
+      "sha256": "3a19a91b3100de9d2a97b38c2b8125b56298408d7e0e11a4b94697b39fd33a14",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/BrailleLayoutIntegrationTests.swift": {
+      "sha256": "b211f93ab2a954f93edefa3d3ec704980b6b82f1bfe7a083a144382fb75b2a4f",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/BraillePrivacyTests.swift": {
+      "sha256": "68e7ee89860f99cd199fb4c34d1afa090d07e91e91cd31dac5f86672438381e4",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/BrailleStateTests.swift": {
+      "sha256": "6d73117f4bb8bbe45f1a9579a75e121a9c7068314653ca80eabc56539372817b",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/BrailleWorkspaceTests.swift": {
+      "sha256": "8acbc584498047ad6c33e5f627c21749d06a39e7efc7aabc18c9fb3eede3cc05",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/BrailleWriteQueueTests.swift": {
+      "sha256": "14830ec8a6c108433fd97f65c135b8ab1bc5cbee45563baa0addfe77f374e24f",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/BrowseTypingTrapTests.swift": {
+      "sha256": "1f0fbf53d0c710bc4f1fb61efb0078f0f020c41d1a4520b7310a9eba0a0a12ec",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/CaretFocusHoldTests.swift": {
+      "sha256": "d4dbf7abd77dbab57f5a466bf409de930bcd44883d70977dbccaf0290600529d",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/CharacterBoundaryTests.swift": {
+      "sha256": "9d1fc1ef14b7446f08cf4852d4c44931d79ef0c9ba3dbd706c7de465e2dd8f1d",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ClaudeBrowserReturnTests.swift": {
+      "sha256": "f3df6a68cc5ceb68c5fbab1be532f173ccdcd1cedf23ac6e94ce951f94fdddbd",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ClaudeCopyPressTests.swift": {
+      "sha256": "ae2acd9413cfa8a89f7c9050d4c1fd6e3b578f8cd08e07456aa749e5db78a473",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ClaudeNavigationTests.swift": {
+      "sha256": "c9b4091334a0d60d6e4063e5ba2867eaf1e05a1446fc16f0ed72e1ddda2c375b",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ClaudePopupTests.swift": {
+      "sha256": "9ee41d92cc3210343519ad83f3b0d94dd842bb410980f0770b5470ab46b93c82",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ClaudePromptHistoryTests.swift": {
+      "sha256": "08fd4e2a9ae960fd58bb108eb21824b20d59122e1908602f5613861a8b7e3376",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ClaudeSessionDeletionTests.swift": {
+      "sha256": "b4a5a6a8389c3baf8fb8d077a4c33ef4cc272b00f4bff3627b5be31f2d7da3e9",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ClaudeTrialFollowupTests.swift": {
+      "sha256": "6d1112f7bc7d9ef01720ad6c4d83522ad1b3b98fb2da74927c5bc9859a70226f",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ComboBoxValueTests.swift": {
+      "sha256": "fea07738a3b9eb03da18691fa3656697f207f94fa5d29ca9864b8da173df1712",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ControlChannelTests.swift": {
+      "sha256": "29a33b2af822721e010163bbc1d0c8a0479f332cb63b057adeaa084cfb9f136e",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/CountWordsTests.swift": {
+      "sha256": "6aa644c78ac93b4e2ca7747179df78642da135561119592c23b7e243c0c394b8",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/DockModuleTests.swift": {
+      "sha256": "513c3403e4e25e1b1b92c9fa396f798050b94a57dc2f4d5ca51fe989988ac0bc",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/DocumentBrowseTests.swift": {
+      "sha256": "c3d64b604f015e8e817e0b06adc78d1bd0e910483dbbe9c29c962c8fa8c43b3b",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/DocumentNavigationTests.swift": {
+      "sha256": "eededbb0503e5c136fc0db6563aceb732d4c193dc977bdb203473e3a65071cfe",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/EdgeBumpTests.swift": {
+      "sha256": "67b6c19a06038307dbdd0ac4db66c3ce631d8f63e07e169170bb534736bd4f17",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FeedbackPrivacyTests.swift": {
+      "sha256": "ea56bebbaa05a306f1489361a1ffb2423a590c50c2a93fce0db02a6b9bd1c907",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FilePanelTests.swift": {
+      "sha256": "8630abf08c28c0ffdf17c23e14d377969780f56cb2174272a520659e40abb674",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FindPromptTests.swift": {
+      "sha256": "451d1efb48f71291572670e2190f9a046110d276a16cd198fafb80492c29c60c",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FinderQuickLookTests.swift": {
+      "sha256": "61f13769868c452647fdc40e370cd5342df2a85191f702496e6a3e94e22371ab",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FinderSortTests.swift": {
+      "sha256": "e024f075dc4f3cd47847af3318292da8e0a522fdf54b5b79a4a2badceb542332",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FixtureTests.swift": {
+      "sha256": "995a216a441e1eb3499ec6c70c91c3b8fc29c1a04c2379ea93e63bacd2783951",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FlatScreenTests.swift": {
+      "sha256": "08a9f01c764a1d86019e7d6724d4391a7aeda51869862ad182b5236e38cc1ea5",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FormatSearchTests.swift": {
+      "sha256": "fb66567773086234e758c2b538ec169af4734f60d76525e0aaeb37bb16d4990f",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/FormattingFeedbackTests.swift": {
+      "sha256": "1d44738b37bceb97171da5a98a19b5f5b856ef16398c151109b4e0611483befe",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/GamesTests.swift": {
+      "sha256": "7cf2b5d8741a417007291203eb58c2785df30a2db618a70a7712b25100a60432",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/HandOverSettleTests.swift": {
+      "sha256": "94ded90623c1255216dce773efb76a3a38b508c800d4e2ed893a593c1bc7ea77",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/Harness.swift": {
+      "sha256": "10dbaebfa331c819fe27b9c5521dd52ef35dff305968ebba3024747b8c3faf07",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/HarnessSecondTryTests.swift": {
+      "sha256": "7fdf2915e8fffe36a12dd8d6c827c019fce8830e8d0c74ea949e2d376c2a65ed",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/HiddenFocusTests.swift": {
+      "sha256": "74d1d1d7fd349dbdafeb1efd9f40390721ec0a0a3fe177409acab96239e4260e",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/InventedSoundsTests.swift": {
+      "sha256": "4cf2006abf1c5b2fb811196feba5453e7fd3ba8141a5a81061efd3470d2b85b2",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ItemChooserTests.swift": {
+      "sha256": "3820c6268a3d07056c12e9ab9c6a29924dcb99a24459f03bae6b1d302ff036b2",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/KeyNameTests.swift": {
+      "sha256": "392f1e5d001eafe8fed78bfb42ad81fdaa0976862fca91ee75c439d736ca653c",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/KeyboardModifierDiagnosticsTests.swift": {
+      "sha256": "cc4b228ba01ecf2ae75e83b7a38e5d4858d464d1b6baecca3364285221c50987",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/KeyboardPrivacyTests.swift": {
+      "sha256": "ed7c9ccfdf3c58da47f6166bd1428c28f550445beb314338f04ab4069dda8640",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/KeyboardSessionTests.swift": {
+      "sha256": "22d859dd7a05a578875bdfb4042f07a0d2282415d67b8f97be8badab97a70be8",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/LargeTextReadingTests.swift": {
+      "sha256": "ba0bb8a8d96a422b6a3e773a2a864583b29822bfb1acfd128a0432990fe2806f",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ListReloadTests.swift": {
+      "sha256": "95407ca1bfd29fffb8a6b0991dece384ef12b4a25211d81a14a8e3ef0f6c01b3",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/LocalizationTests.swift": {
+      "sha256": "aa53c19ec2ffa1cf0c3e3203985ffc81f91b0ba059e928784f792a99cb08b926",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/LogRedactorTests.swift": {
+      "sha256": "6d6fb86b5d10419806c695bf3852b5e3a6211e4894de34fe458d57e1b9d1e654",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/LongMenuPositionTests.swift": {
+      "sha256": "59b63ffffdbc2dd9d74f66cbdbf60578681d50accd2a77f8cc031e4a7cbe87cb",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/LongPageTests.swift": {
+      "sha256": "ff4a9ea9b698dcd6f9d3a50c062cbce1765f7bacd5e3be0278befabdab9c4854",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/MailMailboxKeyTests.swift": {
+      "sha256": "d0ffc7024482e15141e0382e87ec2febdcb956a1d11cfab41098c25356528031",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/MailMessageReadingTests.swift": {
+      "sha256": "2baeb1cfe80a8168ed4e92075d9c88933df8ca80fe98a70d9fdeadbb00003b4b",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/MailPanelTests.swift": {
+      "sha256": "598cbb9b916bf157a346f4839898593614f26f3d2faf520a91034921798000f6",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/MainWorkLabelTests.swift": {
+      "sha256": "34955d7ebfee9bba5d34ec933026f6aec83ccb313fbe7b11d50cc28e17d430a9",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/MediaShelfReadinessTests.swift": {
+      "sha256": "fcb37b385d2d0b4dbbe54f5e5c8d81a59886e7f1f78065e0f2a51cdb554e1a31",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/MediaWorkTests.swift": {
+      "sha256": "41b337f92ae4e834357f0f3e95c822ba37886d851d81d6f4ff6b96424b7f8bd9",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/MenuWrapTests.swift": {
+      "sha256": "22dafcc50e7b03b213499d8e59c1921b3bfa3a68e1aa901d5fc488a523abe13c",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ModeWordsTrial.swift": {
+      "sha256": "5f70c9a6c89fb08c4099c79e81d672c519e18bb142cdde2a55b5c4c04a67fe27",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/MouseTrackingTests.swift": {
+      "sha256": "f2dd6431ece2559773ecd6f0ded98ef1f7722bd4c98d0280f8f68612d487c49e",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/NavigationSelectionTests.swift": {
+      "sha256": "378651113bd34ca86d7402ce4a5e5764de1d0e9069a2b199031f113a57211f7a",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/NotesPaneTests.swift": {
+      "sha256": "0494fbe03fde98b0e4b0369821d3d5ecbd43954caa783cc0436e2b1618f32e6f",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/NotificationBannerTests.swift": {
+      "sha256": "bbff1e1d8d6f27115cc8cf74dc1d9bc34eb296b0d6d67d9afc2522fb9a3ce501",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/OwnVoiceOverStartTests.swift": {
+      "sha256": "b2fb3213ee3e57e4e8cac7b475d746b564046fccd5bb70eb990075c811407b01",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PageOnItsWayTests.swift": {
+      "sha256": "869cd5883d21f32840b667160960ead6e0bea90a59888db3b8c1d8c0e5db845c",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PageWatchTests.swift": {
+      "sha256": "5c4f5de419d54f71679614f814ff8e84509ec405a1ad7646bc1ffc0597adf2c5",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PassedTabTests.swift": {
+      "sha256": "0bba0138fe5397154b1c55ab55e9c30aefe79aac1ebdbdaa60de16e655c8b8a7",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PluginArchiveTests.swift": {
+      "sha256": "cf858ed180092ec2b2cf2027a335212735e19bf908398e1a672c80d016846229",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PluginTests.swift": {
+      "sha256": "493e7b31c1f154c0e7c62304e77e3acd3077ebede03eb06c8833072b92cb9374",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PointerReaderTests.swift": {
+      "sha256": "96c09dfa29e89e474ab759e43ac90a72d0ddd7418f9e47faf500d81e3e2aeeba",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PolicyTests.swift": {
+      "sha256": "4e9be0b649e8b0c8f443782ae85eee485f7616ecb7e578adf2175867a062bca8",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PreviewAnnotationTests.swift": {
+      "sha256": "beb6f684ae01d1cf248f34c2a9a2244c8f2a2a2f89f2e5628bc334145bfd9717",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ProgressOutputTests.swift": {
+      "sha256": "16b93a856ac8ad3fd486e015c867bb9e7c550caa897b2b08bfd5ea183855cbc8",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/PureTests.swift": {
+      "sha256": "47f412bf4b990fe8f66c1f471da19b0aa4aed83cedf1d557065641a7f178b338",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/RC10BrailleDictationTests.swift": {
+      "sha256": "d3c4697a6efa2c074c0179697aeb071edecadd0aaf0971a6ba7abec344ea8e69",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/RC10DialogTests.swift": {
+      "sha256": "abd02d3709a5b76b21add185eef0ed61c776d2b0de91d355ff04238b1302a6be",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ReadAllPauseTests.swift": {
+      "sha256": "658e76be21164699298802953dce57efcfe11f9e0af47995476ea50bc50103b5",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/RecoveryWarningTests.swift": {
+      "sha256": "cb7e726514be25ea30876394da795292c1e1cdc1210c307311646f9b136cc5c9",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ReleaseAuditTests.swift": {
+      "sha256": "3e37ee38a44ec41c7d56e60d12b1541a110570dae7cb9c9cc4f219e7722d1494",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/RetiredPlayerTests.swift": {
+      "sha256": "e8c87ae322999d84775d9375a0fef897632f240902bcee74d4e942cd7496b8dc",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/RowProgressTests.swift": {
+      "sha256": "1810c9e843eaf7a43ea9b92a8c3756408c2991e281cb3d8affdc76ef3ee440f9",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SafariPageHostTests.swift": {
+      "sha256": "22795a1c1d24cd46d9f9e4a94170230621e1b4cf9a5b0c65078db350b074fd64",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SafariReplyTests.swift": {
+      "sha256": "c55d7e77317db287c6f5d831cc46a9445a821e11947497a44afc912e38054ea7",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptConvertTests.swift": {
+      "sha256": "64fcffde373f0751a98c5de563004f004277a1b3c6fafdb5860e8759b4c06fca",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptFormatTests.swift": {
+      "sha256": "fde80375deee15f47fbd8478b5c365b17a5beb1620074a8e294af8a6bc8b7819",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptHostTests.swift": {
+      "sha256": "1241c1b6e7a4bf57dac837c6732515d9a2785ec140b73cd0a81b4210b7ee34af",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptKeeperTests.swift": {
+      "sha256": "7949eae9119d3417fe075973b3b3d1bdb6ceb87bd8343bbe676f63912ab11536",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptPlatformTests.swift": {
+      "sha256": "21a99fe019f67ec5e767609eedee64f87f3f6242a015acd42d1cfe0a14c912fc",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptPluginsTests.swift": {
+      "sha256": "954dc5aa07a7b0ee32e8b3bc8fd5ed303ef75a12776ed3450f65d1831d4ee476",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptReviewTests.swift": {
+      "sha256": "d05845a3d0b6ed4e878aa83fbff5c64aa3321745efddbbfc07cc5a16ce56058d",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptToolTests.swift": {
+      "sha256": "3806d71bcaadcc7e35b85313307077a192bddf4255196953a01f2b2e391a8222",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ScriptTrustTests.swift": {
+      "sha256": "0ec8fa997cfa67a753c130371aac38572accc5ed5c23ae42db24761752d87ba8",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SecureInputEpisodeTests.swift": {
+      "sha256": "8a14214eda1e55f03ee12587171358759fbafa670f9c90be72ca46d7cc841409",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SelectionFeedbackTests.swift": {
+      "sha256": "371acf2e3ddd93fb1906ed9faf896a6350a81c4fa58154cc56544e71621acc13",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SilentAppTests.swift": {
+      "sha256": "7ca1e342a0d61d35812975e5357e75847fbc81b8b8f2c0a307a88355e007ee1d",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SilentArrowWatchTests.swift": {
+      "sha256": "2a64e7354985aad267dbf03d84f8b3ce434c009077c78bbfa99de58b9e0fa375",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SliderEdgeTests.swift": {
+      "sha256": "46814c0992da92cca9411015283f0736ad5734dde57c59141d4a2402f56268e1",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SliderValueRepeatTests.swift": {
+      "sha256": "b6bcfee42b4d8f734947e020cfd2d7b157a63946af8ec61a10f930511093b9ea",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SoundGateTests.swift": {
+      "sha256": "f43477a60da76e87bfdc47eaa2480741336030fdcaad1ee546983e575c9b29e4",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SoundSetTests.swift": {
+      "sha256": "950c460ab8f1c286e23d6e4b0a8f25dc5f5a73cbcc08f0fc12379d81263cec37",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SoundsTests.swift": {
+      "sha256": "242c5934aec1b765cc3a8feca96c5e3a217f39b06ff9a62ab2326714f4b73b56",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SpeechOutputTests.swift": {
+      "sha256": "12b1506c0ba8b3317f97fb48282624725ad39101da7f4b0c9e3efb767ff1fab4",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SpeechQueueWatchTests.swift": {
+      "sha256": "edd15d2fff4f727b48aae94a9f74bd659d50321b97027a7b741bcec577d792f6",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SpeechRecoveryAttemptTests.swift": {
+      "sha256": "0322d8c36727a69231e4ad6c020696411f00711db2ef6e93cb9a131c10b78bd8",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SpeechRenderRecoveryTests.swift": {
+      "sha256": "6d682d4a55f4b9e46eb5da4072762b345aa4c77fd73440d130d003eba9d3df66",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SpotifyModuleTests.swift": {
+      "sha256": "943d05e759ecc4bb759bdf8bbde36e1eb281e408c9bed4cf3e9ac70d674e31a6",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/StatusMenuNameTests.swift": {
+      "sha256": "1c99a8b78ab3243c1e97c2ab4929a481eb541827860e8649563fcfd85335611a",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SwitcherCloseTests.swift": {
+      "sha256": "35527b7279e5d2e61269534e47281c90fa1b31326aedb2f3859c87e138b24cae",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SystemPromptReminderTests.swift": {
+      "sha256": "52aa9edd5e994e13317b3d8f792ba13f96c3ac16e3d73508a409891f473d0912",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/SystemSettingsModuleTests.swift": {
+      "sha256": "3ad86beef8e16dc9cc5bbda94f67f9e76131683e41d1be5690fda09a435e78f1",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/TargetedCancelTests.swift": {
+      "sha256": "2c2268a10f322f0008654d7a1b0c7308962e0cef9d024011cde65e52202c7d32",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/TerminalUnicodeTests.swift": {
+      "sha256": "7aac43a9001e408785e48f1086ec02981bb6af35ea7fd6d729b75fe987413e37",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/TextEditFormattingTests.swift": {
+      "sha256": "b577991424d8127e84653cff81a9cc15e472dfd801ed77e5720acfb68470bfad",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ToolbarKeysTests.swift": {
+      "sha256": "ff360284d95b2e79cd888d57416d53e9649b78feea330569aeab0968e5a5adf5",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/TurnOverSettingsTests.swift": {
+      "sha256": "78124da46fcbec8e9a0196fa9585756c777c71d849a48d5f2f4b9a9f878013b1",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/TypingEchoTests.swift": {
+      "sha256": "da52a0f0b84ac1e292fb32137c90b91cd5fad2af3a8efaf85a6f8143004ec74b",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/TypingSpaceTests.swift": {
+      "sha256": "6a409c6910066f787d0ff537a0893b12e75e9475df4fc9284e05715fcc0ead50",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/UlyssesFormattingProviderTests.swift": {
+      "sha256": "b2dbb8ab4f99847f6077225f30234461b569aed7f9f553a95d963bc835498042",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/UlyssesFormattingTests.swift": {
+      "sha256": "4c416f0e268157ecb05feaa42b45e1873a234afbeaede20114c70f08f3e47707",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/VoiceOverChangeOriginTests.swift": {
+      "sha256": "f4d73a8ea2ab4c7bdfe41eb237b2429083f186642310cc4d947455564def1044",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/VoiceOverFileTests.swift": {
+      "sha256": "afe08666610e91c270c645f9e21aaa73aff7d74f14ad9dedac08efcd9c47bc91",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/VoiceOverGoneSpeechTests.swift": {
+      "sha256": "a251e034a06028c56b6e6614f096bfd4b3fe1f322dcfd7c641037130e9a526c7",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/WakeRestorationTests.swift": {
+      "sha256": "ad24c92b8901158c5b73aef3b6a7afaeec29d5da8e0d0fc3c7fa40a3b2d98457",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/WebBufferTests.swift": {
+      "sha256": "c7d4b0f576d150bc6cd1a56918154cb7a590e9a00618ffa5c7a91c3073e4decf",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/WebSelectionBoundsTests.swift": {
+      "sha256": "9aba03bd7bffe2f32e62a0a8b75ae8ef3ff0a0f52c91ee557b4e2c0a66dadbd2",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/WebTableNewsTests.swift": {
+      "sha256": "fcdf7ee63af35f1409893530cc0102b83e79ff4abd25d520a67f717bbccb5a5a",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/WordCaretBoundaryTests.swift": {
+      "sha256": "f4c4c3940f65beb61dd512b52142057babb90f8e9a5649eb221f3a23be9cf445",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/WordModuleIsolationTests.swift": {
+      "sha256": "0c171575f522966292e9a4514b34896af63b7920d60a59c77f05399d66253ae1",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/WordPageReadingTests.swift": {
+      "sha256": "a249a20877de212c01aafb1b0f295c548591dea9e21e356ff0e68d9021c442aa",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/ZoomModuleTests.swift": {
+      "sha256": "ef1bec08e3f026b08bda63dca8c0f101c619d31e79af969e15e1c4755d29b1f8",
+      "mode": 420
+    },
+    "Sources/TurnOverTests/main.swift": {
+      "sha256": "27ed9fe0a86b87b949e451041b49df97bb287236a01843e9e31d5a0260144e14",
+      "mode": 420
+    },
+    "Sources/TurnOverTrustKeeper/main.swift": {
+      "sha256": "978cb93c5c1503a326e3ebfc50d5b45950faa36d0b131dbdaf6ac7dba7552877",
+      "mode": 420
+    },
+    "Sources/Views/BufferTextInfo.swift": {
+      "sha256": "2cb22d5f6e52f78ad30d911ef67a1b58b2f7b976aa3fff87708072af0d5f6801",
+      "mode": 420
+    },
+    "Sources/Views/FlatScreen.swift": {
+      "sha256": "9e6bd08790762b5cb1f08286f576833dd27d934fb91367a99ec426eb8e3152c8",
+      "mode": 420
+    },
+    "Sources/Views/FlatView.swift": {
+      "sha256": "8bce93e67e79af0473fb3612411ad2c4ca6987dffbf5b6da3bdc710eb1045faf",
+      "mode": 420
+    },
+    "Sources/Views/PanesView.swift": {
+      "sha256": "bd2c5f8d801da9742fc27888942540b7e17cca76a9dadd4319dc831184c1e543",
+      "mode": 420
+    },
+    "Sources/Views/README.md": {
+      "sha256": "fbbcad6620e74988d3887bcdcdb136fe2e3df03d0769fba364725f3394314ce9",
+      "mode": 420
+    },
+    "Sources/Views/WebBuffer.swift": {
+      "sha256": "c2965e983e8bb5eccd9dd82ab46e454c6ef375353f921486d358a9a3a66302a2",
+      "mode": 420
+    },
+    "Sources/Views/WebBufferCollection.swift": {
+      "sha256": "6e27c316b5cc45e6881e47bd42a4ce82b0921549d276715470cef2e283b538bf",
+      "mode": 420
+    },
+    "TESTING.md": {
+      "sha256": "ba44065f6801ee43fb51f297e2a1943d0db4a1c945022d931d59ddc38add3937",
+      "mode": 420
+    },
+    "TestPages/freeze-auto.html": {
+      "sha256": "2a0ef7e8bbccee199eafe712b2d27a0eaef527879306fa597dd684db26950861",
+      "mode": 420
+    },
+    "TestPages/freeze-repeat.html": {
+      "sha256": "b37976c944d927a30f09a90563dd7542b150856d108014d70a5c6df8e793bf8b",
+      "mode": 420
+    },
+    "TestPages/freeze.html": {
+      "sha256": "2f9c4351df4230f9662b45535ddd50e67df1a7ebb28cfd076929ba69eae7fd76",
+      "mode": 420
+    },
+    "TestPages/progress.html": {
+      "sha256": "f4eeb7099a85185e8b567a154edc3c88d6930af35b9ddd5cf9a2fe4e98ad9d68",
+      "mode": 420
+    },
+    "TestPages/word-tables.html": {
+      "sha256": "be73e6ee31f9c409c3d9feed3951ba4342840f17d9f122f03352123fddde2fe1",
+      "mode": 420
+    },
+    "Tests/Fixtures/audible-offer.json": {
+      "sha256": "d4d288eb869e1d452bfc6097b256363cf333a78c145452d8dab1552119626343",
+      "mode": 420
+    },
+    "Tests/Fixtures/bambu-home.json": {
+      "sha256": "97f7b0dd18293049dce3a307e6a13253f81ab76a5352ddd82747546412a3a032",
+      "mode": 420
+    },
+    "Tests/Fixtures/books-home.json": {
+      "sha256": "32f54e96ad7bb8f5a5c9fda201cb735d38e80567a9c002dac32bd214920a72e4",
+      "mode": 420
+    },
+    "Tests/Fixtures/byword-markdown.json": {
+      "sha256": "5ac3a6daee58496e4d88b189c0faf380cb0b4c443c34cfcbf085b72284ff2479",
+      "mode": 420
+    },
+    "Tests/Fixtures/cyberduck-browser.json": {
+      "sha256": "a8e1e5cf3fb39faf1d089c719328e415e845d401d39e625bf3ab6d08891075a2",
+      "mode": 420
+    },
+    "Tests/Fixtures/excel-workbook.json": {
+      "sha256": "986eeb633f33c0fd8b8a19eaabb744db6846259f818a60028cb774196e361e02",
+      "mode": 420
+    },
+    "Tests/Fixtures/finder-applications.json": {
+      "sha256": "2de53a85b6f27aa668c447720fd2fe52e2344b913723d6e1c0a0624eb58cec84",
+      "mode": 420
+    },
+    "Tests/Fixtures/freeform-boards.json": {
+      "sha256": "059ddaadc00e71cd196d73bd2303987b96371dfced662928bb90992a7b6cb491",
+      "mode": 420
+    },
+    "Tests/Fixtures/preview-pdf.json": {
+      "sha256": "03173093b23a4a305e0892224cb282666c2f936aaefeb40864cf51c82e27937a",
+      "mode": 420
+    },
+    "Tests/Fixtures/public-browser-capabilities.html": {
+      "sha256": "08a98ad99f705b3d17b5565c5d965309b1107fa3d6de47b260089dd4c8928fba",
+      "mode": 420
+    },
+    "Tests/Fixtures/quicktime-audio.json": {
+      "sha256": "465215d6902fcda43cfceb157978659a74c5611e2ce35a845a2ba1a0a0f76ee5",
+      "mode": 420
+    },
+    "Tests/Fixtures/reminders-lists.json": {
+      "sha256": "a4afea388c06ac43b318bcf1b28a03640116cc5e87b29048617e864c14024708",
+      "mode": 420
+    },
+    "Tests/Fixtures/settings-general.json": {
+      "sha256": "30ce4a2f7a369485c3f8c1e6f7cdfa1fe25e0eb41c733ceaea27ae9f082b67bf",
+      "mode": 420
+    },
+    "Tests/Fixtures/shortcuts-library.json": {
+      "sha256": "94b718141a7fd59bbd819ecbb9f69b03ff9a22c370355ade4e650ebc839ff681",
+      "mode": 420
+    },
+    "Tests/Fixtures/textedit-guide.json": {
+      "sha256": "a477273f5d138a2ea5b1363ed98c6b605c3dc16837ea9a74e0755cd33a1894f2",
+      "mode": 420
+    },
+    "Tests/Fixtures/ulysses-library.json": {
+      "sha256": "6de00ea1a948e6f9addb715321a614c6cdc6f0f96b9dd1d222977dcc59bbae0a",
+      "mode": 420
+    },
+    "Tests/Fixtures/voicememos-empty.json": {
+      "sha256": "65d3637946d4147e254e8e3443221e7bf6d7d2d6fc95ec7ac386a691c060ad2c",
+      "mode": 420
+    },
+    "Tests/Plugins/sample-textedit/manifest.json": {
+      "sha256": "f125b3debeff3f686db0b0499cabc06746146d3874ffc8e5c57aaf1d3cd3726e",
+      "mode": 420
+    },
+    "Tests/Plugins/sample-textedit/profile.json": {
+      "sha256": "fe6b5a025f77b80ab30d3a9565f5fc279e0288dcacb4a99a7925a167abff5d3e",
+      "mode": 420
+    },
+    "Tests/Plugins/sample-textedit/tests/expect.json": {
+      "sha256": "c261c159f11e39e7054bef4122dcb85d7a67fbe083364a3defd0f60afd2fe3ec",
+      "mode": 420
+    },
+    "Tests/Plugins/sample-textedit/tests/screen-1.json": {
+      "sha256": "a477273f5d138a2ea5b1363ed98c6b605c3dc16837ea9a74e0755cd33a1894f2",
+      "mode": 420
+    },
+    "Tools/benchmark-release.swift": {
+      "sha256": "9f49b6a3a26b005cdc361888d54038803894cb67e96c2d1e2c1c07aab8ba2b9a",
+      "mode": 420
+    },
+    "Tools/build-app-index.py": {
+      "sha256": "530e44ca7b33f68340a81cfb01ba896f7bfe8be28c833970af9c29d8e11bb9c3",
+      "mode": 420
+    },
+    "Tools/build-support.sh": {
+      "sha256": "d7ed1a5c4aed9f65b75ac3531deed71a5378190ec2ad5e7dec598a66665e15f8",
+      "mode": 420
+    },
+    "Tools/check-app-boundaries.py": {
+      "sha256": "b1a1622f230c357407d41052a647a91aca19e53aab3cf6464e8448a607669fff",
+      "mode": 420
+    },
+    "Tools/check-appcast.py": {
+      "sha256": "f652721a93b11c62b957e447f29cee9c6d23fa730d36682c981c9d7e23beac72",
+      "mode": 420
+    },
+    "Tools/check-migration.py": {
+      "sha256": "c9a463d17390ae52173cc7053384953470c2dcc99e72efbd6ee866cb3e500388",
+      "mode": 420
+    },
+    "Tools/check-module-fence.py": {
+      "sha256": "cdb46dc37e70d747a8219f58b9b5afe7254b4ddd23831b4f70a9678ad4f9dd3d",
+      "mode": 420
+    },
+    "Tools/check-site-links.py": {
+      "sha256": "53dcb5a8d795ce28c335d00c0597e90516bdbebeea7c3db2496c2990c1466d2f",
+      "mode": 420
+    },
+    "Tools/check-trust-keeper.sh": {
+      "sha256": "e96ffa3a1a7295188d768b220ab3e73fea0db7470c7de2450efd8f55ee6ae69c",
+      "mode": 420
+    },
+    "Tools/drivers/README.md": {
+      "sha256": "71d41fc93dcf8b7e9fcd3340e7c7cb8d71c6e5047e655591401f8ac531a7575b",
+      "mode": 420
+    },
+    "Tools/drivers/appledriver.m": {
+      "sha256": "6817bcdf3be930c46ab3c0506e0fb31d8c6a5af7b9334a45282dc2bee31252d3",
+      "mode": 420
+    },
+    "Tools/drivers/axattrs.swift": {
+      "sha256": "2b4b0b95a74a8179794860b40d862fba394b0ed58660ee158b8d75205baca7e0",
+      "mode": 420
+    },
+    "Tools/drivers/axback.swift": {
+      "sha256": "85664be2de17bf32c3657b4344a4e5cbcd8bb0150c6113ca9f1a645ea29b9e2d",
+      "mode": 420
+    },
+    "Tools/drivers/axclickitem.swift": {
+      "sha256": "09b6cb9c4a56a0f3aa3f7adcb8304c5ee52286d53d534e5aaf84bf5731453b53",
+      "mode": 420
+    },
+    "Tools/drivers/axenh.swift": {
+      "sha256": "63bd8f3dc8608b4a436dbdbd0d31ec800c72e75017fc16e25ed2394593344a24",
+      "mode": 420
+    },
+    "Tools/drivers/axfocusvalue.swift": {
+      "sha256": "b6d6549017479e221dfe0e31ede028a2dc81357ae2461c38e50b8108d204e0d6",
+      "mode": 420
+    },
+    "Tools/drivers/axframes.swift": {
+      "sha256": "ecd4a62a8affecc09ea5b5e2b57e51404fa46c812468e904b24cea8940e4952f",
+      "mode": 420
+    },
+    "Tools/drivers/axitems.swift": {
+      "sha256": "ab9212164d3486f01930357c4c3b30ba2e4f1850658f394d13c5035ec22090e4",
+      "mode": 420
+    },
+    "Tools/drivers/axmore.swift": {
+      "sha256": "43de0b0833b15c2328d54a6378d5ac3ffdfcb8728501b23d857913217242860b",
+      "mode": 420
+    },
+    "Tools/drivers/axpress.swift": {
+      "sha256": "ccb77c6675d26fdc7927cfdbad80acdd82ddcfba2e9e5f7b9260ed6b9f816650",
+      "mode": 420
+    },
+    "Tools/drivers/axprobe.swift": {
+      "sha256": "3d5840dd0a5e0943136bfcd585132dd9a1dcccac1901b52d8241e0d7122a6dc9",
+      "mode": 420
+    },
+    "Tools/drivers/axscroll.swift": {
+      "sha256": "798afd82a8190dea48131c0e46a2ad5bc8b8745cdb5b7f525f2884aba9e95a50",
+      "mode": 420
+    },
+    "Tools/drivers/axshape.swift": {
+      "sha256": "1b99cb5f5f6fc404a2988ae64da3bf6f48460b34e6d357def9b16f619eaada9e",
+      "mode": 420
+    },
+    "Tools/drivers/axsib2.swift": {
+      "sha256": "58250248df25aba6c5d13c4a8b89a1880d3999d7881e9faa127a09689e130aaa",
+      "mode": 420
+    },
+    "Tools/drivers/axsiblings.swift": {
+      "sha256": "7ff6820de2974cc796c1b9c749ebb098f8d50ead99e8558bf82199a667cf46de",
+      "mode": 420
+    },
+    "Tools/drivers/axtree.swift": {
+      "sha256": "a5ede429daaacbd40a85766157928ea72dcc4946b21a9189676776e0b3945228",
+      "mode": 420
+    },
+    "Tools/drivers/braillekeys.swift": {
+      "sha256": "1e12a43950c1e4539848b365fe56b929fb049d33c967275e9942c662812c7966",
+      "mode": 420
+    },
+    "Tools/drivers/brailleprobe.swift": {
+      "sha256": "44f42b61c4e1db4f96f0db63592f14f77d8d31e2eaf4557ca1c5fd784bc5d656",
+      "mode": 420
+    },
+    "Tools/drivers/brailleprobe2.swift": {
+      "sha256": "d899d103aae72804c973579eb6d2b3260e6c96a70f139a35a8678af4ca03a84f",
+      "mode": 420
+    },
+    "Tools/drivers/brlt.m": {
+      "sha256": "8006fc1ec0cbc963e29430d42f35f49628c9c62745ae3530455aed9fa5ae5331",
+      "mode": 420
+    },
+    "Tools/drivers/bt.sh": {
+      "sha256": "519ce2a5303c8f04cdd43e5bc93ddeeb40af1136883a9f769f0d1a57ce03be7a",
+      "mode": 420
+    },
+    "Tools/drivers/btbraille.m": {
+      "sha256": "5b77f0a55e4b537ec9b10f3b11eeea0ab96361385d975c5186f376f401c4b207",
+      "mode": 420
+    },
+    "Tools/drivers/cdp.swift": {
+      "sha256": "8b20536debac07146eac4e66152ea9d4439c07e2aff0e84e9ca911aa6ce85c25",
+      "mode": 420
+    },
+    "Tools/drivers/cdpeval.swift": {
+      "sha256": "888321fef875537ddf72b5cb67fee5d76e683a9834aa1133a8c406e495114d13",
+      "mode": 420
+    },
+    "Tools/drivers/closewin.swift": {
+      "sha256": "7077479ff505135d900b6b83fc914462b23dd0e9b1ddc19a68814ff832501329",
+      "mode": 420
+    },
+    "Tools/drivers/composepop.swift": {
+      "sha256": "c6f9713719cee89f311bc06fa57737c6e48711af578b463dd337f9680d62f0af",
+      "mode": 420
+    },
+    "Tools/drivers/day-test.sh": {
+      "sha256": "2f7927d1e43e6390307fad04bb213d1e4ba042993d34f115035f3e4f609fcde1",
+      "mode": 420
+    },
+    "Tools/drivers/displayawake.swift": {
+      "sha256": "6568f626cea206f6317711daf8a0f16c95dc0ddd8ed80c0648a215a9db133ebe",
+      "mode": 420
+    },
+    "Tools/drivers/drive.swift": {
+      "sha256": "48f00a2c91bab1a36904500b0d2ba9c17e1cc83f7b20f690192c9c505cd4a735",
+      "mode": 420
+    },
+    "Tools/drivers/duckprobe.swift": {
+      "sha256": "cdbc5c71ae36ffabfc54dc82528557f9a1eec4570d2474ece195534f2db5003b",
+      "mode": 420
+    },
+    "Tools/drivers/focuschain.swift": {
+      "sha256": "61325e8fbfff5b5f1ce7203024e5f1eace6b9ab4bf38f09625f9e22bd8f933b8",
+      "mode": 420
+    },
+    "Tools/drivers/focusdump.swift": {
+      "sha256": "c8cb5d82b7cf07cffd06f1d3d92e6c3fa12d9f6dd1535a27018f11d635958dd5",
+      "mode": 420
+    },
+    "Tools/drivers/gamma.swift": {
+      "sha256": "3956e8766e2bd1648fc2c87195c0ae7638d59fdf841107d0563b230104ee17fc",
+      "mode": 420
+    },
+    "Tools/drivers/hapticprobe.swift": {
+      "sha256": "685ae77f198c473174e79b92f794a311b04a580acc6ccbfedbb530e7099ea809",
+      "mode": 420
+    },
+    "Tools/drivers/impaddr.m": {
+      "sha256": "10ba385cfda3c9a33a5afaaae2e8b5ae333a5a3a244e827d86230bb450376803",
+      "mode": 420
+    },
+    "Tools/drivers/install-sweep-apps.sh": {
+      "sha256": "551c84871016666064c8d04a88375f1f80ba259120a65758e6c81d0c2d1cb1d7",
+      "mode": 420
+    },
+    "Tools/drivers/logmask.py": {
+      "sha256": "df033bae5be212031ddd0bb1004c8a834e84bb9faba15c84a3e4d40f23c840cc",
+      "mode": 420
+    },
+    "Tools/drivers/mailmsgs.swift": {
+      "sha256": "47443705ed46cc6b21a54790cb40f5dbd91cb1409dd63bf2c535e921b9664128",
+      "mode": 420
+    },
+    "Tools/drivers/mailsubject.swift": {
+      "sha256": "4b70ca2ed8a1181ea881ea4c7a74b05c88e392a6a726c16e010e76385c5c5ecf",
+      "mode": 420
+    },
+    "Tools/drivers/maskedlog.py": {
+      "sha256": "7202bce8d1015c119fd7f47c9046b4d1bc19678db3eebc2b2a44f759a5292c61",
+      "mode": 420
+    },
+    "Tools/drivers/menudump.swift": {
+      "sha256": "ffd0a3a3336a9b51d460aae01f5fd662d2c96376183bfe96712b5f7279d6c63c",
+      "mode": 420
+    },
+    "Tools/drivers/menudump2.swift": {
+      "sha256": "25ab08f868de550c06b1adcc13375dd7d864127947208c0e8a4bb89d88e0194a",
+      "mode": 420
+    },
+    "Tools/drivers/mksayall.py": {
+      "sha256": "c2bb3220b148f129f3d31d82c3dda1611ca7b094d834c78572bc014ea124a6ab",
+      "mode": 420
+    },
+    "Tools/drivers/mkspell.py": {
+      "sha256": "977270c012f687a200f9ba71c982119aa68c17899a2cde11a642dbc2c8fc7e9b",
+      "mode": 420
+    },
+    "Tools/drivers/mstep.sh": {
+      "sha256": "5ad40ad0bad8b990509669014e6d81e50662d08c2e18211adea3ead99294056c",
+      "mode": 420
+    },
+    "Tools/drivers/postnote.swift": {
+      "sha256": "4cb0964b21685049aa7262d83c5a17773e76c81de9414279a2e48829cb13223c",
+      "mode": 420
+    },
+    "Tools/drivers/privacy-check.sh": {
+      "sha256": "d4e6423575d6626ddb3c1054586efbcb3146bacd1989521c4909d2d087328246",
+      "mode": 420
+    },
+    "Tools/drivers/protos.m": {
+      "sha256": "bfd3817d05d947975011b13e48081bf16cef867ae18e58028a037e014ffc8964",
+      "mode": 420
+    },
+    "Tools/drivers/quitapp.swift": {
+      "sha256": "cd956ad0d0c06b973775d34ce287ac8eed3902509c276c0cbd275d107aabd9fc",
+      "mode": 420
+    },
+    "Tools/drivers/quitnamed.swift": {
+      "sha256": "1bb8025311791eaf922c3f028fec40e28d299fd1eb8639a0fcb864c3bf0ee625",
+      "mode": 420
+    },
+    "Tools/drivers/renderlen.swift": {
+      "sha256": "782947d754eee45fb57c35d59450caaf26e10f94063ca7ad5a5cefc4e5072ef7",
+      "mode": 420
+    },
+    "Tools/drivers/renderlen2.swift": {
+      "sha256": "9541c7b7a3c9652872f206db5fe4f1d071bdc66df602d9f25376be6592bb194b",
+      "mode": 420
+    },
+    "Tools/drivers/renderlen3.swift": {
+      "sha256": "3d3fed0124428618132b5bf6b0e23311049a7d14f9cd0a66b26ae0f7d3380600",
+      "mode": 420
+    },
+    "Tools/drivers/rmdataless.swift": {
+      "sha256": "6018a830287aae4a902e28ac765ac2660b2ecfcab00ab7e41c7f6fb9bc9a7d27",
+      "mode": 420
+    },
+    "Tools/drivers/rolemask.py": {
+      "sha256": "4f04b7af626f1d989d2d0b141c2d170996b72fb1210ee67512e409adb3c121a3",
+      "mode": 420
+    },
+    "Tools/drivers/saveatt.applescript": {
+      "sha256": "0a0f7969d2afabf0527f4490e2cbb682eeea5d2974d38d992d131b9f999558f5",
+      "mode": 420
+    },
+    "Tools/drivers/sayallprobe.swift": {
+      "sha256": "42277a070a188999953ace464e3ae959996fee60003d4e8e9e596c8f324f18a9",
+      "mode": 420
+    },
+    "Tools/drivers/scenario.py": {
+      "sha256": "cfe32969df78260df5b419cf669f0e24b2bcd624d52768bebdb675b1f46f27a3",
+      "mode": 420
+    },
+    "Tools/drivers/scroclasses.swift": {
+      "sha256": "5b0348ff721177575c95e179cbb35be43c037e0e33774ee40ad07e24d33cef9d",
+      "mode": 420
+    },
+    "Tools/drivers/scrodclient.m": {
+      "sha256": "0bc720e7211903eddebf1926cd8b89a078f9287c0c2da8e700c824e194ee32e3",
+      "mode": 420
+    },
+    "Tools/drivers/scrodump.swift": {
+      "sha256": "636639352af8a29e03516915df778ac2e5dce561aaac014b1a594634e47a91ed",
+      "mode": 420
+    },
+    "Tools/drivers/scromethods.swift": {
+      "sha256": "89e54069d3e5965048b808d94d8e99eed86e9285e4eacce9ba5fe8d6dcdf7ba2",
+      "mode": 420
+    },
+    "Tools/drivers/scromethods2.swift": {
+      "sha256": "cd8125297d03d3d77c73e2870ea364376792a20048dfbaa0d2bac72eea77a2da",
+      "mode": 420
+    },
+    "Tools/drivers/spellprobe.swift": {
+      "sha256": "0fab1258aba43e264056d616761e465b31d1615538683cc85846426fdcaa71b4",
+      "mode": 420
+    },
+    "Tools/drivers/step.sh": {
+      "sha256": "1fe91f54172b6cb17e107ff9ac89527965dac5829624b104cd9c55f4e3fce9e7",
+      "mode": 420
+    },
+    "Tools/drivers/sweep-mask.py": {
+      "sha256": "01a5e05079c2f8e1e047066b222716028b0a7b90c253cbcdc50557d25dc3fa87",
+      "mode": 420
+    },
+    "Tools/drivers/sweep-try.sh": {
+      "sha256": "5199b17ea50024841a180e6dfe77b281275ff30a7b89f6955543efa938dac06b",
+      "mode": 420
+    },
+    "Tools/drivers/t.sh": {
+      "sha256": "feeb73783891ab5eb6b7e50ed4ecf15feb148029aa147efba6075c739ada45f8",
+      "mode": 420
+    },
+    "Tools/drivers/trackblock.swift": {
+      "sha256": "5c383fe7737e356c0f263f3160833f1fdac67588d5192c2d70970e2bdd1348dc",
+      "mode": 420
+    },
+    "Tools/drivers/trackprobe.swift": {
+      "sha256": "84d17585bdec1704feb8d6462162725ea4c38050988d3ccd5f987c1e86343f6e",
+      "mode": 420
+    },
+    "Tools/drivers/trackprobe2.swift": {
+      "sha256": "633513457ae7615befcf19008d5c4afaffc2f5580f669d8c87290a96abe17556",
+      "mode": 420
+    },
+    "Tools/drivers/transport.m": {
+      "sha256": "0952a062f6035d9f3ea0df28d741887de7c149badb94d1876fac416f3dbfca5d",
+      "mode": 420
+    },
+    "Tools/drivers/vocabmask.py": {
+      "sha256": "963e6e2edf36cefc745d0c9c1c2b08cbcb583a53311c43da60100e480303e959",
+      "mode": 420
+    },
+    "Tools/drivers/wordfocus.swift": {
+      "sha256": "7f7aaafee197052d010a0da097a446957b9b5244cf7bebfa222c947cb49d4e3a",
+      "mode": 420
+    },
+    "Tools/drivers/wordhit.swift": {
+      "sha256": "493b49f6e5401f229da2f15954f8af7dedc16a3858c3a779d581a0fcf14a3597",
+      "mode": 420
+    },
+    "Tools/drivers/wordnudge.swift": {
+      "sha256": "e5ccd8ff41ec89f5c8b3bd854be4a807ee3d71c20695862e0214c8b589845988",
+      "mode": 420
+    },
+    "Tools/drivers/wordtouch.swift": {
+      "sha256": "ba4eeb4b2105421d4aa11446b0803d251e59490f9a83ceac93da3998b9159f65",
+      "mode": 420
+    },
+    "Tools/drivers/wordtree.swift": {
+      "sha256": "ad0c5b668aa8579e032f66ea9daa4b1fb88c012018abf94645575e7601dbf233",
+      "mode": 420
+    },
+    "Tools/library_rules.py": {
+      "sha256": "48cd7e8cdbf2b28a40d42c9c0e030a01ee2ae321395d81309d2a48bff02dcd44",
+      "mode": 420
+    },
+    "Tools/privacy-check.sh": {
+      "sha256": "d4e6423575d6626ddb3c1054586efbcb3146bacd1989521c4909d2d087328246",
+      "mode": 420
+    },
+    "Tools/split-class.py": {
+      "sha256": "8a980635f21acfa9302a9049926cfa36fe8c86c9632ee8970d14f8265f250def",
+      "mode": 420
+    },
+    "Tools/test_library_rules.py": {
+      "sha256": "ba29ceb61beb0194b3a3c80a51c141932ed3f73f8bf3e6dfa9cc0e52a118d4ba",
+      "mode": 420
+    },
+    "Tools/tests/braille-thread-test.m": {
+      "sha256": "a37c22a67aac1d4eb58359df70c4438c79f82f5b4a8d16bf5ba96a85ed2a5598",
+      "mode": 420
+    },
+    "Tools/tests/braille-thread-test.sh": {
+      "sha256": "da56b740219dd9fa9d88ce846981a113281e3a8211ed48f394b47d9bdfb6b6aa",
+      "mode": 420
+    },
+    "Tools/tests/brailliant-link-test.m": {
+      "sha256": "3dc274a402c9f18ba52af268eb52cf70afa0f45a74225ed672770b2bb30729af",
+      "mode": 420
+    },
+    "Tools/tests/brailliant-link-test.sh": {
+      "sha256": "bb49f535a929a95eb3af8c0431acbffdc3078c311c1ba976ca33a4fb701bc7a5",
+      "mode": 420
+    },
+    "Tools/tests/build-support-test.sh": {
+      "sha256": "1f4a9eee0f41cf0727908b8dfd63cbbf529303eb7b699f1a6e1f17fe3ee49452",
+      "mode": 420
+    },
+    "Tools/tests/mode-wiring-test.sh": {
+      "sha256": "521c6f45efe799a317b8a4c5ec7cba4a11f3c340b9bcdbe6b8d047f8b5ecf78d",
+      "mode": 420
+    },
+    "Tools/tests/mode-wiring/Harness.swift": {
+      "sha256": "16ff77dd6d26d92825300f7b01b682c3a6c7949ccd117ee228c72f186553aaff",
+      "mode": 420
+    },
+    "build.sh": {
+      "sha256": "74914c51c62a47e6d1e22d3fe0f77d3b8be249bee4e1ed2f632555c6595e31b4",
+      "mode": 420
+    },
+    "docs/APP-FOLDERS.md": {
+      "sha256": "df3663fbb527dd6023a89fff396f3dd8f36004858398140486598c58693a30bc",
+      "mode": 420
+    },
+    "docs/APP-RECIPES-PLAN.md": {
+      "sha256": "6592881c664ae46aa56980a56ac809c4752895cf7ca4ebedae74b80a46187f11",
+      "mode": 420
+    },
+    "docs/APP-TEST-HISTORY.md": {
+      "sha256": "f0d5912def74e4053830ca5da215a8660289b80505492bcff4271061f6ce5522",
+      "mode": 420
+    },
+    "docs/APPLE-FEEDBACK-2026-10-28.md": {
+      "sha256": "7490e560a29515c932428605078dd7c929627181d49b40b0f893b3d2cfc8a078",
+      "mode": 420
+    },
+    "docs/BRAILLE-PLAN.md": {
+      "sha256": "8c907310dc5ae8ab030ee9e8ab9c606e00bd519fcfb8fd4e226d4688cb1be811",
+      "mode": 420
+    },
+    "docs/BUILDING-BLOCKS.md": {
+      "sha256": "a3c5d372b86b060bc40424216456568a3072b62e868afcb220545f5474388e65",
+      "mode": 420
+    },
+    "docs/DECISIONS.md": {
+      "sha256": "68cea53e8ccbacfc5cfb9e876940ae38e5797cbf0a52fe4990ccc20ef42d1f4f",
+      "mode": 420
+    },
+    "docs/DOCUMENT-SNAPSHOTS.md": {
+      "sha256": "4a603d6b318597c14adae0814fdb686da7f379120a24175f6db040a536c74d72",
+      "mode": 420
+    },
+    "docs/EXPERIMENT-TEMPLATE.md": {
+      "sha256": "d498390efb9d749d764f0d4ff0b16a3fd4a1455d3b144f2310657b6373ebe6cc",
+      "mode": 420
+    },
+    "docs/FLAT-VIEW-PLAN.md": {
+      "sha256": "4cdd2390723afad69a3f588f11e6f7d538a20c1701405944b8296b988c8ffc72",
+      "mode": 420
+    },
+    "docs/FROM-JAWS-AND-NVDA.md": {
+      "sha256": "54939e45cbe70e55900a88870121526b4fdb4dc92a8213cdc8b9fb960646069f",
+      "mode": 420
+    },
+    "docs/HOW-A-KEY-BECOMES-SPEECH.md": {
+      "sha256": "7e75368c3527c100b17c133d882630cca2d47976c8300e13b10d05e085aeb4ea",
+      "mode": 420
+    },
+    "docs/HOW-FOCUS-BECOMES-AN-OBJECT.md": {
+      "sha256": "b5c898a8beb96985e7022f0ca9238bb7be83b3c598ec07772e6f79cb3d29b9e7",
+      "mode": 420
+    },
+    "docs/ICON-DESIGN.md": {
+      "sha256": "3a951e4a78fab5943d8fe2aef0fd0ffbd68d0f9030732080b0059f5d0b4aab0b",
+      "mode": 420
+    },
+    "docs/KEYBOARD-STYLES-PLAN.md": {
+      "sha256": "df0682caf58de062d7d0e966c7e803eb79f06e2e431612770ebc06ce19b119e9",
+      "mode": 420
+    },
+    "docs/LOG.md": {
+      "sha256": "f22474e75f8eba965ba7668ba42b361b28302311175eeff605b1361dc73b1d15",
+      "mode": 420
+    },
+    "docs/MENU-PLAN.md": {
+      "sha256": "0422e6eaef86b8d05d47bca7d881113d6254ae554ccb53c9d4b74f47a20fc0c2",
+      "mode": 420
+    },
+    "docs/NVDA-PARITY.md": {
+      "sha256": "29433ed0c04c51c3590d5f22200410cb46a82bc7acd3e67d9d843f6c9e0cbbe2",
+      "mode": 420
+    },
+    "docs/PLUGIN-PLATFORM-PLAN.md": {
+      "sha256": "6949114c83943273c39f6999d97339d3d188c89d96c27e1cced25ef0eecff3d3",
+      "mode": 420
+    },
+    "docs/PLUGIN-PROPOSAL.md": {
+      "sha256": "9f08b8c2ef570df54391b9384c211f015bf617c070bfa04d391bd4e68a2b23e8",
+      "mode": 420
+    },
+    "docs/PLUGIN-SCRIPTS-PLAN.md": {
+      "sha256": "64c3cf39d02480a81fe1527bac4209ca5fde001539b8fcba14c3809489e60f8d",
+      "mode": 420
+    },
+    "docs/PLUGIN-SCRIPTS.md": {
+      "sha256": "a5171b9f8e740d41610907e44fe9874597b5eb0957174798f2704f361dbf9bec",
+      "mode": 420
+    },
+    "docs/PLUGIN-SECURITY.md": {
+      "sha256": "af29df3519d9ae4b0516254695ed2f3ca277fb062bf014315331ae58d6004626",
+      "mode": 420
+    },
+    "docs/PLUGIN-TOOLKIT-PLAN.md": {
+      "sha256": "58daf92fdfab4028d9903eb59b640790aab87e2ce9ac30b04743af678c9d5ad1",
+      "mode": 420
+    },
+    "docs/README.md": {
+      "sha256": "d6199bf04e49b61d5d4c1d3f085b470d255a1882b9933ff72749df6c1cdf8c53",
+      "mode": 420
+    },
+    "docs/TOC-PREFERENCES.md": {
+      "sha256": "98799354d958a3d34f655dad569c42ea145a8b0a88289c0818021519f60fb02b",
+      "mode": 420
+    },
+    "docs/VOICEOVER-PARITY.md": {
+      "sha256": "95b7491ed7b579e17e5891b77594651f1ea0d0897c1beb81fcfcf56da4c9ce23",
+      "mode": 420
+    },
+    "docs/WORD-MODULE-ISOLATION.md": {
+      "sha256": "b00951ea0ca278a7bb905535f5030fecf004034dd3189372b13442f26b385188",
+      "mode": 420
+    },
+    "docs/archive/CHANGELOG-prebeta.md": {
+      "sha256": "df59c2463cb486a8cf81b97fa286b08e7aab2fdf8b5f84490ac5e46e4efb3726",
+      "mode": 420
+    },
+    "docs/archive/WINDOWS-MODE.md": {
+      "sha256": "f57093065283844c36da34474975fe8b484b499691ff34afb3a9e14437bf5c33",
+      "mode": 420
+    },
+    "docs/archive/WORD-PLAN.md": {
+      "sha256": "6622742bbdc3b8640d0cd80f2f8f22bfe6e4d073f0652f6e4583d3ad5de0453a",
+      "mode": 420
+    },
+    "docs/images/icon-studies.png": {
+      "sha256": "53a253efef7f54974efe5e26f47651b055013c88c2cbc908ec70da80e8e949c8",
+      "mode": 420
+    },
+    "docs/images/turnover-icon.png": {
+      "sha256": "23dc78fd9e719a8feadd9ae8dceb183e404b38f3dc64e8d781a54fddb2b377b9",
+      "mode": 420
+    },
+    "docs/investigations/wake-restoration/2026-10-30-edge-cases.md": {
+      "sha256": "335d1e7acba82fe884d85d464e8925fed80ee7d9c736e5f5c539683dcc56bbee",
+      "mode": 420
+    },
+    "docs/releases/nibras-2026.1-rc10.md": {
+      "sha256": "f3b527407ad63a52a34bc426ee939a26ffde086e7a00774019a20911c5d725f7",
+      "mode": 420
+    },
+    "docs/releases/nibras-2026.1-rc4.md": {
+      "sha256": "a16055d4dedfabfdbebb40f084baea535539335024c6f06315338f926b67b503",
+      "mode": 420
+    },
+    "docs/releases/nibras-2026.1-rc5.md": {
+      "sha256": "04a1d964640188d0e2c17f71d9fd61511d5e0662b0940b3d7a99be2dc2257018",
+      "mode": 420
+    },
+    "docs/releases/nibras-2026.1-rc6.md": {
+      "sha256": "94ad22e44a812ab14a49ae1e7baacdebb72ad3d53b707692704eb084ffa1836c",
+      "mode": 420
+    },
+    "docs/releases/nibras-2026.1-rc7.md": {
+      "sha256": "7de1786d0a9c40b1fb38cfda6a0d6ada74426ee0591a66306b4e95f655a21ec4",
+      "mode": 420
+    },
+    "docs/releases/nibras-2026.1-rc9-checklist.md": {
+      "sha256": "d1197934d3c413310a8f1fd2ffaf51097dc01e26116493502ef3fe3c70a1a091",
+      "mode": 420
+    },
+    "docs/releases/v12.2-rc1.md": {
+      "sha256": "08645a5a1d80a053e390a71cac8e130e4897579a681a9da5265374318fcc8528",
+      "mode": 420
+    },
+    "make-changes.py": {
+      "sha256": "f0d6deebdf99150a40ef27cf6622e08b6f83a9afd82157b80f3622a426bdd7dd",
+      "mode": 420
+    },
+    "make-embedded.py": {
+      "sha256": "b98f0171ce8b3d75777f909f7bd9a5ef80df4ce3eb7db03a0cfab1b30baff91d",
+      "mode": 420
+    },
+    "make-guide.py": {
+      "sha256": "264d0c7aba77794488146f904a4925ac9efc2a98e5f5f6efcc0abcfd29bd1e45",
+      "mode": 420
+    },
+    "make-guides.py": {
+      "sha256": "c1a6f50329f39b77cc88e5a5456202f33906cd537bd7c217dad657601ba7e9c5",
+      "mode": 420
+    },
+    "make-roadmap.py": {
+      "sha256": "ee13627e886fbf1e6a67634bd819195669b8fbc9ebfd3adb2eafd79a26833b47",
+      "mode": 420
+    },
+    "make-sounds.py": {
+      "sha256": "55ee79dc65e7ddc342166f36ad5a1a5ecaf89e3e6d0594703df7b9dc9916fb68",
+      "mode": 420
+    },
+    "make-strings.py": {
+      "sha256": "f54bd9bfdf230ca036c20e75675daee1c70a3c8c34ce271f108681f3bc2f0f4a",
+      "mode": 420
+    },
+    "plugins/examples/bambustudio-profile/manifest.json": {
+      "sha256": "52099329841b7138f6e664b5b56f1f98bd6273a478df9c64303a92ae1f30c902",
+      "mode": 420
+    },
+    "plugins/examples/bambustudio-profile/profile.json": {
+      "sha256": "f736a7c4f8bccf4fbfd6c69de32722ba7c7bedbc2ee6830b09e522efee5db95c",
+      "mode": 420
+    },
+    "plugins/examples/sample-script-calculator/main.js": {
+      "sha256": "e1333ac7a69d9d305f894bb5f89550b06196574c529731635d1c28e045cf5235",
+      "mode": 420
+    },
+    "plugins/examples/sample-script-calculator/manifest.json": {
+      "sha256": "3f5a05563bc776d6ce3dfb1ef14b49db2d17f0fc99081594dd0be783584d4228",
+      "mode": 420
+    },
+    "plugins/examples/sample-script-calculator/tests/script/read-result.json": {
+      "sha256": "518b5ad428a609501ccb121c5b09b5818033cadec59bad20f761780b865491c0",
+      "mode": 420
+    },
+    "plugins/examples/sample-script-chooser/main.js": {
+      "sha256": "1a3d4e0cfac0c430c82f3771a93f7f4c0abbb0fdaaffdae7547bacbbac080c70",
+      "mode": 420
+    },
+    "plugins/examples/sample-script-chooser/manifest.json": {
+      "sha256": "b02604de2057ff9185b06c615f3cba07679e621d19c873a9d868735b66a59f3a",
+      "mode": 420
+    },
+    "plugins/examples/sample-script-chooser/tests/script/chooser.json": {
+      "sha256": "af73597300c906856bbfbea5fd47f2eedc75d0fa27cd74d663aca560dad136e4",
+      "mode": 420
+    },
+    "plugins/phonon/README.md": {
+      "sha256": "81cb6a21712786e2abf2be5007558a56aca72806be813c778084a391b47d447f",
+      "mode": 420
+    },
+    "plugins/phonon/helper/Package.resolved": {
+      "sha256": "9e0ce11d395c75333ed1744c59309823aac8b8be9b50e4fec8319d4db22b4360",
+      "mode": 420
+    },
+    "plugins/phonon/helper/Package.swift": {
+      "sha256": "bd251357593c3097038a3bceaabab5ed5edb045c812acd6aa89c7f167f411bd0",
+      "mode": 420
+    },
+    "plugins/phonon/helper/Sources/phonon-helper/main.swift": {
+      "sha256": "00bccc78ff8dd23903a3ba741a6c269f6d91be2c16d3e5c28584951699e3f9e1",
+      "mode": 420
+    },
+    "testing/scenarios/README.md": {
+      "sha256": "65f6356d67af49cc76d72018fe924d5dc50481daba8bdd38d238c8b47fbe944d",
+      "mode": 420
+    },
+    "testing/scenarios/day1/calendar.txt": {
+      "sha256": "2a24ecdfa465ac80427091b406ac17883698f3d4065994378ed537b5c69eb868",
+      "mode": 420
+    },
+    "testing/scenarios/day1/contacts.txt": {
+      "sha256": "d70dda241868a4d66dd110cba66ff91ba7aeb62cbcfea258014b4142b16feacb",
+      "mode": 420
+    },
+    "testing/scenarios/day1/freeform.txt": {
+      "sha256": "c8a927409111d4e61800dc50d931ae03df52675c33f65516f45077258b241631",
+      "mode": 420
+    },
+    "testing/scenarios/day1/reminders.txt": {
+      "sha256": "a428ed6c066f9c06fe6382d02de870e1de6d291701becb3043f2d405bdfd77f5",
+      "mode": 420
+    },
+    "testing/scenarios/day1/shortcuts.txt": {
+      "sha256": "5d57061a49c96debf10a35b40a754a0f90199425dbc12bb78aedb960c099af6d",
+      "mode": 420
+    },
+    "testing/scenarios/day1/system-settings.txt": {
+      "sha256": "5066b9bc507176136f5751d904e27c76b58530d12131fe850abb3ca6df52c29b",
+      "mode": 420
+    },
+    "testing/scenarios/day2/byword.txt": {
+      "sha256": "cd532d1dee7ff4b98fb118101c7547faa5ee52a0a583f2b018b0bbdbb807afb7",
+      "mode": 420
+    },
+    "testing/scenarios/day2/excel.txt": {
+      "sha256": "37cc2f6a731b7735fdfa5ef63dbdf28b9138a9c7351ef12ce7ec293b8b37607e",
+      "mode": 420
+    },
+    "testing/scenarios/day2/preview.txt": {
+      "sha256": "18942a8ec450b4a4e1f6c057af80a0560928d6a87bff694086de8483dcaa7964",
+      "mode": 420
+    },
+    "testing/scenarios/day2/ulysses.txt": {
+      "sha256": "e4360bbd7368335bd2609be4aa05d7f74ce0dd66315b17af3c48b732b3095cd4",
+      "mode": 420
+    },
+    "testing/scenarios/days4-5/audible.txt": {
+      "sha256": "c8cbe479c69d76853c3d939fd24f98ec057fd089bbc07f2a50bee0a61c25698c",
+      "mode": 420
+    },
+    "testing/scenarios/days4-5/bambustudio.txt": {
+      "sha256": "23e60145c9dc30b6620cb24688a66d77f481152085c3df61b767ac6e4975cdf5",
+      "mode": 420
+    },
+    "testing/scenarios/days4-5/books.txt": {
+      "sha256": "745ccc321f56b5ddee8e3f2d1c53741128dd54232f05c8564a5d576274cc3929",
+      "mode": 420
+    },
+    "testing/scenarios/days4-5/cyberduck.txt": {
+      "sha256": "a0ca6f63973f0b640cd4deeefbb17684c328ab801a85873d9116d3f9be70df6f",
+      "mode": 420
+    },
+    "testing/scenarios/days4-5/quicktimeplayer.txt": {
+      "sha256": "3dbf24b5ce7417ed1ca248693d6304ce4a8e83f0c82403bc453ec578a5a77043",
+      "mode": 420
+    },
+    "testing/scenarios/days4-5/voicememos.txt": {
+      "sha256": "0348448a49ecff8ba5f71f66cc5ed975b5696dd2b674e9ba55bea5d74f28e532",
+      "mode": 420
+    },
+    "testing/scenarios/decisions/mac.txt": {
+      "sha256": "232c1dc07446738dc9c275e6efb0944bc05734291a71032dbc8ca15c54534600",
+      "mode": 420
+    },
+    "testing/scenarios/decisions/run.sh": {
+      "sha256": "c48763bf1f3acc56ab4aa5aac02ad23ac5d1a3515c0b9f1bec1ccec2d8a716c3",
+      "mode": 420
+    },
+    "testing/scenarios/decisions/windows.txt": {
+      "sha256": "244b55844bf7c9faec6339108c97cb9026110d6780940b68bae25fe8b101991c",
+      "mode": 420
+    },
+    "testing/scenarios/files/harbour.md": {
+      "sha256": "901cd2e36c4a5ee26702309d4219990ce2d39dab0367e16855568e9397982387",
+      "mode": 420
+    },
+    "testing/scenarios/files/harbour.pdf": {
+      "sha256": "f96de39ae544b0b7713f200f1a937cb5225f26d541641db9fb9567b6e6433b4c",
+      "mode": 420
+    },
+    "testing/scenarios/files/harbour.xlsx": {
+      "sha256": "0171883bdbf71d15f02acd3b31792a7f47368433ec7a220d05f90c6f7ebe31a2",
+      "mode": 420
+    },
+    "testing/scenarios/files/parity.txt": {
+      "sha256": "efc82c7fc89ee6880328f31a3c807064807ea3056f5a9c250c75323970ab16ec",
+      "mode": 420
+    },
+    "testing/scenarios/keypad/mac.txt": {
+      "sha256": "4ec6865620076ead9d36424a216571905b3516227b5f559087ddd8d42189a36c",
+      "mode": 420
+    },
+    "testing/scenarios/keypad/run.sh": {
+      "sha256": "fc6fbb66b2c4dd5f59fd69d48989e8e825cf349b9d97de7f908c527828ed316f",
+      "mode": 420
+    },
+    "testing/scenarios/keypad/windows.txt": {
+      "sha256": "cf6f689bd5bca755084d276c10cee5efa2ee6eea3bae14694135362154be6415",
+      "mode": 420
+    },
+    "testing/scenarios/keys-apps/chat/messages.txt": {
+      "sha256": "8f84a90e0807178098331c7f71f08a6ffc8861d5672f9cd73bb093f55bee63a5",
+      "mode": 420
+    },
+    "testing/scenarios/keys-apps/chat/whatsapp.txt": {
+      "sha256": "af4877af6952c78c1d47d1a67dbf17e7cacd0230fdc880ab3a8b9906f4a96924",
+      "mode": 420
+    },
+    "testing/scenarios/keys-apps/run.sh": {
+      "sha256": "837d904919e630f3f8427d1be6adb7a1e732c1bfb8945c0e2c4be2d3f1631ecc",
+      "mode": 420
+    },
+    "testing/scenarios/keys-apps/word-run.sh": {
+      "sha256": "849ae5e591a1c6834fabc26134602f5f2089920733a7d9f3bf9268fe1f0068f9",
+      "mode": 420
+    },
+    "testing/scenarios/keys-apps/word.txt": {
+      "sha256": "845c8edf1d113295720e3241a3d2ca966933837d9cb073034a082e33e53a2efa",
+      "mode": 420
+    },
+    "testing/scenarios/layer/calculator.txt": {
+      "sha256": "4a90f5406cdfb807a2601b6b27471f466cf7673b5f04958c31af1910e553b21b",
+      "mode": 420
+    },
+    "testing/scenarios/layer/emergency.sh": {
+      "sha256": "18969a34fd4117a359a322a5a6126de276d7b3fe87de5062f7ff73f506e1d262",
+      "mode": 420
+    },
+    "testing/scenarios/layer/modes.txt": {
+      "sha256": "a43517fdad554935e9d6c71c87e7fab4a0a730352b06a752f1b90f586d90ca3e",
+      "mode": 420
+    },
+    "testing/scenarios/layer/run.sh": {
+      "sha256": "6b565db9f8942887af75d9da1620a51c750816343cf5fcd2bbbc3e9843a53d92",
+      "mode": 420
+    },
+    "testing/scenarios/layer/textedit.txt": {
+      "sha256": "e6a331fcd7f0a4532488526ac75d9d815ffb8332abbebf0313c05645be10e823",
+      "mode": 420
+    },
+    "testing/scenarios/plugins/run.sh": {
+      "sha256": "87ef49fb642cc8cefa790f87ee201ab0a7ddaae7b6f54c1fede3347027e45c2c",
+      "mode": 420
+    },
+    "testing/scenarios/plugins/textedit.txt": {
+      "sha256": "6d480dda43c06231e71bb25a3f5f9cc767448d9b690ccf1e2fe9986dfa9435b6",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/appstore.txt": {
+      "sha256": "ed28ef0394b0336db06a7a02720beb40f8f2f7017ccbc69225450edf1e305e03",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/finder.txt": {
+      "sha256": "b2625088e87b93d972e9be504e4ae82ff9589ffc7bf31380f48edb159c027317",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/mail.txt": {
+      "sha256": "e01abe7f30f1e9f0099d4915312901370092e6d5c8bf8d226a1b81f15226be4e",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/menu.txt": {
+      "sha256": "c906da6de31ece278eb676bf7ba0a2403a8c0c526797e4dc0fb93bd8cb0eada2",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/messages.txt": {
+      "sha256": "83719ad6f5cecf105ccec9e044b86cb14e01777e2a1e161a6769691f57fa0f80",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/music.txt": {
+      "sha256": "42efbe410afb54135f5e891b10a930c9df8462034458328cc25a61f6d0556a5a",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/terminal.txt": {
+      "sha256": "d2409b4f3bd496b104425db618e3eb3cc043e18854b82105a505e42ff57ee531",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/textedit.txt": {
+      "sha256": "f20e552e6a23650772dcf27e722cd2807997517d3db782c43d6d88bedfdb0d93",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/whatsapp.txt": {
+      "sha256": "c6599c3e56975b251a9c8226c2bd80bca8f0b5766df27587b82581676d727def",
+      "mode": 420
+    },
+    "testing/scenarios/regression/core/word.txt": {
+      "sha256": "0deeec97e397e044fcb7d01a44f00d7a3b4fbc647f186ac008efe85280fa9a2d",
+      "mode": 420
+    },
+    "testing/scenarios/regression/run.sh": {
+      "sha256": "9586f91649496323330c4c521c50ce42bd9a8959e44eb69372bcb125c62afa79",
+      "mode": 420
+    },
+    "testing/scenarios/scratch.rtf": {
+      "sha256": "da6df0cd276f0eb7d9d0ce61f8ab8f0be427d64221d4cb243e5661dca4833902",
+      "mode": 420
+    },
+    "testing/scenarios/utilities/activitymonitor.txt": {
+      "sha256": "fd7bcce9fadca1264c18e93c96468cc323888d4630d1075a52035db120108d8b",
+      "mode": 420
+    },
+    "testing/scenarios/utilities/console.txt": {
+      "sha256": "53f9ff3f1c53af762eb713724436e94d73b0fc351c55261f0fa5f0c55424839e",
+      "mode": 420
+    },
+    "testing/scenarios/utilities/diskutility.txt": {
+      "sha256": "53393ff979073e9d89ad3681c298e0868230d276f750b1680b6d213ee23eb2fa",
+      "mode": 420
+    },
+    "testing/scenarios/utilities/passwords.txt": {
+      "sha256": "7e98482b5c2f122e34a2536cfd9c547c75d0b37c74709cc4e8c97b19a48d09d4",
+      "mode": 420
+    },
+    "testing/scenarios/utilities/run.sh": {
+      "sha256": "6a30f57e94704b488e932ec96ecd92bf4e30937b78f05abd2e3b309c10168bd6",
+      "mode": 420
+    },
+    "testing/scenarios/utilities/scripteditor.txt": {
+      "sha256": "4185d42fbf8e48dac7174b98df74340d9d29897829dab9375d3adadbeb8e6abb",
+      "mode": 420
+    },
+    "testing/scenarios/utilities/xcode.txt": {
+      "sha256": "9157699def430c7f3bbfc50372f7d8b7e67a562a2a39f35f3bfab125b3481853",
+      "mode": 420
+    }
+  }
+}

@@ -1,0 +1,68 @@
+name: Build Nibras 2026.1 RC10 (Dialogs, Selection, Braille and Dictation)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nibras-rc10-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Verify frozen RC10 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/nibras/rc10/verify-source.py .github/nibras/rc10 "$RUNNER_TEMP/nibras-rc10-source"
+      - name: Check Apple Silicon and Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          swift --version
+      - name: Build, run the full suite and qualify helpers
+        shell: bash
+        working-directory: ${{ runner.temp }}/nibras-rc10-source
+        env:
+          TURNOVER_BUILD: ${{ runner.temp }}/nibras-rc10-build
+          TURNOVER_IDENTITY: "-"
+          TURNOVER_DEVELOPER: "1"
+          TURNOVER_UNIVERSAL: "0"
+        run: |
+          set -euo pipefail
+          bash build.sh --no-install 2>&1 | tee "$RUNNER_TEMP/nibras-rc10-build.log"
+      - name: Verify and package the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/nibras-rc10-build/Nibras.app"
+          test -d "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.nibras.reader
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")" = 2026.1.14
+          lipo -verify_arch arm64 "$app/Contents/MacOS/turnover"
+          codesign --verify --deep --strict "$app"
+          mkdir -p "$RUNNER_TEMP/nibras-rc10-delivery"
+          cd "$RUNNER_TEMP/nibras-rc10-delivery"
+          ditto -c -k --sequesterRsrc --keepParent "$app" Nibras-2026.1-rc10-AppleSilicon.zip
+          unzip -tq Nibras-2026.1-rc10-AppleSilicon.zip
+          shasum -a 256 Nibras-2026.1-rc10-AppleSilicon.zip > SHA256SUMS.txt
+          cp "$GITHUB_WORKSPACE/.github/nibras/rc10/manifest.json" tested-source-manifest.json
+      - name: Upload the qualified app
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Nibras-2026.1-rc10-AppleSilicon
+          path: ${{ runner.temp }}/nibras-rc10-delivery/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve build log
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Nibras-RC10-build-log
+          path: ${{ runner.temp }}/nibras-rc10-build.log
+          if-no-files-found: warn
+          retention-days: 30
