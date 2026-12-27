@@ -2,7 +2,7 @@
   "edition": "2026.1 RC10.1",
   "bundle_version": "2026.1.15",
   "baseline": "2026.1 RC10",
-  "archive_sha256": "3f82165c5cd8da844ff30a1ac8dfdae4ec5a105d66ce735dab8e31c55e9494d6",
+  "archive_sha256": "700447672f4fbe7790dc997f02d17af3b77e1b254a588fcd4f109ac7776ded83",
   "files": {
     ".github/CODEOWNERS": {
       "sha256": "f465ad26d7c9e380289ecb48c814e49257f72caa140cca84ad5d76be21c00643",
@@ -3605,7 +3605,7 @@
       "mode": 420
     },
     "Sources/TurnOverTests/WordPageReadingTests.swift": {
-      "sha256": "81232ae6121016da5ae31925f2f2753333072b7c9c09516da44cd1b8957f3104",
+      "sha256": "c0545a9ecd14173504618cba76f5df22129484ebccff5e6c74f2a65a44cc6ba3",
       "mode": 420
     },
     "Sources/TurnOverTests/ZoomModuleTests.swift": {
@@ -4293,7 +4293,7 @@
       "mode": 420
     },
     "docs/releases/nibras-2026.1-rc10.1.md": {
-      "sha256": "1b3681d3443ea1c00f475692fcfa436ae96b007e44043af3504cf06dc478b91a",
+      "sha256": "fc4c57ed2961dce1f58e4c2567596ab321d60765e5c69e2408ce76a3bba7dced",
       "mode": 420
     },
     "docs/releases/nibras-2026.1-rc10.md": {
