@@ -2,7 +2,7 @@
   "edition": "2026.1 RC11",
   "bundle_version": "2026.1.16",
   "baseline": "2026.1 RC10.1",
-  "archive_sha256": "401c1ac8b3d381e97988dd479fe57ec63f83f74a164ae10352161aa23bad193f",
+  "archive_sha256": "4ad6bf69eff8b3a337d1aba84c1339d3f010fe39701cf861daf56d3016b1a32b",
   "files": {
     ".github/CODEOWNERS": {
       "sha256": "f465ad26d7c9e380289ecb48c814e49257f72caa140cca84ad5d76be21c00643",
@@ -1945,7 +1945,7 @@
       "mode": 420
     },
     "Sources/Core/Keys/GlobalCommands.swift": {
-      "sha256": "fa2aa7f643ac976b8a3303a72de9160f5883a79066dc2fd761b13262659744cf",
+      "sha256": "ab5fa8f5d92103adad67aa7d07e69508942a8dff147f136f633a14fc179b451d",
       "mode": 420
     },
     "Sources/Core/Keys/InputManager.swift": {
@@ -3473,7 +3473,7 @@
       "mode": 420
     },
     "Sources/TurnOverTests/ScriptPlatformTests.swift": {
-      "sha256": "21a99fe019f67ec5e767609eedee64f87f3f6242a015acd42d1cfe0a14c912fc",
+      "sha256": "8395623e254ac8057fc265937c9589eb88bc10141eba893a31a52f95a10fe62a",
       "mode": 420
     },
     "Sources/TurnOverTests/ScriptPluginsTests.swift": {
@@ -3633,7 +3633,7 @@
       "mode": 420
     },
     "Sources/TurnOverTests/WordModuleIsolationTests.swift": {
-      "sha256": "0c171575f522966292e9a4514b34896af63b7920d60a59c77f05399d66253ae1",
+      "sha256": "eeac8f180557c684073c31112840a48d5d26450153d291e3fac1b80a3af74379",
       "mode": 420
     },
     "Sources/TurnOverTests/WordPageReadingTests.swift": {

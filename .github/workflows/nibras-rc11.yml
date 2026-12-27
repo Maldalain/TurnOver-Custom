@@ -61,7 +61,7 @@ jobs:
           from pathlib import Path
           import re,sys
           summaries=re.findall(r'^(\d+) passed, (\d+) failed$',Path(sys.argv[1]).read_text(errors='replace'),re.M)
-          assert summaries and int(summaries[-1][0])>=1691 and int(summaries[-1][1])==0,'Complete native test summary missing or failing'
+          assert summaries and int(summaries[-1][0])>=1693 and int(summaries[-1][1])==0,'Complete native test summary missing or failing'
           print('Complete native tests:',*summaries[-1])
           PY
           if grep -q 'WARNING: --check-trust-keeper failed on this build' "$RUNNER_TEMP/nibras-rc11-build.log"; then
