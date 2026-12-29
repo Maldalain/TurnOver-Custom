@@ -1,0 +1,96 @@
+name: Build Nibras 2026.1 RC13 (Activities, sound themes and OCR)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nibras-rc13-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Verify frozen RC13 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/nibras/rc13/verify-source.py .github/nibras/rc13 "$RUNNER_TEMP/nibras-rc13-source"
+      - name: Check Apple Silicon and Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          swift --version
+      - name: Build, run the full suite and qualify helpers
+        shell: bash
+        working-directory: ${{ runner.temp }}/nibras-rc13-source
+        env:
+          TURNOVER_BUILD: ${{ runner.temp }}/nibras-rc13-build
+          TURNOVER_IDENTITY: "-"
+          TURNOVER_DEVELOPER: "1"
+          TURNOVER_UNIVERSAL: "0"
+          TURNOVER_TEST_SECOND_TRY: "0"
+          TURNOVER_SKIP_TESTS: "0"
+        run: |
+          set -euo pipefail
+          bash build.sh --no-install 2>&1 | tee "$RUNNER_TEMP/nibras-rc13-build.log"
+      - name: Verify and package the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/nibras-rc13-build/Nibras.app"
+          test -d "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.nibras.reader
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")" = 2026.1.18
+          for binary in \
+            "Contents/MacOS/turnover" \
+            "Contents/Applications/TurnOver Settings.app/Contents/MacOS/turnover-settings" \
+            "Contents/Library/LoginItems/TurnOver Key.app/Contents/MacOS/turnover-key" \
+            "Contents/Helpers/steam-speech" "Contents/Helpers/trackpad-gestures" \
+            "Contents/Helpers/voiceover-quiet" "Contents/Helpers/phonon-helper" \
+            "Contents/Helpers/turnover-plugin-host" \
+            "Contents/XPCServices/TurnOverTrustKeeper.xpc/Contents/MacOS/turnover-trust-keeper"; do
+            test -x "$app/$binary"
+            test "$(lipo -archs "$app/$binary")" = arm64
+          done
+          codesign --verify --deep --strict "$app"
+          python3 "$RUNNER_TEMP/nibras-rc13-source/Tools/check-sound-theme-assets.py" "$app/Contents/Resources/SoundThemes"
+          python3 - "$RUNNER_TEMP/nibras-rc13-build/unit-tests.log" <<'PY'
+          from pathlib import Path
+          import re,sys
+          summaries=re.findall(r'^(\d+) passed, (\d+) failed$',Path(sys.argv[1]).read_text(errors='replace'),re.M)
+          assert summaries and int(summaries[-1][0])>=1750 and int(summaries[-1][1])==0,'Complete native test summary missing or failing'
+          print('Complete native tests:',*summaries[-1])
+          PY
+          if grep -q 'WARNING: --check-trust-keeper failed on this build' "$RUNNER_TEMP/nibras-rc13-build.log"; then
+            echo "Final app trust-keeper check failed; packaging stopped."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/nibras-rc13-delivery"
+          cd "$RUNNER_TEMP/nibras-rc13-delivery"
+          ditto -c -k --norsrc --noextattr --keepParent "$app" Nibras-2026.1-rc13-AppleSilicon.zip
+          unzip -tq Nibras-2026.1-rc13-AppleSilicon.zip
+          ditto -x -k Nibras-2026.1-rc13-AppleSilicon.zip "$RUNNER_TEMP/nibras-rc13-archive-check"
+          codesign --verify --deep --strict "$RUNNER_TEMP/nibras-rc13-archive-check/Nibras.app"
+          shasum -a 256 Nibras-2026.1-rc13-AppleSilicon.zip > SHA256SUMS.txt
+          cp "$GITHUB_WORKSPACE/.github/nibras/rc13/manifest.json" tested-source-manifest.json
+      - name: Upload the qualified app
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Nibras-2026.1-rc13-AppleSilicon
+          path: ${{ runner.temp }}/nibras-rc13-delivery/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve build log
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Nibras-RC13-build-log
+          path: |
+            ${{ runner.temp }}/nibras-rc13-build.log
+            ${{ runner.temp }}/nibras-rc13-build/unit-tests.log
+          if-no-files-found: warn
+          retention-days: 30
